@@ -82,7 +82,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <button class="main" type="submit">Start the class</button>
 <label for="backup">or continue from a backup file</label><input type="file" id="backup" accept=".json">
 <h2>Where the data are</h2>
-<small>This browser runs the class and keeps it for up to 30 days, until you delete it. Phones and this browser talk through a relay; what they say is encrypted
+<small>This browser runs the class and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted
 with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could
 alter the page it delivers. Tell your students what you collect and why. Save results with Export, behind the gear.</small>
 </form>

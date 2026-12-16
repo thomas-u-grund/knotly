@@ -155,7 +155,7 @@ which also turns the exported answers into a file for {cmd:nwknotly using}.
 {pstd}
 The content between phones and your browser is encrypted with a key that is in the QR code and never reaches the
 relay. The relay can see class codes, IP addresses, times and message sizes, and whoever controls it could alter
-the page it delivers. Your browser keeps the class for up to 30 days; the class page is kept in your personal
+the page it delivers. Your browser keeps the class for up to 7 days; the class page is kept in your personal
 ado folder until {cmd:nwknotly stop}; result files stay in your downloads. They contain names and answers: treat
 them as research data. Students report on each other: tell them what is collected and why, and check your
 university's rules before using the answers for research.

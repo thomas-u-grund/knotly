@@ -370,7 +370,7 @@ knotly_stop(cl)             # deletes the page; then close the tab
 |---|---|---|
 | R during the class | must stay idle | free |
 | Works without the relay | yes (`relay = FALSE`) | no |
-| Saved while running | `.rds` file | in the browser, up to 30 days |
+| Saved while running | `.rds` file | in the browser, up to 7 days |
 | Getting results | `knotly_collect()` at any time | **Send to R** first |
 | Close, reopen, release | from R or your screen | on your screen |
 

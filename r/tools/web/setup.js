@@ -120,7 +120,7 @@ function forget(id) { try { localStorage.removeItem(LAST); localStorage.removeIt
 
 let last = null;
 try { last = JSON.parse(localStorage.getItem(LAST)); } catch (e) {}
-if (last && !(Date.now() - last.time < 30 * 864e5)) { forget(last.config.id); last = null; }
+if (last && !(Date.now() - last.time < 7 * 864e5)) { forget(last.config.id); last = null; }
 if (last) {
   $("again").style.display = "";
   $("again-title").textContent = last.config.screen.title + " (" + new Date(last.time).toLocaleString() + ")";

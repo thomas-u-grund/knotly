@@ -16,7 +16,7 @@
     return lock ? new Promise(() => {}) : null;                // held while the page is open
   }))) { say("This class is already open in another tab. Go on there."); return; }
   Object.keys(localStorage).filter(k => k.startsWith("knotly:") && k !== store).forEach(k => {
-    try { if (!(Date.now() - JSON.parse(localStorage.getItem(k)).time < 30 * 864e5)) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); }
+    try { if (!(Date.now() - JSON.parse(localStorage.getItem(k)).time < 7 * 864e5)) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); }
   });
 
   // ---- what was saved: a reloaded page goes on where it was

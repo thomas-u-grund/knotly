@@ -71,7 +71,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <button class="main" type="submit">Start the class</button>
 <label for="backup">or continue from a backup file</label><input type="file" id="backup" accept=".json">
 <h2>Where the data are</h2>
-<small>This browser runs the class and keeps it for up to 30 days, until you delete it. Phones and this browser talk through a relay; what they say is encrypted
+<small>This browser runs the class and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted
 with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could
 alter the page it delivers. Tell your students what you collect and why. Save results with Export, behind the gear.</small>
 </form>
@@ -752,7 +752,7 @@ if (typeof module !== "undefined") module.exports = root.knotlyQR;
     return lock ? new Promise(() => {}) : null;                // held while the page is open
   }))) { say("This class is already open in another tab. Go on there."); return; }
   Object.keys(localStorage).filter(k => k.startsWith("knotly:") && k !== store).forEach(k => {
-    try { if (!(Date.now() - JSON.parse(localStorage.getItem(k)).time < 30 * 864e5)) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); }
+    try { if (!(Date.now() - JSON.parse(localStorage.getItem(k)).time < 7 * 864e5)) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); }
   });
 
   // ---- what was saved: a reloaded page goes on where it was
@@ -1028,7 +1028,7 @@ function forget(id) { try { localStorage.removeItem(LAST); localStorage.removeIt
 
 let last = null;
 try { last = JSON.parse(localStorage.getItem(LAST)); } catch (e) {}
-if (last && !(Date.now() - last.time < 30 * 864e5)) { forget(last.config.id); last = null; }
+if (last && !(Date.now() - last.time < 7 * 864e5)) { forget(last.config.id); last = null; }
 if (last) {
   $("again").style.display = "";
   $("again-title").textContent = last.config.screen.title + " (" + new Date(last.time).toLocaleString() + ")";
