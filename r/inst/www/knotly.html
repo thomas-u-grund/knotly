@@ -220,6 +220,14 @@ function shapeEl(v, parent) {
 }
 const pairKey = t => { const i = nodes.indexOf(t.a), j = nodes.indexOf(t.b); return i < j ? i + "_" + j : j + "_" + i; };
 
+// a tie pressed twice in a row is removed (dblclick is unreliable on phones, and the lines are redrawn in between)
+let tapped = {what: null, at: 0};
+function tapTie(what, chosen) {
+  const twice = tapped.what === what && Date.now() - tapped.at < 450;
+  tapped = {what: twice ? null : what, at: Date.now()};
+  sel = chosen;
+  if (twice) remove(); else { draw(); panel(); }
+}
 function draw() {
   const gt = document.getElementById("ties"), gn = document.getElementById("nodes");
   gt.textContent = ""; gn.textContent = "";
@@ -231,7 +239,7 @@ function draw() {
       if (!free) return;
       const p = {x1: d.start[0], y1: d.start[1], x2: d.head[0][0], y2: d.head[0][1]};
       el("line", Object.assign({stroke: on ? "#1f6feb" : PLAIN, "stroke-width": width}, p), gt);
-      el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = {meTie: v}; draw(); panel(); });
+      el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); tapTie(v, {meTie: v}); });
     });
   }
   const pairs = {};
@@ -247,7 +255,7 @@ function draw() {
     const p = {x1: d.start[0], y1: d.start[1], x2: d.end[0], y2: d.end[1]};
     el("line", Object.assign({stroke: col, "stroke-width": width}, p), gt);
     if (directed) el("polygon", {points: d.head.join(" "), fill: col}, gt);
-    el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = t; draw(); panel(); });
+    el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); tapTie(t, t); });
   }));
   nodes.forEach(v => {
     const g = el("g", {class: "node"}, gn);
@@ -294,7 +302,7 @@ function panel() {
   const p = document.getElementById("panel");
   p.textContent = "";
   p.style.cssText = "display:flex;flex-direction:column;gap:8px";
-  if (!sel) { html("p", {className: "help", textContent: "Click a node or a tie to edit it."}, p); return; }
+  if (!sel) { html("p", {className: "help", textContent: "Click a node or a tie to edit it. Double-click a tie to remove it."}, p); return; }
   if (sel.meTie) {
     html("b", {textContent: "Tie you – " + sel.meTie.name}, p);
     html("button", {textContent: "Delete"}, p).addEventListener("click", remove);

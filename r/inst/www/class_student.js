@@ -44,7 +44,7 @@ function startClass() {
   const post = (path, body) => routes[path](body);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const HOW = "<b>Tap</b> empty space to add a person and type the name. <b>Drag</b> from the small circle to another person" +
-    " to tie them. Drag a person to move them." + (isMap ? " Everybody you add is tied to <b>you</b>; tap a line and Delete if not." : "") + (C.askName ? " Write names the same way as your own." : "");
+    " to tie them. <b>Tap a line twice</b> to remove it. Drag a person to move them." + (isMap ? " Everybody you add is tied to <b>you</b>." : "") + (C.askName ? " Write names the same way as your own." : "");
   function info() {
     if (wire.problem) { bar.innerHTML = "<b>" + wire.problem + "</b>"; return; }
     const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
