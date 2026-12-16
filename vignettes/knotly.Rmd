@@ -1,0 +1,432 @@
+---
+title: "knotly: from a drawing to a class network"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+vignette: >
+  %\VignetteIndexEntry{knotly: from a drawing to a class network}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 6)
+```
+
+knotly lets you draw a network in the web browser and get it in R as an `igraph` object. It also lets a whole
+class build a network together: students scan a code, answer on their phones, and the network grows on your
+screen.
+
+This guide goes from the simplest use to the full classroom setup, and then to the analysis. Code that opens a
+browser or waits for people is shown but not run. The analysis at the end runs on an example class with made-up
+students that comes with the package.
+
+```{r}
+library(knotly)
+```
+
+# Draw a network yourself
+
+```{r, eval = FALSE}
+g <- knotly()
+```
+
+A drawing page opens. R waits until you press **Send to R**; closing the page, or Esc in R, cancels.
+
+* Click on empty space to add a person.
+* Drag from the small circle of a node to another node to tie them.
+* Drag a node to move it.
+* Click a node or a tie to change it or delete it.
+
+The result is an ordinary `igraph` object. `plot(g)` draws the nodes where you put them.
+
+## Change a network you have
+
+```{r, eval = FALSE}
+g <- igraph::make_ring(6)
+g <- knotly(g)
+igraph::V(g)$age <- c(21, 22, 25, 23, 21, 24)
+g <- knotly(g, attributes = "age")        # show and change age on the page
+```
+
+## Several kinds of ties
+
+```{r, eval = FALSE}
+g <- knotly(kinds = c("support", "conflict"))
+knotly_kind(g, "support")                  # only the ties of one kind
+```
+
+Two people can have one tie of each kind. `tie_colors = c("grey50", "orange")` sets the colours.
+
+## Personal network maps
+
+For ego-centred interviews: "you" in the middle, rings for closeness, sectors for the parts of life.
+
+```{r, eval = FALSE}
+m <- knotly(map = TRUE,
+            sectors = c("family", "friends", "work"),
+            rings = c("very close", "close", "known"))
+```
+
+The result has the node attributes `ring` (1 is the innermost), `sector` and `ego` (tied to "you").
+
+## Files
+
+`knotly_page("drawing.html")` writes the drawing page to a file that works without R; what is sent from it is a
+`.nwdraw` file. `read_nwdraw()` reads such files, also those made by `nwdraw` of the nwcommands for Stata.
+
+```{r}
+file <- system.file("extdata", "drawing.nwdraw", package = "knotly")
+read_nwdraw(file)
+```
+
+# A class: the first five minutes
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David", "Emma"))
+```
+
+1. Your screen opens in the browser and shows a QR code. Put it on the projector.
+2. Students scan the code and tap their name.
+3. They mark, beside each classmate, "I support" or "supports me".
+4. The network grows on your screen.
+5. In R:
+
+```{r, eval = FALSE}
+g <- knotly_collect(cl)     # the network as it is now; you can call this at any time
+knotly_stop(cl)             # at the end
+```
+
+**Keep R idle at the prompt while students answer**, because R answers the phones. If you want R free, see
+[Run the class in your browser](#run-the-class-in-your-browser).
+
+Try it once before the lesson: open the class, and join with your own phone.
+
+# Three kinds of class
+
+| Call | What students do | What you get |
+|---|---|---|
+| `knotly_class("ego")` | each draws an own network | a list of networks, one per student |
+| `knotly_class("shared")` | all draw one network on a common canvas | one network |
+| `knotly_class("shared", roster = names)` | each picks their name and marks ties in a list | one directed network |
+
+## Ego networks
+
+```{r, eval = FALSE}
+cl <- knotly_class("ego", sectors = c("family", "friends", "study", "others"))
+maps <- knotly_collect(cl)                      # also drafts that were not sent yet
+maps <- knotly_collect(cl, sent_only = TRUE)    # only what students sent
+sapply(maps, igraph::vcount)
+```
+
+Students are numbered `#1`, `#2`, ... and give no name. Your screen shows one small picture per student.
+
+## One common canvas
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", title = "Which authors influenced whom?",
+                   identify = FALSE, directed = TRUE)
+```
+
+With `identify = TRUE` (the default) students first give their name and become a person in the network. With
+`identify = FALSE` they just draw, which suits networks of things other than the class itself. The node
+attribute `added_by` says who added what.
+
+## A class with a roster
+
+This is the usual choice for the network of the class itself. Everybody on the list is in the network from the
+start, names are spelled the same for everyone, and nobody has to draw.
+
+![What a student sees on the phone](phone.png){width=50%}
+
+A name can be taken by one phone only. If the wrong person took it, open **Who joined** (behind the gear) and
+release it, or in R:
+
+```{r, eval = FALSE}
+knotly_release(cl, "Anna")                  # set her answers aside and free the name
+knotly_restore(cl, "Anna")                  # bring the answers back
+knotly_release(cl, "Ben", keep = TRUE)      # same person, new phone
+```
+
+# Your questions
+
+## One question, your wording
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names,
+                   question = "Whom do you ask for advice?",
+                   labels = "I ask them")
+```
+
+`labels` takes one or two texts. With one, students report only their own ties. With two, such as the default
+`c("I support", "supports me")`, both sides of a tie can report it, and the result says who did.
+
+## Several questions in turn
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, labels = "I choose them",
+                   rounds = c(advice = "Whom do you ask for advice?",
+                              friends = "Who are your friends?"))
+```
+
+The names (`advice`, `friends`) become the kinds of tie.
+
+## Several kinds of tie on one page
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, kinds = c("friend", "study"))
+```
+
+Use `rounds` or `kinds`, not both.
+
+## Questions about the students
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names,
+                   about = list(gender = c("female", "male", "other"),
+                                hometown = ""))       # "" means free text
+```
+
+The answers become node attributes. On your screen you can colour, shape or size the nodes by them, and see how
+many ties stay within a category compared with chance.
+
+# Your screen
+
+```{r, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("teacher-screen.png")
+```
+
+The buttons at the top:
+
+* **Send to R** puts the result into your workspace as `knotly_result` (argument `result`).
+* **Freeze** holds the picture while you discuss it. Students can go on.
+* **Close entries** stops all changes. You can reopen.
+* **QR code** shows or hides the code; click the code to enlarge it.
+* The **gear** opens the settings.
+
+A ring around a node means that this person has joined. The line at the top counts nodes, ties, density,
+components and isolates.
+
+```{r, echo = FALSE, out.width = "100%"}
+knitr::include_graphics("teacher-settings.png")
+```
+
+Behind the gear, depending on the class:
+
+| Setting | What it does |
+|---|---|
+| Layout | by ties, most chosen in the middle, circle, grid, or as placed |
+| Colour, Shape, Size | show an answer, the groups found in the network, or how often somebody was chosen |
+| Question | show the ties of one question only |
+| Ties | what people report, or the consensus of others (with `css`) |
+| Colour pickers and shapes | change the colours of ties and nodes |
+| Export | save the network as a file |
+| Replay | show how the network grew |
+| Names, Real names | show or hide names |
+| Who joined | release a name |
+| Hide live view | keep only the code and the counts |
+
+Layouts, colours and exports are for shared networks.
+
+## Set the look from R
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names,
+                   about = list(gender = c("female", "male"), year = c("1", "2", "3")),
+                   color_by = "gender",          # or "groups"
+                   shape_by = "year",
+                   size_by = "chosen",
+                   tie_colors = "grey40")
+```
+
+# Names and privacy
+
+## Who can join
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, pin = TRUE)     # a PIN, printed in your R console, to say aloud
+cl <- knotly_class("shared", roster = names, codes = TRUE)   # a personal code per student
+knotly_codes(cl)                                             # hand these out
+```
+
+## Names on the projector
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, show = "alias")   # stand-ins such as P07
+g <- knotly_collect(cl, anonymous = TRUE)                      # stand-ins in the result too
+```
+
+With `show = "alias"` or `"none"` the real names are not sent to your screen until you ask for them. Phones
+always show the names. In a small class people may still be recognised from the pattern of ties.
+
+## What is stored, and who can see it
+
+* **Your computer** holds names and answers. By default they are also saved to
+  `knotly-<date>-<code>.rds` in your working directory. Treat that file like any research data.
+* **Phones** store a random id, and the PIN if used.
+* **The relay** passes messages between phones and your computer. The content is encrypted with a key that is in
+  the QR code and never reaches the relay. The relay can see class codes, IP addresses, times and message
+  sizes. Whoever controls it could alter the page it delivers, so the encryption protects against reading and
+  logging, not against that.
+* **Students report on each other.** Tell them what is collected and why, and check your university's rules
+  before using the answers for research.
+
+# Run the class in your browser
+
+Normally R answers the phones and has to stay idle. With `run_in = "browser"`, R only writes your settings into
+a page, and that page runs the class.
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, run_in = "browser")
+# teach; R is free, or can even be closed
+# on your screen press "Send to R": a result file is saved in your downloads
+g <- knotly_collect(cl)
+knotly_stop(cl)             # deletes the page; then close the tab
+```
+
+| | `run_in = "r"` (default) | `run_in = "browser"` |
+|---|---|---|
+| R during the class | must stay idle | free |
+| Works without the relay | yes (`relay = FALSE`) | no |
+| Saved while running | `.rds` file | in the browser, up to 30 days |
+| Getting results | `knotly_collect()` at any time | **Send to R** first |
+| Close, reopen, release | from R or your screen | on your screen |
+
+Keep the class tab open. If you close it by accident, open the page again (its path is shown by `print(cl)`).
+If your downloads are not in `~/Downloads`, set `options(knotly.downloads = "path")`.
+
+# Cognitive social structure
+
+In a cognitive social structure (CSS) each person also says who they think is tied to whom among the others.
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, css = "alters")
+```
+
+| `css` | Each student draws the ties among |
+|---|---|
+| `"full"` | the whole class |
+| `"random"` | `css_size` classmates, chosen at random |
+| `"alters"` | the classmates they marked |
+
+A pair that was not drawn counts as "no tie", unless the student marked one of the two as somebody they cannot
+judge. Full drawings are long: use them with small groups.
+
+# Analysis
+
+The example class has 14 made-up students, two questions (advice and friendship), answers about gender and year,
+and a CSS step. One student never joined. `knotly_load()` opens a saved class like this one.
+
+```{r}
+cl <- knotly_load(system.file("extdata", "example-class.rds", package = "knotly"))
+g <- knotly_collect(cl)
+g
+```
+
+## The people
+
+```{r}
+head(igraph::as_data_frame(g, "vertices")[, c("name", "answered", "done", "gender", "year")])
+```
+
+`answered` says whether anything arrived from this person, `done` whether they said they had finished.
+
+## One kind of tie
+
+```{r}
+advice <- knotly_kind(g, "advice")
+friends <- knotly_kind(g, "friends")
+c(advice = igraph::ecount(advice), friends = igraph::ecount(friends))
+```
+
+```{r, fig.alt = "The advice network of the example class"}
+gender_col <- ifelse(is.na(igraph::V(advice)$gender), "grey70",
+              ifelse(igraph::V(advice)$gender == "female", "#e69f00", "#56b4e9"))
+set.seed(1)
+plot(advice, layout = igraph::layout_with_fr(advice), vertex.color = gender_col,
+     vertex.size = 8 + 3 * igraph::degree(advice, mode = "in"),
+     vertex.label.color = "black", edge.arrow.size = 0.4)
+```
+
+## Who is asked most, and who with whom
+
+```{r}
+sort(igraph::degree(advice, mode = "in"), decreasing = TRUE)[1:4]
+igraph::edge_density(advice)
+igraph::reciprocity(advice)
+# for measures that use the answers, leave out who gave none
+known <- igraph::induced_subgraph(friends, which(!is.na(igraph::V(friends)$year)))
+igraph::assortativity_nominal(known, as.integer(factor(igraph::V(known)$year)))
+```
+
+## What students think about each other
+
+```{r}
+r <- knotly_css(cl)
+head(r$accuracy)
+r$consensus
+```
+
+`r$perceived` holds one network per student: the class as that person sees it. `hits` are ties they drew that
+those involved had reported, `false_alarms` ties they drew that nobody involved reported, and `misses` ties they
+did not see.
+
+```{r}
+r$perceived$Amira
+```
+
+# Take the network elsewhere
+
+## From R
+
+```{r, eval = FALSE}
+saveRDS(g, "class.rds")
+igraph::write_graph(g, "class.graphml", "graphml")          # Gephi and others
+write.csv(igraph::as_data_frame(g), "ties.csv", row.names = FALSE)
+```
+
+For statnet (`network`, `sna`, `ergm`):
+
+```{r, eval = requireNamespace("network", quietly = TRUE)}
+knotly_network(cl, kind = "advice")
+```
+
+## From your screen
+
+**Export**, behind the gear, saves what the screen shows:
+
+| Choice | How to open it |
+|---|---|
+| R data (.rds) | `x <- readRDS(file)`; tables `x$vertices` and `x$edges` |
+| R workspace (.RData) | `load(file)`; creates `vertices` and `edges` |
+| R script, igraph | `source(file, encoding = "UTF-8")`; creates `g` |
+| R script, statnet | `source(file, encoding = "UTF-8")`; creates `n` |
+| GraphML | `igraph::read_graph(file, "graphml")`, or Gephi |
+| Network for Stata (.nwdraw) | `nwdraw using file`, or `read_nwdraw(file)` in R |
+| Ties, People (CSV) | `read.csv(file)` |
+| Picture (PNG) | any picture viewer |
+
+# If something goes wrong
+
+**R was closed, or the computer crashed.** Open the saved class:
+
+```{r, eval = FALSE}
+cl <- knotly_load("knotly-20261216-1426-ABCDEF.rds")
+g <- knotly_collect(cl)
+```
+
+A loaded class can be analysed but takes no new answers.
+
+**Phones cannot open the page.** By default phones go through the relay, so they need internet, not your Wi-Fi.
+Check that the phone has a connection and that the whole address, including the part after `#`, was opened.
+With `relay = FALSE` phones connect to your computer directly: same network, without "client isolation", which
+is common on university and guest Wi-Fi.
+
+**"The relay closed the class".** R was busy for more than a minute. Start a new class, or use
+`run_in = "browser"`.
+
+**A student cannot take their name.** Somebody else has it: release it under **Who joined**.
+
+**Your own relay.** See `system.file("relay", package = "knotly")`, then
+`options(knotly.relay = "https://your.address")`.

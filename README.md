@@ -1,4 +1,4 @@
-# knotly
+# knotly <img src="man/figures/logo.png" align="right" height="140" alt="knotly logo"/>
 
 Draw a network in the web browser and get it in R as an `igraph` object, or let a whole class draw one together on
 their phones while it grows on your screen.
@@ -20,6 +20,9 @@ g <- knotly()                                  # draw, press "Send to R"
 m <- knotly(map = TRUE, sectors = c("family", "friends", "work"))   # a personal network map
 plot(g)
 ```
+
+The full guide, with screenshots and an analysis of an example class, is `vignette("knotly")`. After installing
+from a clone, build it with `remotes::install_local(".", build_vignettes = TRUE)`.
 
 `read_nwdraw()` reads `.nwdraw` files, the format shared with `nwdraw` of the nwcommands for Stata.
 
@@ -68,6 +71,27 @@ entries**, the QR code (click it to enlarge), and behind the gear the layout, na
 
 Behind the gear you also find: colour by an answer or by the groups in the network, size by how often somebody
 was chosen, one question only, **Replay** (how the network grew), and with `css` the consensus picture.
+
+## Results
+
+```r
+g <- knotly_collect(cl)          # igraph
+n <- knotly_network(cl)          # statnet (package network)
+```
+
+Behind the gear, **Export** also saves `.rds`, `.RData`, R scripts for `igraph` or statnet, GraphML, `.nwdraw`
+for Stata, CSV and PNG.
+
+## Run the class in your browser
+
+```r
+cl <- knotly_class("shared", roster = names, run_in = "browser")
+# teach, press "Send to R" on your screen, then:
+g <- knotly_collect(cl)
+```
+
+R only writes the settings into a page; that page runs the class, so R need not stay idle. It works through the
+relay only.
 
 ## If something goes wrong
 

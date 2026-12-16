@@ -78,24 +78,21 @@ classmate and from the classmate to the student; with one text only, students re
 
 \item{url}{the address students open, if not \code{http://host:port} (for example a tunnel of your own)}
 
-\item{relay}{the address of an knotly relay (see \code{system.file("relay", package = "knotly")}). By default
+\item{relay}{the address of a knotly relay (see \code{system.file("relay", package = "knotly")}). By default
 the public relay of knotly (option \code{knotly.relay}), so that phones reach the class from any network.
-\code{FALSE}: students connect to this computer directly (also when \code{host} or \code{url} is given). R connects out to the
-relay, so no network settings are needed here. What phones and R say to each other is encrypted end to end
-(the key is in the QR code); the relay stores nothing.
+\code{FALSE}: students connect to this computer directly (also when \code{host} or \code{url} is given). R connects out to the relay, so no network settings are
+needed here; students open the relay's address. Drawings pass through the relay but are not stored there.
 R must stay idle (not busy computing) while students draw.}
 
-\item{pin}{\code{TRUE} (or four or more characters of your own): students also type a PIN, which is printed in the
-R console only, for you to say aloud}
+\item{pin}{\code{TRUE} (or four or more characters of your own): students also type a PIN, which is printed in
+the R console only, for you to say aloud}
 
-\item{codes}{with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every student needs a
-personal code to take their name; see \code{knotly_codes()}}
+\item{codes}{with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every student needs
+a personal code to take their name; see \code{knotly_codes()}}
 
-\item{browse}{open your screen in the web browser}
-
-\item{show}{shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such as
-P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are not sent
-to your screen, and positions do not follow the roster. Phones always show the names.}
+\item{show}{shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such
+as P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are
+not sent to your screen, and positions do not follow the roster. Phones always show the names.}
 
 \item{css}{with a \code{roster}: students also draw ties among others, as they see them: \code{"full"} (the whole
 class, instead of the list of own ties), \code{"random"} (\code{css_size} classmates) or \code{"alters"} (those they
@@ -134,37 +131,43 @@ are \code{colors}, in the order of the choices. You can change it on your screen
 \code{"browser"} (R writes the settings into a page that runs the class; it works through the relay. \code{Send to R}
 on that page saves a file in your downloads, which \code{knotly_collect()} reads)}
 
+\item{browse}{open your screen in the web browser}
+
 \item{poll}{how often (seconds) the pages talk to the server}
 }
 \value{
 an object of class \code{knotly_class}; print it for the addresses and counts
 }
 \description{
-Starts a small web server on this computer. The instructor's screen shows a QR code and a live view;
-students scan the code and draw on their phones or laptops, all at the same time.
+Your screen opens in the web browser with a QR code and a live view; students scan the code and answer on
+their phones or laptops, all at the same time. \code{vignette("knotly")} explains it step by step.
 }
 \details{
 \describe{
   \item{\code{mode = "ego"}}{every student draws their own network (by default a network map with "you" in
-    the middle). The live view shows one small tile per student, without names unless the instructor turns
-    them on. Students press Send when they are done; drafts arrive before that.}
-  \item{\code{mode = "shared"}}{the whole class draws one network together; changes appear on every screen
-    within a few seconds.}
+    the middle). The live view shows one small picture per student, without names unless you turn them on.
+    Students press Send when they are done; drafts arrive before that.}
+  \item{\code{mode = "shared"}}{the whole class draws one network together on a common canvas.}
+  \item{\code{mode = "shared"} with \code{roster}}{students pick their name and mark their ties in a list;
+    the network is directed.}
 }
 
-On the instructor's screen: \strong{Hide live view} (only the code and the counts stay),
-\strong{Freeze} (hold the picture while you discuss it; drawing goes on), \strong{Names}, and
-\strong{Close entries} (nobody can change anything; it can be reopened).
+On your screen: \strong{Send to R}, \strong{Freeze} (hold the picture while you discuss it),
+\strong{Close entries}, the QR code, and behind the gear layouts, colours, export, names and more.
 
-Phones must be able to reach this computer: the same Wi-Fi, without "client isolation" (common in
-university and guest networks), or a hotspot of this computer. Where that does not work, a tunnel or a
-relay gives a public address, passed as \code{url}.
+By default phones reach the class through a relay, so they only need internet; what they say is encrypted
+with a key that is in the QR code. With \code{relay = FALSE} they connect to your computer directly, which
+needs a network that lets devices reach each other.
 
-The server runs in the background: R stays usable while students draw (in an interactive session).
-Use \code{knotly_collect()} at any time to get the drawings, and \code{knotly_stop()} at the end.
+With \code{run_in = "r"} R answers the phones: R stays usable, but keep it idle while students answer. With
+\code{run_in = "browser"} your browser runs the class and R is free.
 }
 \examples{
 \dontrun{
+cl <- knotly_class("shared", roster = c("Anna", "Ben", "Carla"))
+g <- knotly_collect(cl)
+knotly_stop(cl)
+
 cl <- knotly_class("ego", map = TRUE, sectors = c("family", "friends", "study", "others"))
 # ... students draw ...
 maps <- knotly_collect(cl)               # a list of igraph objects, one per student

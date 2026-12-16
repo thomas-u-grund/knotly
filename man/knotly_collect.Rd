@@ -5,7 +5,7 @@
 \alias{knotly_close}
 \alias{knotly_reopen}
 \alias{knotly_stop}
-\title{Get the drawings of a class}
+\title{Get the results of a class, close it, stop it}
 \usage{
 knotly_collect(cl, sent_only = FALSE, anonymous = FALSE)
 
@@ -25,7 +25,12 @@ knotly_stop(cl)
 \value{
 ego mode: a named list of igraph objects (names \code{"#1"}, \code{"#2"}, ...; graph attribute
   \code{sent}). Shared mode: one igraph object; node attribute \code{added_by} (the number of the student).
+  With a roster: a directed igraph; node attributes \code{answered} and \code{done}, edge attributes
+  \code{by_sender} and \code{by_receiver} (who reported the tie).
 }
 \description{
-Get the drawings of a class
+\code{knotly_collect()} returns what has arrived so far and can be called at any time. \code{knotly_close()}
+stops all changes, \code{knotly_reopen()} allows them again, and \code{knotly_stop()} ends the class. For a
+class with \code{run_in = "browser"}, press \strong{Send to R} on your screen before collecting; closing and
+reopening are done there.
 }

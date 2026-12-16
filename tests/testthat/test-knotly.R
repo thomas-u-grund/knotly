@@ -308,3 +308,18 @@ test_that("questions about people, rounds, groups, consensus, replay order and a
   expect_equal(igraph::ecount(knotly_collect(again)), 2)
   expect_false(again$open)
 })
+
+test_that("the example class loads and converts for statnet", {
+  cl <- knotly_load(system.file("extdata", "example-class.rds", package = "knotly"))
+  g <- knotly_collect(cl)
+  expect_equal(igraph::vcount(g), 14)
+  expect_gt(nrow(knotly_css(cl)$accuracy), 0)
+  skip_if_not_installed("network")
+  n <- knotly_network(cl)
+  expect_equal(network::network.size(n), 14)
+  expect_equal(network::network.edgecount(n), igraph::ecount(g))
+  expect_equal(network::network.vertex.names(n), igraph::V(g)$name)
+  expect_equal(network::network.edgecount(knotly_network(cl, kind = "advice")), igraph::ecount(knotly_kind(g, "advice")))
+  expect_length(knotly_network(list(a = g, b = g)), 2)
+  expect_error(knotly_network(1), "igraph")
+})
