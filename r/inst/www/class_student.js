@@ -28,7 +28,7 @@ function startClass() {
     return send(used).then(r => {
       if (!r.pin) return r;
       if (used === pin) {                               // not yet asked again by another request
-        const typed = noPin ? null : prompt((r.error ? r.error + " " : "") + "PIN (your teacher says it):");
+        const typed = noPin ? null : prompt((r.error ? r.error + " " : "") + "PIN (the organiser says it):");
         if (typed === null) { noPin = true; throw new Error("no PIN"); }
         pin = typed.trim();
         try { localStorage.setItem("knotly_pin_" + C.code, pin); } catch (e) { /* private window */ }
@@ -48,11 +48,11 @@ function startClass() {
   function info() {
     if (wire.problem) { bar.innerHTML = "<b>" + wire.problem + "</b>"; return; }
     const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
-    if (gone) { bar.innerHTML = who + "<b>This class has ended.</b> Thank you!"; return; }
+    if (gone) { bar.innerHTML = who + "<b>This session has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
-    if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the teacher's computer; trying again…"; return; }
+    if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the organiser's computer; trying again…"; return; }
     bar.innerHTML = (C.question ? "<b style=\"font-size:15px\">" + esc(C.question) + "</b><br>" : "") + who + HOW + "<br>" + (C.mode === "ego"
-      ? "The teacher's screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the teacher turns names on)" : "") + ", and may link everybody's drawings by the names in them. Press <b>Send</b> when you are done; you can still change it."
+      ? "Your screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the organiser turns names on)" : "") + ", and may link everybody's drawings by the names in them. Press <b>Send</b> when you are done; you can still change it."
       : "Everyone draws <b>one network together</b>; what you add appears on all screens.");
   }
   function lock() {
@@ -73,7 +73,7 @@ function startClass() {
   if (window.ResizeObserver) new ResizeObserver(() => window.dispatchEvent(new Event("resize"))).observe(svg);
 
   // ego class: who drew this, asked before anything is drawn (C.askName says how to write it); used to link
-  // the drawings on the teacher's screen
+  // the drawings on your screen
   let own = "";
   // NAME-BEGIN
   // what is wrong with a name, or "". An instruction that asks for "first letter of your surname" is checked
@@ -256,7 +256,7 @@ function startClass() {
       post("/join", {sid: sid, name: name}).then(r => {
         if (r.error) { msg.textContent = r.error; return; }
         done(r); box.remove(); v = -1; sync();
-      }).catch(() => { msg.textContent = "No connection to the teacher's computer; try again."; });
+      }).catch(() => { msg.textContent = "No connection to the organiser's computer; try again."; });
     };
     go.addEventListener("click", join);
     input.addEventListener("keydown", ev => { if (ev.key === "Enter") join(); });

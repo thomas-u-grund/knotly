@@ -14,7 +14,7 @@
   if (navigator.locks && !await new Promise(done => navigator.locks.request(store, {ifAvailable: true}, lock => {
     done(!!lock);
     return lock ? new Promise(() => {}) : null;                // held while the page is open
-  }))) { say("This class is already open in another tab. Go on there."); return; }
+  }))) { say("This session is already open in another tab. Go on there."); return; }
   Object.keys(localStorage).filter(k => k.startsWith("knotly:") && k !== store).forEach(k => {
     try { if (!(Date.now() - JSON.parse(localStorage.getItem(k)).time < 7 * 864e5)) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); }
   });
@@ -95,7 +95,7 @@
       if (r.method === "GET" && r.path === sp) return reply(200, "text/html; charset=utf-8", studentPage);
       if (r.method !== "POST" || !r.path.startsWith(sp + "/")) return reply(404, "text/plain", "not found");
       const text = r.body.length <= 700 * 1024 ? await unseal(JSON.parse(r.body).e) : null;
-      if (text === null) return reply(400, "text/plain", "not sealed with the key of this class");
+      if (text === null) return reply(400, "text/plain", "not sealed with the key of this session");
       const res = engine.student(r.path.slice(sp.length), JSON.parse(text));
       save();
       if (res.status !== 200) return reply(res.status, "application/json", "{}");

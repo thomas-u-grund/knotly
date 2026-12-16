@@ -12,7 +12,7 @@ library(knotly)</code></pre>
 <h2>Draw a network yourself</h2><pre><code>g &lt;- knotly()      # draw, then press Send to R
 plot(g)
 g &lt;- knotly(g)     # change it</code></pre>
-<h2>Run a class</h2>
+<h2>Run a session</h2>
 <p>Start one of the three kinds:</p><pre><code>cl &lt;- knotly_class(&quot;shared&quot;, roster = c(&quot;Anna&quot;, &quot;Ben&quot;, &quot;Carla&quot;, &quot;David&quot;))
 cl &lt;- knotly_class(&quot;shared&quot;)     # one common canvas
 cl &lt;- knotly_class(&quot;ego&quot;)        # everyone draws their own personal network</code></pre>
@@ -40,7 +40,7 @@ g &lt;- knotly_pseudonymise(g, &quot;key.csv&quot;)   # IDs instead of names; ke
 <h2>More</h2>
 <p>The package guide covers everything: <code>vignette("knotly")</code> (install with <code>build_vignettes = TRUE</code>), and <code>?knotly_class</code> lists all settings.</p>
 <h2>If something goes wrong</h2>
-<ul><li><b>"This site can't be reached":</b> the class has been stopped, or R was closed. Start a new one.</li>
-<li><b>R was closed during a class:</b> <code>knotly_load("knotly-....rds")</code> opens the saved answers.</li></ul>
+<ul><li><b>"This site can't be reached":</b> the session has been stopped, or R was closed. Start a new one.</li>
+<li><b>R was closed during a session:</b> <code>knotly_load("knotly-....rds")</code> opens the saved answers.</li></ul>
 
 </main></body></html>

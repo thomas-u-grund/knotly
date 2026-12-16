@@ -35,16 +35,16 @@ function knotlyConfig(f, random) {
   const pickFrom = (chars, n) => Array.from({length: n}, () => chars[random(chars.length)]).join("");
   const mode = f.type === "ego" ? "ego" : "shared", list = f.type === "roster";
   const roster = list ? unique(lines(f.roster).map(x => x.slice(0, 60))) : [];
-  if (list && roster.length < 2) fail("The class list needs at least two different names.");
+  if (list && roster.length < 2) fail("The list of names needs at least two different names.");
   const about = !list ? [] : lines(f.about).map(line => {
     const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
     const choices = i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim()).filter(x => x));
     if (!/^[\p{L}_][\p{L}\p{N}_]{0,30}$/u.test(name) || ["name", "x", "y", "answered", "done", "group", "code", "number", "consented_at", "joined_at", "answered_at"].includes(name))
-      fail('About the students: "' + name + '" cannot be used as a name. Use one word, such as gender.');
-    if (choices.length === 1) fail("About the students: give two or more choices for " + name + ", or none for free text.");
+      fail('About the participants: "' + name + '" cannot be used as a name. Use one word, such as gender.');
+    if (choices.length === 1) fail("About the participants: give two or more choices for " + name + ", or none for free text.");
     return {name: name, choices: choices};
   });
-  if (unique(about.map(a => a.name)).length !== about.length) fail("About the students: two questions have the same name.");
+  if (unique(about.map(a => a.name)).length !== about.length) fail("About the participants: two questions have the same name.");
   const rounds = !list ? [] : lines(f.rounds).map(line => {
     const i = line.indexOf(":");
     if (i < 1 || !line.slice(i + 1).trim()) fail('Several questions: write each as "advice: Whom do you ask for advice?"');
@@ -130,7 +130,7 @@ if (last) {
   $("again-title").textContent = last.config.screen.title + " (" + new Date(last.time).toLocaleString() + ")";
   $("resume").addEventListener("click", () => start(last.config));
   $("forget").addEventListener("click", () => {
-    if (confirm("Delete this class from this browser? Export anything you still need first.")) { forget(last.config.id); $("again").style.display = "none"; }
+    if (confirm("Delete this session from this browser? Export anything you still need first.")) { forget(last.config.id); $("again").style.display = "none"; }
   });
 }
 
@@ -232,7 +232,7 @@ $("form").addEventListener("submit", ev => {
   add("h2", "Before you project the screen");
   if (cfg.pin) add("p", "PIN to say aloud: " + cfg.pin);
   if (cfg.codes) {
-    add("p", "A personal code for every student:");
+    add("p", "A personal code for every participant:");
     const table = add("table", "");
     Object.keys(cfg.codes).forEach(n => { const r = table.insertRow(); r.insertCell().textContent = n; r.insertCell().textContent = cfg.codes[n]; });
     const cell = x => { x = String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
@@ -242,7 +242,7 @@ $("form").addEventListener("submit", ev => {
       a.download = "knotly-codes.csv"; a.click();
     });
   }
-  add("button", "Open the class").addEventListener("click", () => start(cfg));
+  add("button", "Open the session").addEventListener("click", () => start(cfg));
   $("form").style.display = "none"; $("again").style.display = "none";
   window.scrollTo(0, 0);
 });

@@ -131,7 +131,7 @@ function createClass(cfg, saved, opts) {
       id = rosterId(owner);
     }
     if (!id) return {open: c.open, error: "Please choose your name from the list.", taken: taken()};
-    if (c.claimed[id]) return hide({open: c.open, error: nameOf(id) + " is already taken. If that is you, tell your teacher.", taken: taken()});
+    if (c.claimed[id]) return hide({open: c.open, error: nameOf(id) + " is already taken. If that is you, tell the organiser.", taken: taken()});
     c.claimed[id] = sid;
     c.joined[id] = now();
     return state(id);

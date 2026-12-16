@@ -9,7 +9,7 @@
 <p>Needs Stata 17 or later and nwcommands 3.57.1 or later.</p>
 <h2>Install</h2><pre><code>net install nwknotly, from(&quot;https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/&quot;) replace</code></pre>
 <p class="note">While the code repository is private, install from a local copy instead: <code>net install nwknotly, from("/path/to/knotly/stata") replace</code></p>
-<h2>Run a class</h2><pre><code>nwknotly shared, roster(Anna Ben Carla David) nwclear
+<h2>Run a session</h2><pre><code>nwknotly shared, roster(Anna Ben Carla David) nwclear
 nwknotly shared, nwclear
 nwknotly ego, askname(first name and first letter of your surname)</code></pre>
 <p>Your browser opens with a QR code, and Stata waits. When everyone is done, press the <b>arrow</b> (Send to Stata) on your screen: the result is loaded. If you stopped the waiting, or used <code>nowait</code>, type:</p><pre><code>nwknotly get, nwclear</code></pre>

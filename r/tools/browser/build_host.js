@@ -13,7 +13,7 @@ const page = `<!DOCTYPE html>
 <title>knotly</title>
 <style>html, body { margin: 0; height: 100%; font: 16px sans-serif; } iframe { border: 0; width: 100%; height: 100%; display: block; }
 #msg { position: absolute; margin: 40px; }</style></head>
-<body><div id="msg">Starting the class…</div><iframe id="screen" title="your screen"></iframe>
+<body><div id="msg">Starting the session…</div><iframe id="screen" title="your screen"></iframe>
 <script>
 "use strict";
 const HOST = {config: null, templates: null};

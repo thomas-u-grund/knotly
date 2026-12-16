@@ -31,34 +31,34 @@ td { padding: 2px 16px 2px 0; } summary { cursor: pointer; margin-top: 22px; fon
 <body>
 <div id="setup">
 <img src="${logo}" alt="knotly web">
-<p>Your class builds a network together on their phones, and it grows on your screen.
+<p>Your group builds a network together on their phones, and it grows on your screen.
 Collecting network data with a survey instead? <a href="survey.html">knotly as a survey question</a>.</p>
-<div id="again" style="display:none">A class is saved in this browser: <b id="again-title"></b><br>
+<div id="again" style="display:none">A session is saved in this browser: <b id="again-title"></b><br>
 <button id="resume" type="button">Continue it</button><button id="forget" type="button">Delete it</button></div>
 <form id="form">
 <h2>Saved setups</h2>
 <div class="saved"><select id="setups" aria-label="Saved setups"></select><button type="button" id="setupdelete">Delete</button></div>
-<div class="saved"><input type="text" id="setupname" placeholder="Name, e.g. Seminar Monday" aria-label="Name of this setup"><button type="button" id="setupsave">Save this setup</button></div>
-<small>Your settings and class list, kept in this browser until you delete them. <button type="button" class="link" id="setupexport">Save as a file</button> · <label class="link" for="setupfile">Load a file</label><input type="file" id="setupfile" accept=".json" hidden> <span id="setupsaid" role="status"></span></small>
-<h2>What kind of class?</h2>
-<label class="inline"><input type="radio" name="type" value="roster" checked> Students pick their name and mark their ties</label>
+<div class="saved"><input type="text" id="setupname" placeholder="Name, e.g. Monday team" aria-label="Name of this setup"><button type="button" id="setupsave">Save this setup</button></div>
+<small>Your settings and list of names, kept in this browser until you delete them. <button type="button" class="link" id="setupexport">Save as a file</button> · <label class="link" for="setupfile">Load a file</label><input type="file" id="setupfile" accept=".json" hidden> <span id="setupsaid" role="status"></span></small>
+<h2>What kind of session?</h2>
+<label class="inline"><input type="radio" name="type" value="roster" checked> Participants pick their name and mark their ties</label>
 <label class="inline"><input type="radio" name="type" value="canvas"> Everyone draws one network together</label>
 <label class="inline"><input type="radio" name="type" value="ego"> Everyone draws their own personal network</label>
-<label for="title">Title</label><input type="text" id="title" placeholder="Who helps whom in this class?">
-<label for="consent">Consent text (for research; students must agree before anything is recorded)</label>
+<label for="title">Title</label><input type="text" id="title" placeholder="Who helps whom in this group?">
+<label for="consent">Consent text (for research; participants must agree before anything is recorded)</label>
 <textarea id="consent" placeholder="Who runs this study, what is collected, what it is used for, how long it is kept, that taking part is voluntary, and whom to contact."></textarea>
 <h2>Question</h2>
-<label for="question">What are students asked? (may stay empty)</label><input type="text" id="question" placeholder="Whom do you ask for advice?">
+<label for="question">What are participants asked? (may stay empty)</label><input type="text" id="question" placeholder="Whom do you ask for advice?">
 <div data-for="ego">
   <label for="askname">What participants write as their own name (empty: they are not asked)</label>
   <input type="text" id="askname" value="first name and first letter of your surname, e.g. Anna B">
 </div>
 <div data-for="roster">
-  <h2>Class list</h2>
+  <h2>List of names</h2>
   <textarea id="roster" placeholder="One name per line"></textarea>
   <small id="count"></small>
   <label for="file">or upload a CSV file (the column “name”, or the first column)</label><input type="file" id="file" accept=".csv,.txt">
-  <label for="label1">Button beside each classmate (empty: chosen for you)</label><input type="text" id="label1" placeholder="Select">
+  <label for="label1">Button beside each name (empty: chosen for you)</label><input type="text" id="label1" placeholder="Select">
   <label for="label2">Second button, for the other direction</label><input type="text" id="label2">
   <small>Empty: with a question of your own, one button “Select”; without any question, “I support” and “supports me”.</small>
 </div>
@@ -66,36 +66,36 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <summary>More options</summary>
   <div data-for="roster">
     <label for="rounds">Several questions in turn</label><textarea id="rounds" placeholder="advice: Whom do you ask for advice?&#10;friends: Who are your friends?"></textarea>
-    <label for="about">Questions about the students</label><textarea id="about" placeholder="gender: female, male&#10;hometown"></textarea>
-    <small>One per line. Without choices, students type their answer.</small>
+    <label for="about">Questions about the participants</label><textarea id="about" placeholder="gender: female, male&#10;hometown"></textarea>
+    <small>One per line. Without choices, participants type their answer.</small>
     <label for="colorby">Colour the nodes by (a name from above)</label><input type="text" id="colorby">
     <label class="inline"><input type="checkbox" id="chosen"> Bigger nodes for people who are chosen more often</label>
-    <label for="css">Do students also say who is tied among others?</label>
-    <select id="css"><option value="">No</option><option value="alters">Yes, among those they marked</option><option value="random">Yes, among some random classmates</option><option value="full">Yes, among the whole class</option></select>
-    <label class="inline"><input type="checkbox" id="codes"> A personal code for every student</label>
+    <label for="css">Do participants also say who is tied among others?</label>
+    <select id="css"><option value="">No</option><option value="alters">Yes, among those they marked</option><option value="random">Yes, among some people picked at random</option><option value="full">Yes, among the whole group</option></select>
+    <label class="inline"><input type="checkbox" id="codes"> A personal code for every participant</label>
   </div>
   <div data-for="canvas">
     <label class="inline"><input type="checkbox" id="directed"> Ties have a direction</label>
-    <label class="inline"><input type="checkbox" id="identify" checked> Students give their name</label>
+    <label class="inline"><input type="checkbox" id="identify" checked> Participants give their name</label>
   </div>
   <div data-for="roster canvas">
     <label for="show">Names on your screen</label>
     <select id="show"><option value="names">Show names</option><option value="alias">Stand-ins such as P07</option><option value="none">No names</option></select>
   </div>
-  <label class="inline"><input type="checkbox" id="pin"> Students type a PIN that you say aloud</label>
+  <label class="inline"><input type="checkbox" id="pin"> Participants type a PIN that you say aloud</label>
   <label for="relay">Relay</label><input type="text" id="relay" placeholder="https://relay.knotly.workers.dev">
 </details>
 <div id="error" role="alert"></div>
-<button class="main" type="submit">Start the class</button>
+<button class="main" type="submit">Start the session</button>
 <label for="backup">or continue from a backup file</label><input type="file" id="backup" accept=".json">
 <h2>Where the data are</h2>
-<small>This browser runs the class and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted
-with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could
-alter the page it delivers. Tell your students what you collect and why. Save results with the Export button.</small>
+<small>This browser runs the session and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted
+with a key that is in the QR code and never reaches the relay. The relay sees session codes, IP addresses, times and message sizes, and whoever controls it could
+alter the page it delivers. Tell participants what you collect and why. Save results with the Export button.</small>
 </form>
 <div id="secrets"></div>
 </div>
-<div id="class" style="display:none"><div id="msg">Starting the class…</div><iframe id="screen" title="your screen"></iframe></div>
+<div id="class" style="display:none"><div id="msg">Starting the session…</div><iframe id="screen" title="your screen"></iframe></div>
 ${script("const HOST = {config: null, templates: " + inline(templates) + "};")}
 ${script(read("engine.js"))}
 ${script(read("qr.js"))}
@@ -121,7 +121,7 @@ ${style}
 <body><div id="setup">
 <img src="${logo}" alt="knotly web">
 <p>A network question inside your survey. The answer is saved with the rest of the survey, on your survey server.
-No relay and no live session is involved. <a href="index.html">Running a class instead?</a></p>
+No relay and no live session is involved. <a href="index.html">Running a live session instead?</a></p>
 <h2>1. The question</h2>
 <label for="roster">The names to choose from (one per line; empty: people type names themselves)</label><textarea id="roster">Anna
 Ben

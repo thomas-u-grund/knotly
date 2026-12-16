@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>knotly class</title>
+<title>knotly</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; font: 15px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #f4f6f8; }
@@ -117,7 +117,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
 </header>
 <div id="bar">
   <button id="send" class="icon" title="Send to R: put the network as it is now into your R workspace" aria-label="Send to R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
-  <button id="freeze" class="icon" title="Freeze the picture while you talk about it (students go on)" aria-label="Freeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="freeze" class="icon" title="Freeze the picture while you talk about it (participants go on)" aria-label="Freeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
   <button id="close" class="icon warn" title="Close entries: nobody can change anything any more" aria-label="Close entries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
   <button id="code" class="icon" style="display:none" title="Show or hide the QR code" aria-label="QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20v-2"/></svg></button>
   <span id="settings">
@@ -191,7 +191,7 @@ document.getElementById("qr").innerHTML = T.qr;          // made by R from the a
 document.getElementById("mode").textContent = T.mode === "ego"
   ? "Everyone draws their own network" + (T.map ? " map" : "") + ". Drawings are shown small" + (T.names ? "." : ", without names.")
   : T.roster ? "Everyone marks their ties; together they make one network. Circled: joined."
-  : "Everyone draws one network together." + (T.identify ? " Circled: the people of this class." : "");
+  : "Everyone draws one network together." + (T.identify ? " Circled: the people on the list." : "");
 function el(tag, a, parent) {
   const e = document.createElementNS(NS, tag);
   for (const k in a) e.setAttribute(k, a[k]);
@@ -1126,10 +1126,10 @@ if (T.saves) {
     menu.value = "";
     const said = document.getElementById("said");
     if (what === "full:remove") {
-      const name = (prompt("Remove a person and every tie that names them.\nName, exactly as in the class:") || "").trim();
-      if (!name || !confirm("Remove " + name + " from this class? This cannot be undone.")) return;
+      const name = (prompt("Remove a person and every tie that names them.\nName, exactly as on the list:") || "").trim();
+      if (!name || !confirm("Remove " + name + " from this session? This cannot be undone.")) return;
       fetch(T.base + "/remove", {method: "POST", body: JSON.stringify({name: name})}).then(r => {
-        said.textContent = r.ok ? name + " was removed. Delete earlier backups and exports yourself." : name + " is not in this class.";
+        said.textContent = r.ok ? name + " was removed. Delete earlier backups and exports yourself." : name + " is not in this session.";
       });
       return;
     }
@@ -1244,7 +1244,7 @@ function stopPractice() {
   item.id = "practicestart"; item.textContent = "Practice with invented people"; item.title = "a rehearsal: nothing is sent or stored";
   item.addEventListener("click", () => practice ? stopPractice() : startPractice());
   document.getElementById("menu").appendChild(item);
-  flag.id = "practiceflag"; flag.textContent = "Practice · stop"; flag.title = "Back to the real class";
+  flag.id = "practiceflag"; flag.textContent = "Practice · stop"; flag.title = "Back to the real session";
   flag.addEventListener("click", stopPractice);
   document.getElementById("stats").before(flag);
 }
@@ -1253,7 +1253,7 @@ function poll() {
   if (busy) return;
   busy = true;
   fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0) + "&view=" + pick.view + "&groups=" + (pick.colour === "grp" ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { if (!practice) { last = st; render(); } })
-    .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the class stopped?)"; })
+    .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the session stopped?)"; })
     .finally(() => { busy = false; });
 }
 setInterval(poll, 1500);
@@ -1287,7 +1287,7 @@ if (T.client === "web") {
   const box = ask.appendChild(document.createElement("div"));
   const add = (tag, text) => { const e = box.appendChild(document.createElement(tag)); e.textContent = text; return e; };
   add("h2", "Save before you leave?");
-  add("p", web ? "Phones can send nothing more once you leave. You can go on with the class from the setup page, in this browser, for 7 days."
+  add("p", web ? "Phones can send nothing more once you leave. You can go on with the session from the setup page, in this browser, for 7 days."
     : "Send the result to " + to + " first, unless you have done so.");
   const close = () => ask.classList.remove("open");
   const gone = () => {                                       // R and Stata: nothing to go back to
