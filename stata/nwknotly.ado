@@ -257,6 +257,8 @@ program define _nwknotly_load, rclass
 		mata: _nwk_split_ego(st_local("saving"))
 		mata: _nwk_alters()
 		capture frame knotly_alters: destring drawing group x y ring tied, replace
+		// nwsave does not keep a frame, so the table goes to disk next to the drawings
+		capture frame knotly_alters: quietly save "`saving'/knotly_alters.dta", replace
 		mata: mata drop _nwk_lines
 		return scalar drawings = `n'
 		return local folder `"`saving'"'
@@ -278,7 +280,8 @@ program define _nwknotly_load, rclass
 		else {
 			di as txt _n "`n' drawings, one file each in " as res `"`saving'"' as txt ". With {bf:nwclear} they are all loaded at once."
 		}
-		di as txt "Who drew them, and where each person was placed: frame {res:knotly_alters}"
+		di as txt "Who drew them, and where each person was placed (x, y, ring, sector): frame {res:knotly_alters},"
+		di as txt "also saved as " as res `"`saving'/knotly_alters.dta"'
 		exit
 	}
 	capture findfile nwdraw.ado

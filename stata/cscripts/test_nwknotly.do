@@ -20,6 +20,7 @@ nwds
 assert wordcount("`r(netlist)'`r(networks)'") >= 1
 nwname ego2
 assert r(nodes) == 2
+confirm file "`f'_egos/knotly_alters.dta"
 nwdraw using "`f'_egos/ego2.nwdraw", name(ego2) nwclear
 assert r(nodes) == 2
 

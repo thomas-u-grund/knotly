@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: nwknotly in Stata</title><link rel="icon" href="../img/knotly-icon.png">
+<style>
+body{margin:0;font:17px/1.55 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#3e4046}
+main{max-width:820px;margin:0 auto;padding:24px 20px 60px}nav{font-size:15px;border-bottom:1px solid #e2e5ea;padding-bottom:10px}
+nav a{margin-right:16px}nav a.on{font-weight:700}a{color:#b46500}h1{font-size:28px;margin:22px 0 8px}h2{margin-top:40px}h3{margin-top:26px}
+pre{background:#f5f6f8;border-radius:10px;padding:14px;overflow-x:auto;font-size:14px}code{background:#f5f6f8;border-radius:4px;padding:0 3px;font-size:.9em}
+pre code{background:none;padding:0}img{max-width:100%;border:1px solid #e2e5ea;border-radius:12px}img.phone{width:250px;margin-right:12px;vertical-align:top}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #e2e5ea;padding:6px 8px;text-align:left;vertical-align:top}
+.note{border-left:4px solid #ff8f00;background:#fff8ee;padding:8px 14px;border-radius:0 8px 8px 0}
+</style></head>
+<body><main>
+<nav><a href="../index.html">knotly</a><a href="web.html">knotly web</a><a href="r.html">R</a><a href="stata.html" class="on">Stata</a><a href="participants.html">Participants and your screen</a></nav>
+<h1>Tutorial: nwknotly in Stata</h1>
+
+<p>Needs Stata 17 or later and nwcommands 3.57.1 or later.</p>
+<h2>Install</h2><pre><code>net install nwknotly, from(&quot;https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/&quot;) replace</code></pre>
+<p class="note">While the code repository is private, install from a local copy instead: <code>net install nwknotly, from("/path/to/knotly/stata") replace</code></p>
+<h2>Run a class</h2><pre><code>nwknotly shared, roster(Anna Ben Carla David) nwclear
+nwknotly shared, nwclear
+nwknotly ego, askname(first name and first letter of your surname)</code></pre>
+<p>Your browser opens with a QR code, and Stata waits. When everyone is done, press the <b>arrow</b> (Send to Stata) on your screen: the result is loaded. If you stopped the waiting, or used <code>nowait</code>, type:</p><pre><code>nwknotly get, nwclear</code></pre>
+<p>Then work with it as with any network:</p><pre><code>nwplot knotly, label(_nwnode)
+nwsave myclass, replace</code></pre>
+<h2>Personal networks</h2>
+<p>All drawings are loaded together, as networks <code>ego1</code>, <code>ego2</code>, ..., and saved into one file:</p><pre><code>nwknotly get, nwclear
+nwds
+nwsave egonets, replace
+frame knotly_alters: list in 1/5</code></pre>
+<p>Stata keeps one row of data per name, so what differs between drawings is in the frame <code>knotly_alters</code>: the drawing, the person's ring and sector on the map, and whether they are tied to the participant. The participant is not a node in their own network.</p>
+<h3>Positions and rings</h3>
+<p>The table is also saved as <code>knotly_alters.dta</code> in the folder of the drawings (<code>knotly-ego</code> unless you give <code>saving()</code>), because <code>nwsave</code> does not keep it.</p>
+<pre><code>use knotly-ego/knotly_alters, clear
+list participant name ring sector tied if drawing == 3
+tab ring tied
+
+// one person's map, drawn where they placed everybody
+nwdraw using "knotly-ego/ego3.nwdraw", name(ego3) nwclear
+nwplot ego3, nodexy(nwd_x nwd_y) label(_nwnode)</code></pre>
+
+<h2>Files from the web screen</h2><pre><code>cd ~/Downloads
+nwknotly using &quot;knotly-network.nwdraw&quot;, nwclear     // the merged network
+nwknotly using &quot;knotly-drawings.nwdraw&quot;, nwclear    // every drawing</code></pre>
+<p><code>.nwdraw</code> is the file that carries a drawing from the browser; <code>nwsave</code> turns it into Stata's <code>.nwdta</code>.</p>
+<h2>More</h2><p><code>help nwknotly</code> lists all options: questions, several rounds, consent, personal codes and a PIN.</p>
+
+</main></body></html>

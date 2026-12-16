@@ -120,7 +120,7 @@ maps <- knotly_collect(cl, sent_only = TRUE)    # only what students sent
 sapply(maps, igraph::vcount)
 ```
 
-Students are numbered `#1`, `#2`, ... and give no name. Your screen shows one small picture per student.
+Students give their name before they draw (see [Merging personal networks](#merging-personal-networks)). Your screen shows one small picture per student, without names.
 
 ## One common canvas
 
@@ -227,7 +227,7 @@ Behind the gear, depending on the class:
 | Who joined | release a name |
 | Hide live view | keep only the code and the counts |
 
-Layouts, colours and exports are for shared networks.
+Layouts and colours are for shared networks and the merged network.
 
 ## Set the look from R
 
@@ -277,14 +277,14 @@ always show the names. In a small class people may still be recognised from the 
 In an ego class everybody draws their own network. Behind the gear, **Merge the networks** joins them on your
 screen: the same name is the same person, and somebody who took part is circled. Participants give their own
 name before they draw, which also links them to those who named them. `ask_name` says how to write it, for example
-`knotly_class("ego", ask_name = "first name and first letter of your surname")`; If the text asks for the "first letter of your surname", only that shape is accepted (such as Anna B).
+`knotly_class("ego", ask_name = "first name and first letter of your surname")`. If the text asks for the "first letter of your surname", only that shape is accepted (such as Anna B).
 `ask_name = FALSE` does not ask.
 In a map, everybody a participant adds is tied to "you" in the middle, unless they delete that line.
 
 This is an experiment rather than a measurement. One person may be written in several ways, and two people may
 share a name. Capitals, accents and punctuation are ignored; words such as "Mum" or "boss" are never joined; **Check
-similar names** offers pairs such as "T. Grund" and "Thomas Grund" for you to decide. The merged network is only
-shown, not saved: `knotly_collect()` returns the drawings one by one.
+similar names** offers pairs such as "T. Grund" and "Thomas Grund" for you to decide. To save the merged network, or every
+drawing in one file, use **Export** behind the gear. `knotly_collect()` returns the drawings one by one.
 
 # Collecting data for research
 

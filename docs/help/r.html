@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial: knotly in R</title><link rel="icon" href="../img/knotly-icon.png">
+<style>
+body{margin:0;font:17px/1.55 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:#3e4046}
+main{max-width:820px;margin:0 auto;padding:24px 20px 60px}nav{font-size:15px;border-bottom:1px solid #e2e5ea;padding-bottom:10px}
+nav a{margin-right:16px}nav a.on{font-weight:700}a{color:#b46500}h1{font-size:28px;margin:22px 0 8px}h2{margin-top:40px}h3{margin-top:26px}
+pre{background:#f5f6f8;border-radius:10px;padding:14px;overflow-x:auto;font-size:14px}code{background:#f5f6f8;border-radius:4px;padding:0 3px;font-size:.9em}
+pre code{background:none;padding:0}img{max-width:100%;border:1px solid #e2e5ea;border-radius:12px}img.phone{width:250px;margin-right:12px;vertical-align:top}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #e2e5ea;padding:6px 8px;text-align:left;vertical-align:top}
+.note{border-left:4px solid #ff8f00;background:#fff8ee;padding:8px 14px;border-radius:0 8px 8px 0}
+</style></head>
+<body><main>
+<nav><a href="../index.html">knotly</a><a href="web.html">knotly web</a><a href="r.html" class="on">R</a><a href="stata.html">Stata</a><a href="participants.html">Participants and your screen</a></nav>
+<h1>Tutorial: knotly in R</h1>
+
+<h2>Install</h2><pre><code>remotes::install_github(&quot;thomas-u-grund/knotly&quot;, subdir = &quot;r&quot;)
+library(knotly)</code></pre>
+<p class="note">While the code repository is private, this works only with access to it.</p>
+<h2>Draw a network yourself</h2><pre><code>g &lt;- knotly()      # draw, then press Send to R
+plot(g)
+g &lt;- knotly(g)     # change it</code></pre>
+<h2>Run a class</h2>
+<p>Start one of the three kinds:</p><pre><code>cl &lt;- knotly_class(&quot;shared&quot;, roster = c(&quot;Anna&quot;, &quot;Ben&quot;, &quot;Carla&quot;, &quot;David&quot;))
+cl &lt;- knotly_class(&quot;shared&quot;)     # one common canvas
+cl &lt;- knotly_class(&quot;ego&quot;)        # everyone draws their own personal network</code></pre>
+<p>Your screen opens with a QR code. Keep R idle while people answer. Then get the result, at any time:</p><pre><code>g &lt;- knotly_collect(cl)</code></pre>
+<p>When you are completely done, and only then:</p><pre><code>knotly_stop(cl)</code></pre>
+<h2>Personal networks</h2>
+<p>Participants give their own name before they draw. <code>ask_name</code> says how to write it:</p><pre><code>cl &lt;- knotly_class(&quot;ego&quot;, ask_name = &quot;first name and first letter of your surname&quot;)
+maps &lt;- knotly_collect(cl)             # a list, one igraph object per drawing
+sapply(maps, igraph::vcount)
+igraph::graph_attr(maps[[1]], &quot;name&quot;)  # who drew the first one</code></pre>
+<p>For the <b>merged</b> network, use <b>Export</b> behind the gear on your screen, then for example:</p><pre><code>g &lt;- read_nwdraw(&quot;knotly-network.nwdraw&quot;)</code></pre>
+<h2>Questions and settings</h2><pre><code>cl &lt;- knotly_class(&quot;shared&quot;, roster = names,
+                   rounds = c(advice = &quot;Whom do you ask for advice?&quot;,
+                              friends = &quot;Who are your friends?&quot;),
+                   about = list(gender = c(&quot;female&quot;, &quot;male&quot;, &quot;other&quot;)))</code></pre>
+<h2>Research</h2><pre><code>cl &lt;- knotly_class(&quot;shared&quot;, roster = names, codes = TRUE,
+                   consent = c(&quot;Who runs the study, what is collected, how long it is kept.&quot;,
+                               &quot;Taking part is voluntary.&quot;))
+knotly_codes(cl)                         # hand these out
+g &lt;- knotly_collect(cl)
+g &lt;- knotly_consenters(g)                # only those who took part
+g &lt;- knotly_pseudonymise(g, &quot;key.csv&quot;)   # IDs instead of names; keep the key apart</code></pre>
+<h2>More</h2>
+<p>The package guide covers everything: <code>vignette("knotly")</code> (install with <code>build_vignettes = TRUE</code>), and <code>?knotly_class</code> lists all settings.</p>
+<h2>If something goes wrong</h2>
+<ul><li><b>"This site can't be reached":</b> the class has been stopped, or R was closed. Start a new one.</li>
+<li><b>R was closed during a class:</b> <code>knotly_load("knotly-....rds")</code> opens the saved answers.</li></ul>
+
+</main></body></html>
