@@ -74,7 +74,7 @@ check your university's rules before using the answers for research.
 approval, storage and deletion.
 
 The public relay (`relay.knotly.workers.dev`), used unless you choose another, is meant for **teaching and for
-trying knotly out**. It is operated by Thomas U. Grund on Cloudflare. Messages pass through it encrypted, names and
+trying knotly out**. It is operated by Thomas U. Grund (thomas.u.grund@gmail.com) on Cloudflare. Messages pass through it encrypted, names and
 answers are not written there, and request logs are off; it processes IP addresses, class codes, times and message
 sizes to deliver them. No guarantee of availability. **For a research study, host your own relay**
 ([selfhost/](selfhost/)), or use the survey question, which needs none.
