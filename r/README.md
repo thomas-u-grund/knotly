@@ -5,7 +5,6 @@ their phones while it grows on your screen.
 
 ## Install
 
-The repository is private; with access to it:
 
 ```r
 remotes::install_github("thomas-u-grund/knotly", subdir = "r")     # needs a GitHub token

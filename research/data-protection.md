@@ -4,17 +4,17 @@
 
 | Place | What is there | How long |
 |---|---|---|
-| Participant's phone | a random identifier and, if used, the class PIN, in the browser | until the browser data are cleared |
-| Relay | encrypted messages passing through; a secret for the running class. No names or answers are written | the secret: while the class runs |
-| Class run in R | names, codes, answers, times in `knotly-....rds` on the computer | until you delete the file |
-| Class run in the browser (also from Stata) | the same, in the browser of that computer | until you delete it; old classes are removed after 30 days, when knotly is next opened |
+| Participant's phone | a random identifier and, if used, the session PIN, in the browser | until the browser data are cleared |
+| Relay | encrypted messages passing through; a secret for the running session. No names or answers are written | the secret: while the session runs |
+| Session run in R | names, codes, answers, times in `knotly-....rds` on the computer | until you delete the file |
+| Session run in the browser (also from Stata) | the same, in the browser of that computer | until you delete it; old sessions are removed after 7 days, when knotly is next opened |
 | Your exports and backups | whatever you saved | until you delete them |
 
 Messages between phones and the computer are encrypted with a key that is in the QR code and is not sent to the
-relay. The relay does see class codes, IP addresses, times and message sizes. It also delivers the page to the
+relay. The relay does see session codes, IP addresses, times and message sizes. It also delivers the page to the
 phones, so whoever controls it could change that page.
 
-The default relay is a Cloudflare Worker on a private account of the knotly author. Its class objects are bound to
+The default relay is a Cloudflare Worker on a private account of the knotly author. Its session objects are bound to
 the European Union and request logs are switched off; Cloudflare, a US company, still processes the connections.
 **For a study, settle with your data protection officer whether this is acceptable, or host the relay yourself**
 (folder `selfhost/`). Without a relay (`relay = FALSE` in R, same network) nothing leaves your network, but the
