@@ -75,12 +75,12 @@ function startClass() {
     try { own = localStorage.getItem("knotly_own_" + C.code) || ""; } catch (e) { own = ""; }
     const row = document.createElement("label"), field = document.createElement("input");
     row.id = "ownname";
-    row.style.cssText = "display:block;padding:4px 14px 8px";
+    row.style.cssText = "display:block;padding:8px 14px 2px";
     row.textContent = "Your name (optional, to link your network with others): ";
     field.type = "text"; field.maxLength = 60; field.value = own; field.style.font = "inherit";
     field.addEventListener("input", () => { own = field.value; try { localStorage.setItem("knotly_own_" + C.code, own); } catch (e) { /* private window */ } touch(); });
     row.appendChild(field);
-    bar.after(row);
+    bar.before(row);
   }
 
   // a small description of the drawing for the teacher's live view: positions upwards, a map from -100 to 100
