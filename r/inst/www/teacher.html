@@ -119,6 +119,8 @@
         <option value="people">People (CSV)</option>
         <option value="png">Picture (PNG)</option>
       </select>
+      <button id="merge" style="display:none" title="one network from everybody's own: the same name is the same person">Merge the networks</button>
+      <button id="similar" style="display:none" title="names that may be the same person">Check similar names…</button>
       <button id="replay" style="display:none" title="show how the network grew">Replay</button>
       <button id="names" title="show the names on the picture">Names</button>
       <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
@@ -266,6 +268,105 @@ function picture(view, big) {
     r = r0;
   });
   return s;
+}
+
+// ------------------------------------------------------------------ one network from the drawings of an ego class
+// MERGE-BEGIN
+// words that mean somebody else in every drawing, and the names the drawing page gives by itself
+const PRIVATE_NAMES = new Set(("me you i mum mom mother mama dad father papa sister brother partner wife husband girlfriend boyfriend " +
+  "friend boss supervisor colleague neighbour neighbor flatmate roommate ich mutter vater schwester bruder freund freundin chef chefin").split(" "));
+const nameKey = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// students: [{number, view: {nodes, ties, me}}]; same: {key: key it was accepted to be the same as}
+function mergeEgos(students, same) {
+  const root = k => { const seen = new Set(); while (same[k] && !seen.has(k)) { seen.add(k); k = same[k]; } return k; };
+  const nodes = new Map(), ties = new Map();
+  const person = (name, drawing, own) => {
+    const k = nameKey(name);
+    const lone = !k || /^n\d+$/.test(k) || PRIVATE_NAMES.has(k.replace(/^(my|mein|meine) /, ""));
+    const id = lone ? "d" + drawing + " " + (k || "participant") : "k " + root(k);
+    let v = nodes.get(id);
+    if (!v) { v = {id: id, key: lone ? "" : root(k), name: String(name || "").trim(), group: 1, shape: 1, x: 0, y: 0, student: false, drawings: new Set()}; nodes.set(id, v); }
+    if (own) v.student = true;                              // somebody who took part: circled
+    v.drawings.add(drawing);
+    return v;
+  };
+  const tie = (a, b, kind, directed) => {
+    if (a === b) return;
+    const key = directed || a.id < b.id ? [a.id, b.id, kind] : [b.id, a.id, kind];
+    ties.set(JSON.stringify(key), {a: a.id, b: b.id, kind: kind, t: ties.size + 1});
+  };
+  students.forEach(s => {
+    const view = s.view;
+    if (!view || !view.nodes || !view.nodes.length) return;
+    const me = view.me ? person(view.me, s.number, true) : (() => { const v = person("", s.number, true); v.name = "#" + s.number; return v; })();
+    const alter = view.nodes.map(n => person(n[5], s.number, false));
+    view.ties.forEach(t => { if (alter[t[0]] && alter[t[1]]) tie(alter[t[0]], alter[t[1]], t[2] || 0, view.directed); });
+    // everybody in somebody's drawing belongs to that person's network
+    const tied = new Set(Array.from(ties.values()).map(t => [t.a, t.b].sort().join("|")));
+    alter.forEach(a => { if (!tied.has([me.id, a.id].sort().join("|"))) tie(me, a, 0, view.directed); });
+  });
+  const out = Array.from(nodes.values());
+  return {nodes: out, ties: Array.from(ties.values()), shared: out.filter(v => v.drawings.size > 1).length};
+}
+// pairs that may be one person: a typing mistake, an initial, or a first or last name alone. Only suggestions
+function similarNames(keys) {
+  const close = (a, b) => {
+    if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, edits = 0;
+    while (i < a.length || j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (a.length >= b.length) i++;
+      if (b.length >= a.length) j++;
+    }
+    return true;
+  };
+  const short = (a, b) => {
+    const x = a.split(" "), y = b.split(" ");
+    if (x.length === 1 && y.length > 1) return x[0] === y[0] || x[0] === y[y.length - 1];
+    return x.length > 1 && y.length > 1 && x[x.length - 1] === y[y.length - 1] && (x[0].length === 1 || y[0].length === 1) && x[0][0] === y[0][0];
+  };
+  const out = [];
+  keys.forEach((a, i) => keys.slice(i + 1).forEach(b => { if (close(a, b) || short(a, b) || short(b, a)) out.push([a, b]); }));
+  return out;
+}
+// MERGE-END
+let merged = false;
+const sameName = {}, notSame = new Set();
+function mergedState(st) {
+  const m = mergeEgos(st.students, sameName);
+  return {open: st.open, students: st.students, shared: {nodes: m.nodes, ties: m.ties}, overlap: m.shared};
+}
+function showSimilar() {
+  const panel = document.getElementById("panel"), st = frozen ? snap : last;
+  panel.textContent = ""; panel.style.display = "";
+  const m = mergeEgos(st.students, sameName), label = new Map(m.nodes.filter(v => v.key).map(v => [v.key, v.name]));
+  const button = (text, parent, act) => { const b = document.createElement("button"); b.textContent = text; b.style.marginLeft = "6px"; b.onclick = act; parent.appendChild(b); };
+  similarNames(Array.from(label.keys()).sort()).filter(p => !notSame.has(p.join("|"))).slice(0, 12).forEach(p => {
+    const row = panel.appendChild(document.createElement("div"));
+    row.style.margin = "4px 0";
+    row.textContent = label.get(p[0]) + "  ·  " + label.get(p[1]);
+    button("Same person", row, () => { sameName[p[1]] = p[0]; render(); showSimilar(); });
+    button("Different people", row, () => { notSame.add(p.join("|")); showSimilar(); });
+  });
+  if (!panel.childNodes.length) panel.textContent = "No similar names left to check.";
+  button("Close", panel.appendChild(document.createElement("div")), () => { panel.style.display = "none"; });
+}
+if (T.mode === "ego") {
+  const merge = document.getElementById("merge"), similar = document.getElementById("similar"), big = document.getElementById("big");
+  merge.style.display = ""; big.style.display = "none";
+  merge.addEventListener("click", () => {
+    merged = !merged;
+    merge.textContent = merged ? "Show the drawings one by one" : "Merge the networks";
+    similar.style.display = merged ? "" : "none";
+    big.style.display = merged ? "" : "none";
+    document.getElementById("wall").style.display = merged ? "none" : "";
+    document.getElementById("panel").style.display = "none";
+    document.getElementById("layout").style.display = merged ? "" : "none";
+    layout = "spring"; layoutBox.value = layout; pos = new Map(); pinned = new Set(); arranged = "";
+    render();
+  });
+  similar.addEventListener("click", () => { if (confirm("This shows names on the screen. Continue?")) showSimilar(); });
 }
 
 // ------------------------------------------------------------------ numbers for the class
@@ -504,7 +605,7 @@ function network(st) {
   const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
   const look = looks(nodes, ties);
   const height = Math.max(380, window.innerHeight - big.getBoundingClientRect().top - window.scrollY - 20);
-  const beside = document.body.classList.contains("noqr") ? 0 : 250;         // room for the code
+  const beside = T.mode === "ego" || document.body.classList.contains("noqr") ? 0 : 250;         // room for the code
   const aspect = Math.max(.6, (big.clientWidth - 16 - beside) / height);
   arrange(nodes, ties, aspect);
   // people glide from where they are on the screen to where the layout puts them
@@ -549,7 +650,11 @@ window.addEventListener("pointerup", () => { dragging = null; });
 window.addEventListener("resize", () => render());
 
 function show(st) {
-  if (T.mode === "ego") {
+  if (T.mode === "ego" && merged) {
+    const all = mergedState(st);
+    document.getElementById("stats").innerHTML = sharedStats(network(all)) + ` · in more than one drawing <b>${all.overlap}</b>`;
+    if (zoomed) showZoom();
+  } else if (T.mode === "ego") {
     document.getElementById("stats").innerHTML = egoStats(st.students);
     const wall = document.getElementById("wall");
     wall.textContent = "";

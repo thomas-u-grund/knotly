@@ -52,7 +52,7 @@ function startClass() {
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the teacher's computer; trying again…"; return; }
     bar.innerHTML = (C.question ? "<b style=\"font-size:15px\">" + esc(C.question) + "</b><br>" : "") + who + HOW + "<br>" + (C.mode === "ego"
-      ? "The teacher's screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the teacher turns names on)" : "") + ". Press <b>Send</b> when you are done; you can still change it."
+      ? "The teacher's screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the teacher turns names on)" : "") + ", and may link everybody's drawings by the names in them. Press <b>Send</b> when you are done; you can still change it."
       : "Everyone draws <b>one network together</b>; what you add appears on all screens.");
   }
   function lock() {
@@ -69,12 +69,26 @@ function startClass() {
   }
   function fail() { lost++; info(); }
 
+  // ego class: who drew this, if they want to say; used only to link the drawings on the teacher's screen
+  let own = "";
+  if (C.mode === "ego") {
+    try { own = localStorage.getItem("knotly_own_" + C.code) || ""; } catch (e) { own = ""; }
+    const row = document.createElement("label"), field = document.createElement("input");
+    row.id = "ownname";
+    row.style.cssText = "display:block;padding:4px 14px 8px";
+    row.textContent = "Your name (optional, to link your network with others): ";
+    field.type = "text"; field.maxLength = 60; field.value = own; field.style.font = "inherit";
+    field.addEventListener("input", () => { own = field.value; try { localStorage.setItem("knotly_own_" + C.code, own); } catch (e) { /* private window */ } touch(); });
+    row.appendChild(field);
+    bar.after(row);
+  }
+
   // a small description of the drawing for the teacher's live view: positions upwards, a map from -100 to 100
   function view() {
     const c = centre();
     const px = v => +(isMap ? (v.x - c.x) / c.r * 100 : v.x).toFixed(1);
     const py = v => +(isMap ? (c.y - v.y) / c.r * 100 : 800 - v.y).toFixed(1);
-    return {map: isMap ? 1 : 0, rings: rings.length, sectors: isMap ? sectors : [], directed: directed ? 1 : 0,
+    return {me: clean(own), map: isMap ? 1 : 0, rings: rings.length, sectors: isMap ? sectors : [], directed: directed ? 1 : 0,
       nodes: nodes.map(v => [px(v), py(v), v.group, v.shape, v.ego ? 1 : 0, clean(v.name)]),
       ties: ties.map(t => [nodes.indexOf(t.a), nodes.indexOf(t.b), t.kind])};
   }

@@ -272,6 +272,17 @@ always show the names. In a small class people may still be recognised from the 
 * **Students report on each other.** Tell them what is collected and why, and check your university's rules
   before using the answers for research.
 
+## Merging personal networks
+
+In an ego class everybody draws their own network. Behind the gear, **Merge the networks** joins them on your
+screen: the same name is the same person, and somebody who took part is circled. Participants may give their own
+name on the phone (optional), which also links them to those who named them.
+
+This is an experiment rather than a measurement. One person may be written in several ways, and two people may
+share a name. Capitals, accents and punctuation are ignored; words such as "Mum" or "boss" are never joined; **Check
+similar names** offers pairs such as "T. Grund" and "Thomas Grund" for you to decide. The merged network is only
+shown, not saved: `knotly_collect()` returns the drawings one by one.
+
 # Collecting data for research
 
 The same setup can collect network data for a study. Turn these on:
