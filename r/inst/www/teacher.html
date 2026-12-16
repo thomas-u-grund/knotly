@@ -73,9 +73,11 @@
   body.net #card.large #qr { cursor: zoom-out; }
   body.net #card.large #url { font-size: 26px; }
   body.net.hide #hidden { padding-left: 270px; min-height: 420px; }
-  body:not(.net).noqr #qr, body:not(.net).noqr #url, body:not(.net).noqr #intro > div { display: none; }
-  body:not(.net).noqr header { padding: 8px 26px; }
-  body:not(.net).noqr h1 { font-size: 20px; margin: 0; }
+  body:not(.net).noqr header { display: none; }
+  body:not(.net).noqr #bar { padding: 5px 14px; }
+  body:not(.net).noqr #bar #counts { margin-left: auto; font-size: 14px; line-height: 1.2; }
+  body:not(.net).noqr #bar #counts b { font-size: 18px; margin-left: 12px; }
+  body:not(.net).noqr #bar #counts br { display: none; }
 </style>
 </head>
 <body>
@@ -173,7 +175,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;",
 if (T.mode === "ego") {                                  // the QR button: take the code and the address away
   const code = document.getElementById("code");
   code.style.display = ""; code.classList.add("on");
-  code.addEventListener("click", () => { code.classList.toggle("on", !document.body.classList.toggle("noqr")); render(); });
+  code.addEventListener("click", () => {                   // without the code: no header, the counts move into the buttons' row
+    const off = document.body.classList.toggle("noqr");
+    code.classList.toggle("on", !off);
+    (off ? document.getElementById("bar") : document.querySelector("header")).appendChild(document.getElementById("counts"));
+    render();
+  });
 }
 if (T.mode !== "ego") {                                  // title, code, address and counts move into the graph
   document.body.classList.add("net");
