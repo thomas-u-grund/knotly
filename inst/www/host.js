@@ -11,6 +11,14 @@
   const utf = new TextEncoder();
   const concat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; a.forEach(x => { out.set(x, i); i += x.length; }); return out; };
 
+  if (navigator.locks && !await new Promise(done => navigator.locks.request(store, {ifAvailable: true}, lock => {
+    done(!!lock);
+    return lock ? new Promise(() => {}) : null;                // held while the page is open
+  }))) { say("This class is already open in another tab. Go on there."); return; }
+  Object.keys(localStorage).filter(k => k.startsWith("knotly:") && k !== store).forEach(k => {
+    try { if (!(Date.now() - JSON.parse(localStorage.getItem(k)).time < 30 * 864e5)) localStorage.removeItem(k); } catch (e) { localStorage.removeItem(k); }
+  });
+
   // ---- what was saved: a reloaded page goes on where it was
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(store)); } catch (e) { saved = null; }
@@ -18,10 +26,11 @@
   let tunnel = saved && saved.tunnel;
   const key = saved && saved.key ? bytes(saved.key) : crypto.getRandomValues(new Uint8Array(32));
   let timer = 0;
+  const snapshot = () => JSON.stringify({time: Date.now(), state: engine.state(), tunnel: tunnel, key: b64(key)});
   const save = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      try { localStorage.setItem(store, JSON.stringify({state: engine.state(), tunnel: tunnel, key: b64(key)})); }
+      try { localStorage.setItem(store, snapshot()); }
       catch (e) { console.warn("knotly: not saved", e); }
     }, 500);
   };
@@ -142,7 +151,7 @@
   show();
   poll();
   window.addEventListener("beforeunload", ev => {
-    try { localStorage.setItem(store, JSON.stringify({state: engine.state(), tunnel: tunnel, key: b64(key)})); } catch (e) {}
+    try { localStorage.setItem(store, snapshot()); } catch (e) {}
     ev.preventDefault();
   });
   window.knotlyHost = {url: () => url, engine: engine};

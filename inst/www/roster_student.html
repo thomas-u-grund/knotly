@@ -59,7 +59,7 @@ if (!sid || !/^[a-z0-9]{8,40}$/.test(sid)) {
 let misses = 0, me = null, roster = [], taken = [], open = true, done = false, gone = false;
 let ties = new Set(), kind = D.kinds.length ? 1 : 0;       // a tie: JSON [other, dir, kind]
 // css: ties among others, drawn. A tie: JSON [from, to, kind]; with "full" everybody, me included, is in the drawing
-let among = new Set(), unsure = new Set(), subset = [], drawing = D.css === "full", picked = null, marking = false;
+let among = new Set(), unsure = new Set(), subset = [], drawing = D.css === "full" && !D.about.length, picked = null, marking = false;
 const places = {};
 let about = {};
 let changes = 0, sentAt = 0, sending = false, timer = null, failed = 0, message = "";
@@ -94,12 +94,13 @@ function note() {
   if (done && changes === sentAt) return "You are " + me + ". Sent ✓ — you can still change it.";
   if (drawing) return marking ? "Tap the people whose ties you cannot judge." :
     "You are " + me + ". To draw a tie, tap who it comes from, then who it goes to. Tap the same two again to remove. Drag to arrange.";
-  return "You are " + me + ". Tap what applies to each person.";
+  return "You are " + me + (D.css === "full" && D.about.length ? "." : ". Tap what applies to each person.");
 }
 function render() {
   $("note").textContent = note();
   $("q").textContent = !me ? (D.question || "") : drawing ? D.cssQuestion || "As you see it: " + D.rounds[kind - 1] : D.rounds ? kind + "/" + D.rounds.length + ": " + D.rounds[kind - 1] : (D.question || "");
-  const last = !D.rounds || drawing || kind === D.rounds.length;
+  const aboutOnly = D.css === "full" && D.about.length > 0 && !drawing;
+  const last = !D.rounds || drawing || aboutOnly || kind === D.rounds.length;
   $("prev").style.display = me && D.rounds && !drawing && kind > 1 ? "" : "none";
   $("next").style.display = me && !last ? "" : "none";
   const list = $("list"), q = $("search").value.trim().toLowerCase(), off = !open || gone;
@@ -107,11 +108,12 @@ function render() {
   $("kinds").textContent = "";
   document.querySelector("footer").style.display = me && !off ? "block" : "none";
   const names = roster.filter(n => n !== me && n.toLowerCase().includes(q));
-  $("search").style.display = me && drawing ? "none" : "";
+  $("search").style.display = me && (drawing || aboutOnly) ? "none" : "";
   $("draw").style.display = me && drawing ? "block" : "none";
   list.style.display = me && drawing ? "none" : "block";
-  $("step").style.display = me && D.css && D.css !== "full" && last ? "" : "none";
-  $("step").textContent = drawing ? "Back to my ties" : "Next: the others";
+  $("step").style.display = me && D.css && (D.css !== "full" || D.about.length) && last ? "" : "none";
+  $("step").textContent = drawing ? (D.css === "full" ? "About me" : "Back to my ties") : D.css === "full" ? "Next: the drawing" : "Next: the others";
+  if (aboutOnly && me) { $("q").textContent = "About you"; $("prev").style.display = $("next").style.display = "none"; }
   $("done").style.display = (D.css && !drawing) || !last ? "none" : "";         // not before the drawing was seen
   $("step").style.flex = drawing ? "" : "1";
   $("unsure").style.display = me && drawing ? "" : "none";
@@ -123,6 +125,7 @@ function render() {
     });
     return;
   }
+  if (aboutOnly) { questions(list); return; }
   if (!D.rounds || drawing) D.kinds.forEach((k, i) => make("button", {textContent: k, className: kind === i + 1 ? "on" : "", onclick: () => { kind = i + 1; render(); }}, $("kinds")));
   if (drawing) { draw(); return; }
   if (D.about.length && !q && kind <= 1) questions(list);
@@ -257,7 +260,7 @@ function send() {
     css: Array.from(among, k => { const t = JSON.parse(k); return {from: t[0], to: t[1], kind: t[2]}; }), unsure: Array.from(unsure), about: about})
     .then(r => {
       failed = 0; sentAt = now; open = r.open;
-      if (r.released) { me = null; ties = new Set(); among = new Set(); unsure = new Set(); drawing = D.css === "full"; done = false; message = "Your name was released. Who are you?"; join(); }
+      if (r.released) { me = null; ties = new Set(); among = new Set(); unsure = new Set(); drawing = D.css === "full" && !D.about.length; done = false; message = "Your name was released. Who are you?"; join(); }
       else if (changes !== sentAt) schedule(D.poll);
     })
     .catch(() => { failed++; schedule(Math.min(20, 2 * failed) * D.poll); })

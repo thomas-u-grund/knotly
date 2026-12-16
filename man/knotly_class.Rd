@@ -37,6 +37,7 @@ knotly_class(
   color_by = NULL,
   shape_by = NULL,
   size_by = NULL,
+  run_in = getOption("knotly.run_in", "r"),
   browse = interactive(),
   poll = 1.5
 )
@@ -128,6 +129,10 @@ are \code{colors}, in the order of the choices. You can change it on your screen
 
 \item{size_by}{the same for the node sizes: a question in \code{about} (numbers, or the choices from small to large), or
 \code{"chosen"} for how often somebody was chosen}
+
+\item{run_in}{where the class runs: \code{"r"} (R answers the phones and must stay idle at the prompt) or
+\code{"browser"} (R writes the settings into a page that runs the class; it works through the relay. \code{Send to R}
+on that page saves a file in your downloads, which \code{knotly_collect()} reads)}
 
 \item{poll}{how often (seconds) the pages talk to the server}
 }

@@ -28,6 +28,11 @@ save_soon <- function(cl) {
 #' @return the class, closed and without a server: \code{knotly_collect()} and \code{knotly_css()} work on it
 #' @export
 knotly_load <- function(file) {
+  if (grepl("\\.json$", file)) {
+    cl <- read_result(file)
+    cl$open <- FALSE; class(cl) <- "knotly_class"
+    return(cl)
+  }
   cl <- list2env(readRDS(file), envir = new.env())
   cl$open <- FALSE; cl$file <- NULL; cl$relay <- NULL; cl$workspace <- parent.frame()
   class(cl) <- "knotly_class"

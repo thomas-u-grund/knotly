@@ -48,6 +48,7 @@ clean_css <- function(cl, id, ties, css) {
 #' @export
 knotly_css <- function(cl, threshold = 0.5, done_only = TRUE, anonymous = FALSE) {
   stopifnot(inherits(cl, "knotly_class"), !is.null(cl$css))
+  refresh(cl)
   ids <- names(cl$nodes)
   label <- if (anonymous) aliases(cl, ids) else unname(vapply(cl$nodes, function(v) v$name, ""))
   names(label) <- ids

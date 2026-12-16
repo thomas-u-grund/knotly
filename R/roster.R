@@ -137,6 +137,7 @@ roster_status <- function(cl) lapply(unname(cl$nodes), function(v)
 #' @export
 knotly_release <- function(cl, name, keep = FALSE) {
   stopifnot(inherits(cl, "knotly_class"), isTRUE(cl$list_mode))
+  only_in_r(cl)
   id <- roster_id(cl, name)
   if (is.null(id)) stop(name, " is not on the roster", call. = FALSE)
   cl$claimed[[id]] <- NULL

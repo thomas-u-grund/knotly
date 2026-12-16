@@ -107,6 +107,14 @@
       <select id="size" style="display:none" title="what the sizes show"><option value="">Size: all the same</option><option value="chosen">Size: times chosen</option></select>
       <div id="tiecolours" style="display:none"></div>
       <div id="nodecodes"></div>
+      <select id="export" style="display:none" title="save what the screen shows as a file">
+        <option value="">Export…</option>
+        <option value="graphml">Network for R, Python, Gephi (GraphML)</option>
+        <option value="nwdraw">Network for Stata (.nwdraw)</option>
+        <option value="ties">Ties (CSV)</option>
+        <option value="people">People (CSV)</option>
+        <option value="png">Picture (PNG)</option>
+      </select>
       <button id="replay" style="display:none" title="show how the network grew">Replay</button>
       <button id="names" title="show the names on the picture">Names</button>
       <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
@@ -633,6 +641,79 @@ if (T.mode !== "ego") {
     document.getElementById("said").textContent = pick.view ? "grey: also reported · gold: only believed" : "";
   });
   reveal("replay").addEventListener("click", replay);
+}
+if (T.saves) document.getElementById("send").title = "Send to R: save the result as it is now; knotly_collect() reads it";
+// ---- export: the network as the screen has it (so without names where the screen has none)
+function saveFile(name, data, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: type}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exported(what) {
+  const st = frozen ? snap : last;
+  if (!st || T.mode === "ego") return;
+  if (what === "png") return picturePNG();
+  const taken = new Set();
+  const people = st.shared.nodes.map(v => {                    // every person needs a name of their own
+    let name = String(v.name || v.id).replace(/[\t\r\n]+/g, " "), unique = name;
+    for (let k = 2; taken.has(unique); k++) unique = name + "_" + k;
+    taken.add(unique);
+    return Object.assign({}, v, {label: unique});
+  });
+  const at = new Map(people.map((v, i) => [v.id, i]));
+  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b));
+  const kind = t => (T.kinds || [])[t.kind - 1] || "";
+  const answers = (T.about || []).map(a => a.name).filter(k => people.some(v => v.about && v.about[k]));
+  const answer = (v, k) => (v.about && v.about[k]) || "";
+  // a cell that starts like a formula would be run by a spreadsheet
+  const cell = x => { x = String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const csv = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  if (what === "people") saveFile("knotly-people.csv", csv([["name", "group"].concat(answers)].concat(
+    people.map(v => [v.label, v.group || 1].concat(answers.map(k => answer(v, k)))))), "text/csv");
+  if (what === "ties") saveFile("knotly-ties.csv", csv([["from", "to", "kind", "value"]].concat(
+    ties.map(t => [people[at.get(t.a)].label, people[at.get(t.b)].label, kind(t), t.value === undefined ? 1 : t.value]))), "text/csv");
+  if (what === "graphml") {
+    const keys = [["name", "node"], ["group", "node"]].concat(answers.map(k => [k, "node"]), [["kind", "edge"], ["weight", "edge"]]);
+    const data = (k, v) => v === "" ? "" : `<data key="k${k}">${esc(v)}</data>`;
+    saveFile("knotly-network.graphml", '<?xml version="1.0" encoding="UTF-8"?>\n<graphml xmlns="http://graphml.graphdrawing.org/xmlns">\n' +
+      keys.map((k, i) => `<key id="k${i}" for="${k[1]}" attr.name="${esc(k[0])}" attr.type="${k[0] === "weight" ? "double" : "string"}"/>`).join("\n") +
+      `\n<graph edgedefault="${T.directed ? "directed" : "undirected"}">\n` +
+      people.map((v, i) => `<node id="n${i}">` + data(0, v.label) + data(1, v.group || 1) + answers.map((k, j) => data(2 + j, answer(v, k))).join("") + "</node>").join("\n") + "\n" +
+      ties.map(t => `<edge source="n${at.get(t.a)}" target="n${at.get(t.b)}">` + data(keys.length - 2, kind(t)) + data(keys.length - 1, t.value === undefined ? 1 : t.value) + "</edge>").join("\n") +
+      "\n</graph>\n</graphml>\n", "application/xml");
+  }
+  if (what === "nwdraw") {
+    const clean = x => String(x).replace(/[\t\r\n]+/g, " ");
+    const out = [["nwdraw", 1, T.directed ? 1 : 0, 0].join("\t"), ["A"].concat(answers.map(clean)).join("\t"), ["K"].concat((T.kinds || []).map(clean)).join("\t"), "R"];
+    people.forEach(v => out.push(["N", v.label, v.group || 1, Math.round(v.x || 0), Math.round(800 - (v.y || 0)), "", "", v.shape || 1, ""]
+      .concat(answers.map(k => clean(answer(v, k)))).join("\t")));
+    ties.forEach(t => out.push(["T", at.get(t.a) + 1, at.get(t.b) + 1, t.value === undefined ? 1 : t.value, t.kind || 0].join("\t")));
+    saveFile("knotly-network.nwdraw", out.join("\n") + "\n", "text/plain");
+  }
+}
+function picturePNG() {
+  const svg = document.querySelector("#big svg");
+  if (!svg) return;
+  const copy = svg.cloneNode(true), box = svg.viewBox.baseVal, scale = 2400 / Math.max(box.width, box.height);
+  const w = Math.round(box.width * scale), h = Math.round(box.height * scale);
+  copy.setAttribute("xmlns", NS); copy.setAttribute("width", w); copy.setAttribute("height", h);
+  copy.removeAttribute("style"); copy.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+  copy.querySelectorAll('[fill="transparent"]').forEach(e => e.remove());
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0);
+    canvas.toBlob(b => saveFile("knotly-network.png", b, "image/png"));
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+}
+if (T.mode !== "ego") {
+  const menu = document.getElementById("export");
+  menu.style.display = "";
+  menu.addEventListener("change", () => { if (menu.value) exported(menu.value); menu.value = ""; });
 }
 // the settings menu closes after a choice or a click elsewhere
 const menu = document.getElementById("menu");

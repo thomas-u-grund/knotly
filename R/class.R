@@ -69,6 +69,9 @@
 #' @param shape_by the same for the shapes (circle, square, triangle, diamond): a question in \code{about}
 #' @param size_by the same for the node sizes: a question in \code{about} (numbers, or the choices from small to large), or
 #'   \code{"chosen"} for how often somebody was chosen
+#' @param run_in where the class runs: \code{"r"} (R answers the phones and must stay idle at the prompt) or
+#'   \code{"browser"} (R writes the settings into a page that runs the class; it works through the relay. \code{Send to R}
+#'   on that page saves a file in your downloads, which \code{knotly_collect()} reads)
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
@@ -90,7 +93,8 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
                          css = FALSE, css_size = 8, result = "knotly_result",
                          question = NULL, css_question = NULL, rounds = NULL, about = NULL,
                          autosave = getOption("knotly.autosave", TRUE),
-                         tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL, browse = interactive(), poll = 1.5) {
+                         tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
+                         run_in = getOption("knotly.run_in", "r"), browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (!is.null(show)) {
@@ -118,6 +122,42 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   }
   if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
+  for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question,
+                                                     tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (identical(as.character(labels), c("I support", "supports me")))
+                                                       "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),
+                                                     rounds = if (!is.null(rounds)) I(unname(as.character(rounds))),
+                                                     about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
+                                                     labels = I(as.character(labels)), kinds = I(as.character(data$kinds)))
+  for_screen <- list(mode = mode, title = title, map = as.integer(isTRUE(map)),
+             names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
+             about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
+             colorBy = if (identical(color_by, "groups")) "grp" else color_by %||% "", shapeBy = shape_by %||% "", sizeBy = size_by %||% "",
+             tieColors = data$tieColors, directed = as.integer(isTRUE(as.logical(data$directed))), colors = data$colors)
+  run_in <- match.arg(run_in, c("r", "browser"))
+  if (run_in == "browser") {
+    if (!is.null(host) || !is.null(url) || isFALSE(relay)) stop("run_in = \"browser\" works through a relay: leave host and url empty", call. = FALSE)
+    if (!is.null(roster)) roster <- unique(trimws(as.character(roster)))[nzchar(unique(trimws(as.character(roster))))]
+    if (!is.null(roster) && length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
+    if (!is.null(roster) && !(mode == "shared" && isTRUE(identify))) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
+    if (!isFALSE(codes) && !list_mode) stop("codes need a roster", call. = FALSE)
+    cl <- new.env()
+    cl$mode <- mode; cl$open <- TRUE; cl$list_mode <- list_mode; cl$kinds <- as.character(data$kinds)
+    cl$directed <- isTRUE(as.logical(data$directed)); cl$attrs <- as.character(data$attrs); cl$about <- about; cl$css <- css
+    cl$students <- list(); cl$nodes <- list(); cl$ties <- list(); cl$claimed <- list()
+    if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
+    cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
+    if (!isFALSE(codes)) cl$codes <- make_codes(codes, roster)
+    page_settings <- data[setdiff(names(data), "classmode")]
+    return(browser_start(cl, list(
+      id = paste(sample(c(letters, 0:9), 12, replace = TRUE), collapse = ""),
+      relay = sub("/+$", "", if (is.null(relay)) getOption("knotly.relay", RELAY) else relay),
+      mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
+      directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
+      pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
+      student = if (list_mode) for_phones else list(mode = mode, question = question, poll = round(poll * 1000), names = isTRUE(names),
+                                                   identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
+      screen = c(for_screen, saves = TRUE)), browse))
+  }
   code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
   tt <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
   if (is.null(relay)) relay <- if (is.null(host) && is.null(url)) getOption("knotly.relay", RELAY) else FALSE
@@ -180,22 +220,13 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     page <- www_file("roster_student.html")
     i <- grep("/*ROSTER_DATA*/", page, fixed = TRUE)
     page[grep("/*SEAL_JS*/", page, fixed = TRUE)] <- paste(www_file("seal.js"), collapse = "\n")
-    page[i] <- paste0("const D = ", script_json(list(code = code, sealed = !is.null(key), title = title, css = css, poll = round(poll * 1000), question = question,
-                                                     tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (identical(as.character(labels), c("I support", "supports me")))
-                                                       "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),
-                                                     rounds = if (!is.null(rounds)) I(unname(as.character(rounds))),
-                                                     about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
-                                                     labels = I(as.character(labels)), kinds = I(cl$kinds))), ";")
+    page[i] <- paste0("const D = ", script_json(c(list(code = code, sealed = !is.null(key)), for_phones)), ";")
     student_page <- paste(page, collapse = "\n")
   } else student_page <- fill_template(data)
 
   teacher <- www_file("teacher.html")
   i <- grep("/*TEACHER_DATA*/", teacher, fixed = TRUE)
-  td <- list(mode = mode, title = title, url = url, base = paste0("/t/", tt), map = as.integer(isTRUE(map)),
-             names = isTRUE(names), identify = identify, roster = list_mode, show = show, css = !is.null(css), kinds = I(cl$kinds),
-             about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
-             colorBy = if (identical(color_by, "groups")) "grp" else color_by %||% "", shapeBy = shape_by %||% "", sizeBy = size_by %||% "",
-             tieColors = data$tieColors, directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
+  td <- c(list(url = url, base = paste0("/t/", tt), qr = qr_svg(url)), for_screen)
   teacher[i] <- paste0("const T = ", script_json(td), ";")
   teacher_page <- paste(teacher, collapse = "\n")
 
@@ -434,6 +465,14 @@ pin_check <- function(cl, sid, pin) {
 
 #' @export
 print.knotly_class <- function(x, ...) {
+  if (identical(x$run_in, "browser")) {
+    cat("knotly class (", x$mode, "), running in your browser\n", sep = "")
+    cat("  your screen:     ", x$page, "\n", sep = "")
+    if (!is.null(x$pin)) cat("  PIN (say it):    ", x$pin, "\n", sep = "")
+    if (!is.null(x$codes)) cat("  personal codes:  knotly_codes()\n")
+    cat("  results:         press \"Send to R\" on your screen, then knotly_collect()\n")
+    return(invisible(x))
+  }
   n <- length(x$students)
   cat("knotly class (", x$mode, "), ", if (x$open) "open" else "closed", "\n", sep = "")
   cat("  students open:   ", x$url, "\n", sep = "")
@@ -459,6 +498,7 @@ print.knotly_class <- function(x, ...) {
 #' @export
 knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
   stopifnot(inherits(cl, "knotly_class"))
+  refresh(cl)
   if (anonymous && cl$mode == "ego") stop("anonymous is for shared mode", call. = FALSE)
   if (cl$mode == "ego") {
     s <- cl$students[vapply(cl$students, function(s) !is.null(s$text) && (!sent_only || isTRUE(s$final)), TRUE)]
@@ -499,15 +539,20 @@ knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
 
 #' @rdname knotly_collect
 #' @export
-knotly_close <- function(cl) { cl$open <- FALSE; invisible(cl) }
+knotly_close <- function(cl) { only_in_r(cl); cl$open <- FALSE; invisible(cl) }
 
 #' @rdname knotly_collect
 #' @export
-knotly_reopen <- function(cl) { cl$open <- TRUE; invisible(cl) }
+knotly_reopen <- function(cl) { only_in_r(cl); cl$open <- TRUE; invisible(cl) }
 
 #' @rdname knotly_collect
 #' @export
 knotly_stop <- function(cl) {
+  if (identical(cl$run_in, "browser")) {
+    unlink(cl$page)
+    message("Close the class tab in your browser to end the class.")
+    return(invisible(cl))
+  }
   if (!is.null(cl$server)) {
     httpuv::stopServer(cl$server); cl$server <- NULL
     if (length(cl$students)) { save_now(cl); if (!is.null(cl$file)) message("Saved: ", cl$file, " (open with knotly_load())") }
