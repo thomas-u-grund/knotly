@@ -14,7 +14,7 @@ knotly_remove(x, name)
 }
 \arguments{
 \item{x}{a network from \code{knotly_collect()} or \code{knotly_survey_read()}, or a list of networks (such as
-\code{knotly_css(cl)$perceived}); for \code{knotly_remove()} also a class}
+\code{knotly_css(cl)$perceived}); for \code{knotly_remove()} also a session}
 
 \item{from}{where to look up who took part, if \code{x} does not say: usually \code{knotly_collect(cl)}}
 
@@ -36,8 +36,8 @@ answered), and the ties among them. Ties with anybody else are dropped, includin
 own. Store that file apart from the data. It also removes the times, and answers in free text, which can identify
 people. Answers to questions with choices stay: in a small group they can still identify somebody.
 
-\code{knotly_remove()} removes a person and every tie that names them. Given a class, it removes what is stored
-about them and saves the class file again. Copies you made earlier (backups, exports, the file of a survey tool)
+\code{knotly_remove()} removes a person and every tie that names them. Given a session, it removes what is stored
+about them and saves the session file again. Copies you made earlier (backups, exports, the file of a survey tool)
 are not touched: delete them yourself.
 }
 \examples{

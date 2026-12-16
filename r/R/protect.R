@@ -7,12 +7,12 @@
 #' own. Store that file apart from the data. It also removes the times, and answers in free text, which can identify
 #' people. Answers to questions with choices stay: in a small group they can still identify somebody.
 #'
-#' \code{knotly_remove()} removes a person and every tie that names them. Given a class, it removes what is stored
-#' about them and saves the class file again. Copies you made earlier (backups, exports, the file of a survey tool)
+#' \code{knotly_remove()} removes a person and every tie that names them. Given a session, it removes what is stored
+#' about them and saves the session file again. Copies you made earlier (backups, exports, the file of a survey tool)
 #' are not touched: delete them yourself.
 #'
 #' @param x a network from \code{knotly_collect()} or \code{knotly_survey_read()}, or a list of networks (such as
-#'   \code{knotly_css(cl)$perceived}); for \code{knotly_remove()} also a class
+#'   \code{knotly_css(cl)$perceived}); for \code{knotly_remove()} also a session
 #' @param from where to look up who took part, if \code{x} does not say: usually \code{knotly_collect(cl)}
 #' @return \code{knotly_consenters()} and \code{knotly_remove()}: \code{x} without those people.
 #'   \code{knotly_pseudonymise()}: \code{x} with IDs, and the attribute \code{key} (a data.frame of names and IDs)
@@ -79,7 +79,7 @@ knotly_pseudonymise <- function(x, key_file) {
 #' @export
 knotly_remove <- function(x, name) {
   name <- as.character(name)
-  if (inherits(x, "knotly_class")) return(remove_from_class(x, name))
+  if (inherits(x, "knotly_session")) return(remove_from_class(x, name))
   one <- function(g) {
     g <- igraph::delete_vertices(g, which(igraph::V(g)$name %in% name))
     if ("added_by" %in% igraph::vertex_attr_names(g)) igraph::V(g)$added_by[igraph::V(g)$added_by %in% name] <- NA
@@ -91,8 +91,8 @@ knotly_remove <- function(x, name) {
 }
 
 remove_from_class <- function(cl, name) {
-  if (cl$mode == "ego") stop("an ego class holds no names to remove; delete the drawing from the result", call. = FALSE)
-  if (identical(cl$run_in, "browser")) stop("this class runs in your browser: use 'Remove a person' behind the gear", call. = FALSE)
+  if (cl$mode == "ego") stop("an ego session holds no names to remove; delete the drawing from the result", call. = FALSE)
+  if (identical(cl$run_in, "browser")) stop("this session runs in your browser: use 'Remove a person' behind the gear", call. = FALSE)
   refresh(cl)
   ids <- names(cl$nodes)[vapply(cl$nodes, function(v) identical(v$name, name), TRUE)]
   if (!length(ids)) stop(name, " is not in this class", call. = FALSE)
@@ -124,6 +124,6 @@ remove_from_class <- function(cl, name) {
   if (!is.null(file)) {
     saveRDS(mget(setdiff(ls(cl, all.names = TRUE), c(NOT_SAVED, "source")), envir = cl), file)
     message("Removed. ", file, " was saved again; delete older copies and exports yourself.")
-  } else message("Removed from the class. Nothing is saved to a file: delete older copies and exports yourself.")
+  } else message("Removed from the session. Nothing is saved to a file: delete older copies and exports yourself.")
   invisible(cl)
 }

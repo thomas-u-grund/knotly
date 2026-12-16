@@ -22,7 +22,7 @@ unseal <- function(key, e, dir) {
 }
 url_key <- function(key) gsub("=", "", chartr("+/", "-_", openssl::base64_encode(key)))
 
-# the app behind the relay: students' requests arrive sealed and their answers leave sealed
+# the app behind the relay: participants' requests arrive sealed and their answers leave sealed
 sealed <- function(cl, app, prefix) { force(app); list(call = function(req) {
   if (is.null(cl$key) || req$REQUEST_METHOD != "POST" || !startsWith(req$PATH_INFO, prefix)) return(app$call(req))
   body <- req$rook.input$read()

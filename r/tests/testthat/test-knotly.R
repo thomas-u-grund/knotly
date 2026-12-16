@@ -107,7 +107,7 @@ test_that("the address shown to students may be a public one, but a private one 
 
 test_that("roster class: one phone per name, reports by the claimed name, release sets aside", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben", "Lea"), host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben", "Lea"), host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   call <- function(what, ...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
@@ -140,7 +140,7 @@ test_that("roster class: one phone per name, reports by the claimed name, releas
 
 test_that("PIN and personal codes keep others out, and wrong tries are limited", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), pin = "4711", codes = TRUE, host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), pin = "4711", codes = TRUE, host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   call <- function(...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
@@ -167,7 +167,7 @@ test_that("PIN and personal codes keep others out, and wrong tries are limited",
 test_that("by default a class goes through the relay, unless an address is given", {
   expect_match(knotly:::RELAY, "^https://")
   old <- options(knotly.relay = FALSE, knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressWarnings(suppressMessages(knotly_class("ego", browse = FALSE)))
+  cl <- suppressWarnings(suppressMessages(knotly_session("ego", browse = FALSE)))
   on.exit(knotly_stop(cl), add = TRUE)
   expect_null(cl$relay)
 })
@@ -175,7 +175,7 @@ test_that("by default a class goes through the relay, unless an address is given
 test_that("aliases: your screen gets no names unless asked, and exports can be anonymous", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
   people <- c("Mia", "Ben", "Lea")
-  cl <- suppressMessages(knotly_class("shared", roster = people, show = "alias", host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = people, show = "alias", host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   call <- function(path, q = "", ...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
@@ -197,7 +197,7 @@ test_that("aliases: your screen gets no names unless asked, and exports can be a
 
 test_that("behind a relay only sealed requests are read, and nothing readable comes back", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   cl$key <- openssl::rand_bytes(32)
   send <- function(text) cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, "/join"),
@@ -217,7 +217,7 @@ test_that("behind a relay only sealed requests are read, and nothing readable co
 test_that("css: who is asked about, what is accepted, and consensus and accuracy", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
   people <- c("Ana", "Ben", "Cem", "Dia")
-  start <- function(css, ...) suppressMessages(knotly_class("shared", roster = people, css = css, host = "127.0.0.1", browse = FALSE, ...))
+  start <- function(css, ...) suppressMessages(knotly_session("shared", roster = people, css = css, host = "127.0.0.1", browse = FALSE, ...))
   call <- function(cl, what, ...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
     jsonlite::fromJSON(cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what),
@@ -248,12 +248,12 @@ test_that("css: who is asked about, what is accepted, and consensus and accuracy
   r <- knotly_css(cl3)
   expect_equal(r$accuracy$pairs, 2L)                                                 # Cem and Dia only, both directions
   expect_equal(igraph::ecount(r$perceived$Ana), 2)
-  expect_error(suppressMessages(knotly_class("shared", css = "full", host = "127.0.0.1", browse = FALSE)), "roster")
+  expect_error(suppressMessages(knotly_session("shared", css = "full", host = "127.0.0.1", browse = FALSE)), "roster")
 })
 
 test_that("one label: one direction only", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), labels = "I ask them", host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), labels = "I ask them", host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   call <- function(what, ...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
@@ -268,7 +268,7 @@ test_that("one label: one direction only", {
 
 test_that("Send to R puts the result where the class was started", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), css = "full", result = "my_class", host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), css = "full", result = "my_class", host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   path <- paste0(sub("^http://[^/]+", "", cl$teacher), "/send")
   res <- suppressMessages(cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = path, rook.input = list(read = function(...) raw(0)))))
@@ -280,7 +280,7 @@ test_that("Send to R puts the result where the class was started", {
 test_that("questions about people, rounds, groups, consensus, replay order and autosave", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
   file <- tempfile(fileext = ".rds")
-  cl <- suppressMessages(knotly_class("shared", roster = c("Ana", "Ben", "Cem"), css = "full", autosave = file,
+  cl <- suppressMessages(knotly_session("shared", roster = c("Ana", "Ben", "Cem"), css = "full", autosave = file,
                                       rounds = c(advice = "Whom do you ask?", friends = "Who are your friends?"),
                                       about = list(gender = c("f", "m"), town = ""), host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
@@ -329,7 +329,7 @@ test_that("the example class loads and converts for statnet", {
 
 test_that("with consent, nothing is recorded before somebody agrees, and times are kept", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), consent = c("A study.", "Do you agree?"), host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), consent = c("A study.", "Do you agree?"), host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   call <- function(path, ...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
@@ -368,7 +368,7 @@ test_that("survey question: code for the tools, and answers to a network", {
 test_that("only consenters, IDs instead of names, and removing a person", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
   file <- tempfile(fileext = ".rds")
-  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben", "Lea"), consent = "Ok?", codes = TRUE, autosave = file,
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben", "Lea"), consent = "Ok?", codes = TRUE, autosave = file,
                                       about = list(note = ""), css = "full", host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   code <- knotly_codes(cl)
@@ -408,7 +408,7 @@ test_that("only consenters, IDs instead of names, and removing a person", {
 
 test_that("an ego class without drawings gives an empty list", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_class("ego", relay = FALSE, host = "127.0.0.1", browse = FALSE, autosave = FALSE))
+  cl <- suppressMessages(knotly_session("ego", relay = FALSE, host = "127.0.0.1", browse = FALSE, autosave = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   expect_length(knotly_collect(cl), 0)
 })

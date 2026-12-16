@@ -1,7 +1,7 @@
 #' A network question inside a survey
 #'
 #' Makes the code to paste into a question of a survey tool. Respondents choose names from a list (or type names),
-#' and the answer is stored as text with the rest of the survey. No relay and no live class is involved.
+#' and the answer is stored as text with the rest of the survey. No relay and no live session is involved.
 #' \code{knotly_survey_read()} turns the exported answers into a network.
 #'
 #' The names of the roster are part of the survey page: whoever can open the survey can see them.

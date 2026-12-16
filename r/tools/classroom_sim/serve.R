@@ -1,8 +1,8 @@
 # Rscript serve.R <mode> <seconds> <outdir>
 a <- commandArgs(TRUE); mode <- a[1]; secs <- as.numeric(a[2]); out <- a[3]; relay <- if (length(a) > 3) a[4] else NULL
 library(knotly)
-cl <- if (mode == "ego") knotly_class("ego", map = TRUE, rings = c("close", "medium", "distant"),
-                                      sectors = c("family", "friends", "study", "others"), host = "127.0.0.1", port = 8765, browse = FALSE, relay = relay) else knotly_class("shared", kinds = c("friend", "study"), host = "127.0.0.1", port = 8766, browse = FALSE, relay = relay)
+cl <- if (mode == "ego") knotly_session("ego", map = TRUE, rings = c("close", "medium", "distant"),
+                                      sectors = c("family", "friends", "study", "others"), host = "127.0.0.1", port = 8765, browse = FALSE, relay = relay) else knotly_session("shared", kinds = c("friend", "study"), host = "127.0.0.1", port = 8766, browse = FALSE, relay = relay)
 writeLines(c(cl$teacher, cl$url), file.path(out, paste0("urls_", mode, ".txt")))
 t0 <- Sys.time()
 while (difftime(Sys.time(), t0, units = "secs") < secs && !file.exists(file.path(out, paste0("stop_", mode)))) httpuv::service(50)

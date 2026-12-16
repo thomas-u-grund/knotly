@@ -3,14 +3,14 @@
 \name{knotly_release}
 \alias{knotly_release}
 \alias{knotly_restore}
-\title{Release or restore a name in a class with a roster}
+\title{Release or restore a name in a session with a roster}
 \usage{
 knotly_release(cl, name, keep = FALSE)
 
 knotly_restore(cl, name)
 }
 \arguments{
-\item{cl}{the object returned by \code{knotly_class()} with a \code{roster}}
+\item{cl}{the object returned by \code{knotly_session()} with a \code{roster}}
 
 \item{name}{the name on the roster}
 
@@ -21,5 +21,5 @@ aside: it is left out of the results but can be restored}
 \code{cl}, invisibly
 }
 \description{
-A name can be held by one phone only. Release it when the wrong person took it, or when a student changes phones.
+A name can be held by one phone only. Release it when the wrong person took it, or when a participant changes phones.
 }

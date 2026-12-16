@@ -103,7 +103,7 @@ footer { border-top: 1px solid var(--line); margin-top: 70px; padding: 30px 0 44
 </div>
 <div class="code" style="margin-top:34px"><div><h3>R</h3><pre>remotes::install_github("thomas-u-grund/knotly", subdir = "r")
 library(knotly)
-cl &lt;- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David"))
+cl &lt;- knotly_session("shared", roster = c("Anna", "Ben", "Carla", "David"))
 g &lt;- knotly_collect(cl)</pre></div>
 <div><h3>Stata</h3><pre>net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/") replace
 nwknotly shared, roster(Anna Ben Carla David)

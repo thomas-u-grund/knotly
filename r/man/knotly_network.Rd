@@ -7,8 +7,8 @@
 knotly_network(x, kind = NULL)
 }
 \arguments{
-\item{x}{an igraph object (from \code{knotly()}, \code{knotly_collect()} or \code{read_nwdraw()}), a class
-(\code{knotly_class()} with a shared network), or the list of networks of an ego class}
+\item{x}{an igraph object (from \code{knotly()}, \code{knotly_collect()} or \code{read_nwdraw()}), a session
+(\code{knotly_session()} with a shared network), or the list of networks of an ego session}
 
 \item{kind}{keep the ties of one kind only; by default all ties, so two people can have several (the edge
 attribute \code{kind} tells them apart)}

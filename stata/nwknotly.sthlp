@@ -10,14 +10,14 @@
 {title:Title}
 
 {p2colset 5 19 21 2}{...}
-{p2col:{cmd:nwknotly} {hline 2}}A class builds a network together on their phones{p_end}
+{p2col:{cmd:nwknotly} {hline 2}}A session builds a network together on their phones{p_end}
 {p2colreset}{...}
 
 
 {marker syntax}{...}
 {title:Syntax}
 
-{pstd}Start a class{p_end}
+{pstd}Start a session{p_end}
 
 {p 8 17 2}
 {cmd:nwknotly shared} [{cmd:,} {opt ros:ter(names)} {it:options}]
@@ -25,7 +25,7 @@
 {p 8 17 2}
 {cmd:nwknotly ego} [{cmd:,} {opt ask:name(text)} {opt tit:le(text)} {opt ques:tion(text)} {opt rel:ay(url)}]
 
-{pstd}Get the results, end the class{p_end}
+{pstd}Get the results, end the session{p_end}
 
 {p 8 17 2}
 {cmd:nwknotly get} [{cmd:,} {opt name(name)} {opt replace} {opt nwclear} {opt down:loads(folder)} {opt sav:ing(folder)}]
@@ -42,26 +42,26 @@
 {synoptset 28 tabbed}{...}
 {synopthdr:options}
 {synoptline}
-{syntab:The class}
-{synopt:{opt ros:ter(names)}}the people of the class: names (in quotes if they have spaces), or one string variable{p_end}
+{syntab:The session}
+{synopt:{opt ros:ter(names)}}the people of the session: names (in quotes if they have spaces), or one string variable{p_end}
 {synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
 {synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
-{synopt:{opt noid:entify}}common canvas: students draw without giving a name{p_end}
+{synopt:{opt noid:entify}}common canvas: participants draw without giving a name{p_end}
 {synopt:{opt ask:name(text)}}ego: how participants write their own name, asked before they draw; {cmd:askname(none)}: not asked{p_end}
 {synopt:{opt now:ait}}do not wait for the result; use {cmd:nwknotly get} later{p_end}
-{synopt:{opt con:sent("text" ...)}}consent text; students agree before anything is recorded{p_end}
+{synopt:{opt con:sent("text" ...)}}consent text; participants agree before anything is recorded{p_end}
 {syntab:Questions (with a roster)}
-{synopt:{opt ques:tion(text)}}what students are asked{p_end}
-{synopt:{opt lab:els(texts)}}one or two buttons beside each classmate; default {cmd:"I support" "supports me"}, or one button {cmd:"Select"} when you ask your own question(s){p_end}
+{synopt:{opt ques:tion(text)}}what participants are asked{p_end}
+{synopt:{opt lab:els(texts)}}one or two buttons beside each person; default {cmd:"I support" "supports me"}, or one button {cmd:"Select"} when you ask your own question(s){p_end}
 {synopt:{opt round:s(name "text" ...)}}several questions in turn; the names become the kinds of tie{p_end}
 {synopt:{opt kin:ds(names)}}several kinds of tie on one page (not with {opt rounds()}){p_end}
-{synopt:{opt about("name: choices" ...)}}questions about the student; {cmd:"name"} alone asks for free text{p_end}
-{synopt:{opt css(type)}}students also say who is tied among others: {opt full}, {opt random} or {opt alters}{p_end}
-{synopt:{opt csss:ize(#)}}classmates asked about with {cmd:css(random)}; default 8{p_end}
+{synopt:{opt about("name: choices" ...)}}questions about the participant; {cmd:"name"} alone asks for free text{p_end}
+{synopt:{opt css(type)}}participants also say who is tied among others: {opt full}, {opt random} or {opt alters}{p_end}
+{synopt:{opt csss:ize(#)}}others asked about with {cmd:css(random)}; default 8{p_end}
 {synopt:{opt cssque:stion(text)}}the question of that step{p_end}
 {syntab:Who can join, what the screen shows}
-{synopt:{opt pin}}students type a PIN, shown in Stata only; {opt set:pin(text)} to choose it{p_end}
-{synopt:{opt cod:es}}a personal code for every student, in the frame {cmd:knotly_codes}{p_end}
+{synopt:{opt pin}}participants type a PIN, shown in Stata only; {opt set:pin(text)} to choose it{p_end}
+{synopt:{opt cod:es}}a personal code for every participant, in the frame {cmd:knotly_codes}{p_end}
 {synopt:{opt show(what)}}{opt names} (default), {opt alias} or {opt none}{p_end}
 {synopt:{opt color:by(name)}}colour by a question of {opt about()}, or {cmd:groups}{p_end}
 {synopt:{opt shape:by(name)}}shape by a question of {opt about()}{p_end}
@@ -91,17 +91,17 @@ networks from any source.{p_end}
 {title:Description}
 
 {pstd}
-{cmd:nwknotly} opens your class screen in the web browser. It shows a QR code; students scan it, answer on
-their phones, and the network grows on your screen. Stata is free while the class runs: the browser runs the
-class, so keep its tab open. Stata then waits: when you are done, press {bf:Send to Stata} on the
+{cmd:nwknotly} opens your session screen in the web browser. It shows a QR code; participants scan it, answer on
+their phones, and the network grows on your screen. Stata is free while the session runs: the browser runs the
+session, so keep its tab open. Stata then waits: when you are done, press {bf:Send to Stata} on the
 screen and the network is loaded, with {opt name()}, {opt replace}, {opt nwclear} and {opt saving()} as given.
-{bf:Break} ends the waiting, not the class. Stata does not wait with {opt nowait}, {opt nobrowse} or {opt codes}
+{bf:Break} ends the waiting, not the session. Stata does not wait with {opt nowait}, {opt nobrowse} or {opt codes}
 (so that you can list the codes first); type {cmd:nwknotly get} then.
 
 {pstd}
-With {opt roster()}, everybody on the list is in the network from the start; students pick their name and mark
+With {opt roster()}, everybody on the list is in the network from the start; participants pick their name and mark
 their ties. Without it, {cmd:nwknotly shared} is one canvas on which all draw together. With
-{cmd:nwknotly ego} every student draws an own personal network map.
+{cmd:nwknotly ego} every participant draws an own personal network map.
 
 {pstd}
 Phones and your browser talk through a relay, so phones only need internet. {cmd:nwknotly} needs
@@ -142,20 +142,20 @@ sent or stored, and the real answers stay as they are. Press {bf:Practice - stop
 {pstd}
 With a roster the frame {cmd:knotly_ties} says for each tie whether the sender and the receiver reported it
 ({cmd:kind} is the number of the kind). With {opt css()}, the frame {cmd:knotly_css} holds the ties as each
-student who finished sees them, and the network {it:name}{cmd:_consensus} the ties that at least half of those
+participant who finished sees them, and the network {it:name}{cmd:_consensus} the ties that at least half of those
 who judged a pair believe in.
 
 {pstd}
-An ego class is loaded as {cmd:ego1}, {cmd:ego2}, ...; see above. With {opt saving(folder)} the single drawings are
+An ego session is loaded as {cmd:ego1}, {cmd:ego2}, ...; see above. With {opt saving(folder)} the single drawings are
 also written to that folder.
 
 
 {title:For research}
 
 {pstd}
-With {opt consent()} students see your text first, and nothing about them is recorded before they agree. With
+With {opt consent()} participants see your text first, and nothing about them is recorded before they agree. With
 {opt codes} each needs a personal code, and the list of names is shown only after a valid one. The times of
-consent, joining and answering arrive as variables. The class is held in your browser until you send or export
+consent, joining and answering arrive as variables. The session is held in your browser until you send or export
 it: on the screen, behind the gear, {bf:Research: everything, as a backup} saves everything.
 
 {pstd}
@@ -168,10 +168,10 @@ which also turns the exported answers into a file for {cmd:nwknotly using}.
 
 {pstd}
 The content between phones and your browser is encrypted with a key that is in the QR code and never reaches the
-relay. The relay can see class codes, IP addresses, times and message sizes, and whoever controls it could alter
-the page it delivers. Your browser keeps the class for up to 7 days; the class page is kept in your personal
+relay. The relay can see session codes, IP addresses, times and message sizes, and whoever controls it could alter
+the page it delivers. Your browser keeps the session for up to 7 days; the session page is kept in your personal
 ado folder until {cmd:nwknotly stop}; result files stay in your downloads. They contain names and answers: treat
-them as research data. Students report on each other: tell them what is collected and why, and check your
+them as research data. Participants report on each other: tell them what is collected and why, and check your
 university's rules before using the answers for research.
 
 
@@ -182,9 +182,9 @@ university's rules before using the answers for research.
 {phang2}{it:(press Send to Stata on the screen when you are done)}{p_end}
 {phang2}{cmd:. nwplot knotly, label(_nwnode)}{p_end}
 
-{pstd}Names from a variable, two questions, and something about the students{p_end}
+{pstd}Names from a variable, two questions, and something about the participants{p_end}
 
-{phang2}{cmd:. nwknotly shared, roster(student) labels("I ask them") rounds(advice "Whom do you ask for advice?" friends "Who are your friends?") about("gender: female male") colorby(gender)}{p_end}
+{phang2}{cmd:. nwknotly shared, roster(participant) labels("I ask them") rounds(advice "Whom do you ask for advice?" friends "Who are your friends?") about("gender: female male") colorby(gender)}{p_end}
 
 {phang2}{cmd:. nwknotly ego}{p_end}
 {phang2}{cmd:. nwknotly get}{p_end}

@@ -1,67 +1,67 @@
-#' Draw networks with a whole class
+#' Draw networks with a whole group
 #'
-#' Your screen opens in the web browser with a QR code and a live view; students scan the code and answer on
+#' Your screen opens in the web browser with a QR code and a live view; participants scan the code and answer on
 #' their phones or laptops, all at the same time. \code{vignette("knotly")} explains it step by step.
 #'
 #' \describe{
-#'   \item{\code{mode = "ego"}}{every student draws their own network (by default a network map with "you" in
-#'     the middle). The live view shows one small picture per student, without names unless you turn them on.
-#'     Students press Send when they are done; drafts arrive before that.}
-#'   \item{\code{mode = "shared"}}{the whole class draws one network together on a common canvas.}
-#'   \item{\code{mode = "shared"} with \code{roster}}{students pick their name and mark their ties in a list;
+#'   \item{\code{mode = "ego"}}{every participant draws their own network (by default a network map with "you" in
+#'     the middle). The live view shows one small picture per participant, without names unless you turn them on.
+#'     Participants press Send when they are done; drafts arrive before that.}
+#'   \item{\code{mode = "shared"}}{the whole group draws one network together on a common canvas.}
+#'   \item{\code{mode = "shared"} with \code{roster}}{participants pick their name and mark their ties in a list;
 #'     the network is directed.}
 #' }
 #'
 #' On your screen: \strong{Send to R}, \strong{Freeze} (hold the picture while you discuss it),
 #' \strong{Close entries}, the QR code, and behind the gear layouts, colours, export, names and more.
 #'
-#' By default phones reach the class through a relay, so they only need internet; what they say is encrypted
+#' By default phones reach the session through a relay, so they only need internet; what they say is encrypted
 #' with a key that is in the QR code. With \code{relay = FALSE} they connect to your computer directly, which
 #' needs a network that lets devices reach each other.
 #'
-#' With \code{run_in = "r"} R answers the phones: R stays usable, but keep it idle while students answer. With
-#' \code{run_in = "browser"} your browser runs the class and R is free.
+#' With \code{run_in = "r"} R answers the phones: R stays usable, but keep it idle while participants answer. With
+#' \code{run_in = "browser"} your browser runs the session and R is free.
 #'
 #' @param mode \code{"ego"} or \code{"shared"}
 #' @param title the heading of the instructor's screen
 #' @inheritParams knotly
 #' @param names show names on the instructor's screen at the start (it can be switched there)
-#' @param identify shared mode: every student first says who they are and becomes a person of the network;
-#'   the ties a student draws are recorded as theirs (edge attribute \code{added_by})
-#' @param roster shared mode with \code{identify}: the names of the class. Everybody is a node from the start, and
-#'   instead of drawing, students pick their name and mark their ties in a list. The network is directed.
-#' @param labels with a \code{roster}: the two buttons beside each classmate, for a tie from the student to the
-#'   classmate and from the classmate to the student; with one text only, students report just their own ties to others.
+#' @param identify shared mode: every participant first says who they are and becomes a person of the network;
+#'   the ties a participant draws are recorded as theirs (edge attribute \code{added_by})
+#' @param roster shared mode with \code{identify}: the names of the group. Everybody is a node from the start, and
+#'   instead of drawing, participants pick their name and mark their ties in a list. The network is directed.
+#' @param labels with a \code{roster}: the two buttons beside each person, for a tie from the participant to the
+#'   person and from the person to the participant; with one text only, participants report just their own ties to others.
 #'   By default "I support" and "supports me"; with \code{question}, \code{rounds} or \code{kinds}, one button "Select"
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
-#' @param url the address students open, if not \code{http://host:port} (for example a tunnel of your own)
+#' @param url the address participants open, if not \code{http://host:port} (for example a tunnel of your own)
 #' @param relay the address of a knotly relay (see \code{system.file("relay", package = "knotly")}). By default
-#'   the public relay of knotly (option \code{knotly.relay}), so that phones reach the class from any network.
-#'   \code{FALSE}: students connect to this computer directly (also when \code{host} or \code{url} is given). R connects out to the relay, so no network settings are
-#'   needed here; students open the relay's address. Drawings pass through the relay but are not stored there.
-#'   R must stay idle (not busy computing) while students draw.
-#' @param pin \code{TRUE} (or four or more characters of your own): students also type a PIN, which is printed in
+#'   the public relay of knotly (option \code{knotly.relay}), so that phones reach the session from any network.
+#'   \code{FALSE}: participants connect to this computer directly (also when \code{host} or \code{url} is given). R connects out to the relay, so no network settings are
+#'   needed here; participants open the relay's address. Drawings pass through the relay but are not stored there.
+#'   R must stay idle (not busy computing) while participants draw.
+#' @param pin \code{TRUE} (or four or more characters of your own): participants also type a PIN, which is printed in
 #'   the R console only, for you to say aloud
-#' @param codes with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every student needs
+#' @param codes with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every participant needs
 #'   a personal code to take their name; see \code{knotly_codes()}. The list of names is then shown only after a code
 #' @param browse open your screen in the web browser
 #' @param show shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such
 #'   as P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are
 #'   not sent to your screen, and positions do not follow the roster. Phones always show the names.
-#' @param css with a \code{roster}: students also draw ties among others, as they see them: \code{"full"} (the whole
-#'   class, instead of the list of own ties), \code{"random"} (\code{css_size} classmates) or \code{"alters"} (those they
+#' @param css with a \code{roster}: participants also draw ties among others, as they see them: \code{"full"} (the whole
+#'   session, instead of the list of own ties), \code{"random"} (\code{css_size} others) or \code{"alters"} (those they
 #'   marked as tied to them); results with \code{knotly_css()}
-#' @param css_size the number of classmates with \code{css = "random"}
+#' @param css_size the number of others with \code{css = "random"}
 #' @param result the name under which the button \code{Send to R} on your screen puts the result of
 #'   \code{knotly_collect()} into your workspace (with \code{css}, also \code{<result>_css} from \code{knotly_css()})
-#' @param question what students are asked, shown on their phones
+#' @param question what participants are asked, shown on their phones
 #' @param css_question with \code{css}: the question of the drawing step
 #' @param rounds with a \code{roster}: several questions in turn, a named character vector such as
 #'   \code{c(advice = "Who do you ask for advice?", friends = "Who are your friends?")}; the names become the kinds of tie
-#' @param about with a \code{roster}: questions about the student, a named list; a vector of choices or \code{""} for
+#' @param about with a \code{roster}: questions about the participant, a named list; a vector of choices or \code{""} for
 #'   free text, such as \code{list(gender = c("female", "male", "other"), hometown = "")}; they become node attributes
-#' @param autosave save what is entered to a file while the class runs: \code{TRUE} (a file \code{knotly-<date>-<code>.rds}
+#' @param autosave save what is entered to a file while the session runs: \code{TRUE} (a file \code{knotly-<date>-<code>.rds}
 #'   in the working directory), a file name, or \code{FALSE}; open it with \code{knotly_load()}
 #' @param tie_colors the colours of the ties, one for each kind of tie (the first also for ties without a kind); those not given stay
 #'   as they are: grey first, then quiet colours
@@ -70,32 +70,32 @@
 #' @param shape_by the same for the shapes (circle, square, triangle, diamond): a question in \code{about}
 #' @param size_by the same for the node sizes: a question in \code{about} (numbers, or the choices from small to large), or
 #'   \code{"chosen"} for how often somebody was chosen
-#' @param run_in where the class runs: \code{"r"} (R answers the phones and must stay idle at the prompt) or
-#'   \code{"browser"} (R writes the settings into a page that runs the class; it works through the relay. \code{Send to R}
+#' @param run_in where the session runs: \code{"r"} (R answers the phones and must stay idle at the prompt) or
+#'   \code{"browser"} (R writes the settings into a page that runs the session; it works through the relay. \code{Send to R}
 #'   on that page saves a file in your downloads, which \code{knotly_collect()} reads)
-#' @param consent for research: a text (or several lines) that students see first; nothing is recorded before they agree.
+#' @param consent for research: a text (or several lines) that participants see first; nothing is recorded before they agree.
 #'   The times of consent, joining and answering are kept (node attributes, in UTC)
-#' @param ask_name ego class: participants give their own name before they draw; this text says how to write it.
+#' @param ask_name ego session: participants give their own name before they draw; this text says how to write it.
 #'   It links the drawings on your screen, and \code{knotly_collect()} keeps it as the graph attribute \code{name}.
 #'   \code{FALSE}: do not ask
 #' @param poll how often (seconds) the pages talk to the server
-#' @return an object of class \code{knotly_class}; print it for the addresses and counts
+#' @return an object of session \code{knotly_session}; print it for the addresses and counts
 #' @examples
 #' \dontrun{
-#' cl <- knotly_class("shared", roster = c("Anna", "Ben", "Carla"))
+#' cl <- knotly_session("shared", roster = c("Anna", "Ben", "Carla"))
 #' g <- knotly_collect(cl)
 #' knotly_stop(cl)
 #'
-#' cl <- knotly_class("ego", map = TRUE, sectors = c("family", "friends", "study", "others"))
-#' # ... students draw ...
-#' maps <- knotly_collect(cl)               # a list of igraph objects, one per student
+#' cl <- knotly_session("ego", map = TRUE, sectors = c("family", "friends", "study", "others"))
+#' # ... participants draw ...
+#' maps <- knotly_collect(cl)               # a list of igraph objects, one per participant
 #' knotly_stop(cl)
 #'
-#' cl <- knotly_class("shared", title = "Who knows whom in this class?")
+#' cl <- knotly_session("shared", title = "Who knows whom in this session?")
 #' g <- knotly_collect(cl)                  # one igraph object; node attribute added_by
 #' }
 #' @export
-knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
+knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
                          sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL,
                          directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
                          roster = NULL, labels = NULL, port = NULL, host = NULL,
@@ -209,11 +209,11 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$result <- result
   cl$workspace <- parent.frame()      # where Send to R puts the result
   cl$mode <- mode; cl$identify <- identify; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
-  cl$students <- list()            # by student id: number, text, view, final, time
+  cl$students <- list()            # by participant id: number, text, view, final, time
   cl$nodes <- list(); cl$ties <- list(); cl$v <- 0
   cl$kinds <- as.character(data$kinds); cl$directed <- isTRUE(as.logical(data$directed))
   cl$attrs <- as.character(data$attrs)
-  cl$claimed <- list()              # node id -> student id (identify)
+  cl$claimed <- list()              # node id -> participant id (identify)
   cl$list_mode <- list_mode
   cl$about <- about
   cl$first <- list()                  # tie -> the order in which it appeared
@@ -222,7 +222,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$one_way <- list_mode && length(labels) == 1
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
-  cl$subset <- list()                # css random: by node id, whom the student is asked about
+  cl$subset <- list()                # css random: by node id, whom the participant is asked about
   cl$key <- key
   cl$show <- show
   cl$alias <- character(0)           # by node id
@@ -231,7 +231,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
   cl$passed <- character(0)          # phones that gave the PIN
   cl$consent <- consent
-  cl$consented <- list()             # by student id: when they agreed
+  cl$consented <- list()             # by participant id: when they agreed
   cl$joined <- list()                # by node id: when the name was taken
   cl$wrong <- numeric(0)             # times of wrong PINs and codes
   if (!isFALSE(codes)) {
@@ -273,7 +273,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   }
   shared_state <- function() list(nodes = unname(lapply(cl$nodes, function(v) { v$student <- !is.null(cl$claimed[[v$id]]); v })),
                                    ties = unname(cl$ties))
-  # a student says who they are: an existing person of that name (not yet taken) or a new one
+  # a participant says who they are: an existing person of that name (not yet taken) or a new one
   join <- function(sid, s, name) {
     name <- substr(trimws(gsub("[\t\r\n]+", " ", name)), 1, 60)
     if (!nzchar(name)) return(list(error = "Please give your name."))
@@ -322,7 +322,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       if (!is.character(r$id) || is.null(cl$nodes[[r$a %||% ""]]) || is.null(cl$nodes[[r$b %||% ""]]) || length(cl$ties) >= 10000) return()
       old <- cl$ties[[r$id]]
       kind <- as.integer(r$kind %||% 0)
-      # two students drawing the same tie (same kind; in an undirected network in either direction): keep one
+      # two participants drawing the same tie (same kind; in an undirected network in either direction): keep one
       same <- vapply(cl$ties, function(t) !identical(t$id, r$id) && t$kind == kind &&
                        ((t$a == r$a && t$b == r$b) || (!cl$directed && t$a == r$b && t$b == r$a)), TRUE)
       if (any(same)) return()
@@ -405,7 +405,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     }
     reply(404L, "{}")
   })
-  app <- local({                        # after what students send: note the new ties, and save
+  app <- local({                        # after what participants send: note the new ties, and save
     inner <- app$call
     list(call = function(req) {
       res <- inner(req)
@@ -418,13 +418,13 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$server <- httpuv::startServer(listen, port, app)
   if (!is.null(tun)) relay_start(cl, app, relay, tun)
   cl$teacher <- paste0("http://127.0.0.1:", port, "/t/", tt)
-  class(cl) <- "knotly_class"
+  class(cl) <- "knotly_session"
   if (is.function(browse)) browse(cl$teacher) else if (isTRUE(browse)) utils::browseURL(cl$teacher)
   print(cl)
   invisible(cl)
 }
 
-# the button on your screen: the result as it is now goes into the workspace knotly_class() was called from
+# the button on your screen: the result as it is now goes into the workspace knotly_session() was called from
 send_to_r <- function(cl) tryCatch({
   got <- knotly_collect(cl)
   assign(cl$result, got, envir = cl$workspace)
@@ -492,9 +492,9 @@ pin_check <- function(cl, sid, pin) {
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 #' @export
-print.knotly_class <- function(x, ...) {
+print.knotly_session <- function(x, ...) {
   if (identical(x$run_in, "browser")) {
-    cat("knotly class (", x$mode, "), running in your browser\n", sep = "")
+    cat("knotly session (", x$mode, "), running in your browser\n", sep = "")
     cat("  your screen:     ", x$page, "\n", sep = "")
     if (!is.null(x$pin)) cat("  PIN (say it):    ", x$pin, "\n", sep = "")
     if (!is.null(x$codes)) cat("  personal codes:  knotly_codes()\n")
@@ -502,36 +502,36 @@ print.knotly_class <- function(x, ...) {
     return(invisible(x))
   }
   n <- length(x$students)
-  cat("knotly class (", x$mode, "), ", if (x$open) "open" else "closed", "\n", sep = "")
-  cat("  students open:   ", x$url, "\n", sep = "")
+  cat("knotly session (", x$mode, "), ", if (x$open) "open" else "closed", "\n", sep = "")
+  cat("  participants open:   ", x$url, "\n", sep = "")
   cat("  your screen:     ", x$teacher, "\n", sep = "")
   if (!is.null(x$pin)) cat("  PIN (say it):    ", x$pin, "\n", sep = "")
   if (!is.null(x$codes)) cat("  personal codes:  knotly_codes()\n")
-  if (!is.null(x$relay)) cat("  through the relay ", x$relay, "; keep R idle while students draw\n", sep = "")
+  if (!is.null(x$relay)) cat("  through the relay ", x$relay, "; keep R idle while participants draw\n", sep = "")
   if (x$mode == "ego") cat("  ", n, " drawing, ", sum(vapply(x$students, function(s) isTRUE(s$final), TRUE)), " sent\n", sep = "")
   else if (isTRUE(x$list_mode)) cat("  ", length(x$claimed), " of ", length(x$nodes), " joined; ", length(roster_ties(x)), " ties\n", sep = "")
   else cat("  ", n, " drawing; ", length(x$nodes), " nodes, ", length(x$ties), " ties\n", sep = "")
   invisible(x)
 }
 
-#' Get the results of a class, close it, stop it
+#' Get the results of a session, close it, stop it
 #'
 #' \code{knotly_collect()} returns what has arrived so far and can be called at any time. \code{knotly_close()}
-#' stops all changes, \code{knotly_reopen()} allows them again, and \code{knotly_stop()} ends the class. For a
-#' class with \code{run_in = "browser"}, press \strong{Send to R} on your screen before collecting; closing and
+#' stops all changes, \code{knotly_reopen()} allows them again, and \code{knotly_stop()} ends the session. For a
+#' session with \code{run_in = "browser"}, press \strong{Send to R} on your screen before collecting; closing and
 #' reopening are done there.
 #'
-#' @param cl the object returned by \code{knotly_class()}
+#' @param cl the object returned by \code{knotly_session()}
 #' @param sent_only ego mode: only the drawings that were sent (otherwise also the drafts)
 #' @param anonymous shared mode: aliases instead of names, without positions
 #' @return ego mode: a named list of igraph objects (names \code{"#1"}, \code{"#2"}, ...; graph attribute
-#'   \code{sent}). Shared mode: one igraph object; node attribute \code{added_by} (the number of the student).
+#'   \code{sent}). Shared mode: one igraph object; node attribute \code{added_by} (the number of the participant).
 #'   With a roster: a directed igraph; node attributes \code{answered} and \code{done}, edge attributes
 #'   \code{by_sender} and \code{by_receiver} (who reported the tie). Also \code{consented_at}, \code{joined_at} and
 #'   \code{answered_at} (UTC).
 #' @export
 knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
-  stopifnot(inherits(cl, "knotly_class"))
+  stopifnot(inherits(cl, "knotly_session"))
   refresh(cl)
   if (anonymous && cl$mode == "ego") stop("anonymous is for shared mode", call. = FALSE)
   if (cl$mode == "ego") {
@@ -587,7 +587,7 @@ knotly_reopen <- function(cl) { only_in_r(cl); cl$open <- TRUE; invisible(cl) }
 knotly_stop <- function(cl) {
   if (identical(cl$run_in, "browser")) {
     unlink(cl$page)
-    message("Close the class tab in your browser to end the class.")
+    message("Close the session tab in your browser to end the session.")
     return(invisible(cl))
   }
   if (!is.null(cl$server)) {
@@ -632,7 +632,7 @@ qr_svg <- function(url) {
   sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges"><rect width="100%%" height="100%%" fill="#fff"/><path d="%s" fill="#000"/></svg>', n + 2 * b, n + 2 * b, d)
 }
 
-# ---------------------------------------------------------------- the relay: R polls it for student requests
+# ---------------------------------------------------------------- the relay: R polls it for participant requests
 relay_post <- function(url, body, headers = list(), timeout = 15) {
   h <- curl::new_handle()
   curl::handle_setopt(h, post = TRUE, postfields = body, timeout = timeout, connecttimeout = 10)
@@ -668,7 +668,7 @@ relay_start <- function(cl, app, relay, tun) {
     do.call(curl::handle_setheaders, c(list(h, "Content-Type" = "application/json"), hdr))
     curl::curl_fetch_multi(paste0(rl$base, "/_tunnel/poll"), pool = rl$pool, handle = h,
       done = function(res) {
-        if (res$status_code == 404) { rl$stop <- TRUE; warning("the relay closed the class (R was busy for too long?)", call. = FALSE); return() }
+        if (res$status_code == 404) { rl$stop <- TRUE; warning("the relay closed the session (R was busy for too long?)", call. = FALSE); return() }
         if (res$status_code != 200) { rl$outbox <- c(sent, rl$outbox); rl$fails <- rl$fails + 1; later::later(poll, 2); return() }
         rl$fails <- 0
         rq <- jsonlite::fromJSON(rawToChar(res$content), simplifyVector = FALSE)$requests

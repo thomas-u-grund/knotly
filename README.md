@@ -4,7 +4,7 @@
 
 Collect network data: live in a room, or inside your survey. For research and for teaching.
 
-<img src="docs/img/teacher-screen.png" alt="The teacher's screen: a QR code and the network of the class" width="100%">
+<img src="docs/img/teacher-screen.png" alt="The your screen: a QR code and the network of the group" width="100%">
 
 ## Three ways to use it
 
@@ -28,7 +28,7 @@ Or put the [network question into your survey](docs/web/survey.html) (LimeSurvey
 ```r
 remotes::install_github("thomas-u-grund/knotly", subdir = "r")
 library(knotly)
-cl <- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David"))
+cl <- knotly_session("shared", roster = c("Anna", "Ben", "Carla", "David"))
 g <- knotly_collect(cl)
 ```
 
@@ -42,17 +42,17 @@ nwknotly shared, roster(Anna Ben Carla David)
 nwknotly get, nwclear
 ```
 
-## What students do
+## What participants do
 
-<img src="docs/img/phone.png" alt="The phone of a student" width="260">
+<img src="docs/img/phone.png" alt="The phone of a participant" width="260">
 
-They scan the code, tap their name and mark their classmates. No app and no account.
+They scan the code, tap their name and mark their others. No app and no account.
 
 ## Data
 
-Your computer runs the class. Phones and your computer talk through a relay; the content is encrypted with a key
-that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message
-sizes, and whoever controls it could alter the page it delivers. Tell students what you collect and why, and
+Your computer runs the session. Phones and your computer talk through a relay; the content is encrypted with a key
+that is in the QR code and never reaches the relay. The relay sees session codes, IP addresses, times and message
+sizes, and whoever controls it could alter the page it delivers. Tell participants what you collect and why, and
 check your university's rules before using the answers for research.
 
 ## In this repository
@@ -75,7 +75,7 @@ approval, storage and deletion.
 
 The public relay (`relay.knotly.workers.dev`), used unless you choose another, is meant for **teaching and for
 trying knotly out**. It is operated by Thomas U. Grund (thomas.u.grund@gmail.com) on Cloudflare. Messages pass through it encrypted, names and
-answers are not written there, and request logs are off; it processes IP addresses, class codes, times and message
+answers are not written there, and request logs are off; it processes IP addresses, session codes, times and message
 sizes to deliver them. No guarantee of availability. **For a research study, host your own relay**
 ([selfhost/](selfhost/)), or use the survey question, which needs none.
 

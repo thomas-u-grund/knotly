@@ -1,10 +1,10 @@
-# Class mode with a roster: everybody on the list is a node from the start; a student picks their name and marks,
-# for each classmate, a tie from them ("out") and a tie to them ("in"). Phones ask for nothing: they send when
+# Session mode with a roster: everybody on the list is a node from the start; a participant picks their name and marks,
+# for each person, a tie from them ("out") and a tie to them ("in"). Phones ask for nothing: they send when
 # something was marked. R decides who reports: the name claimed by the phone, never what the phone says.
 
 roster_setup <- function(cl, roster, shuffle = FALSE) {
   n <- length(roster)
-  if (n <= 30) {                                      # a circle; a grid for larger classes
+  if (n <= 30) {                                      # a circle; a grid for larger sessions
     a <- 2 * pi * (seq_len(n) - 1) / n; r <- max(150, 14 * n)
     x <- 450 + r * sin(a); y <- 400 - r * cos(a)
   } else {
@@ -57,13 +57,13 @@ make_codes <- function(codes, roster) {
   stats::setNames(x, roster)
 }
 
-#' The personal codes of a class
+#' The personal codes of a session
 #'
-#' @param cl the object returned by \code{knotly_class(..., codes = TRUE)}
-#' @return a data frame with the columns \code{name} and \code{code}, to hand out to the students
+#' @param cl the object returned by \code{knotly_session(..., codes = TRUE)}
+#' @return a data frame with the columns \code{name} and \code{code}, to hand out to the participants
 #' @export
 knotly_codes <- function(cl) {
-  stopifnot(inherits(cl, "knotly_class"), !is.null(cl$codes))
+  stopifnot(inherits(cl, "knotly_session"), !is.null(cl$codes))
   data.frame(name = names(cl$codes), code = unname(cl$codes))
 }
 
@@ -114,7 +114,7 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
     other <- roster_id(cl, as.character(t$other %||% ""))
     kind <- suppressWarnings(as.integer(t$kind %||% 0))
     dir <- as.character(t$dir %||% "")
-    # one label: only ties from the student (in a full css drawing arrows towards them are drawn too)
+    # one label: only ties from the participant (in a full css drawing arrows towards them are drawn too)
     dirs <- if (isTRUE(cl$one_way) && !identical(cl$css, "full")) "out" else c("out", "in")
     if (is.null(other) || identical(other, id) || !(dir %in% dirs)) return(NULL)
     if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
@@ -134,18 +134,18 @@ roster_status <- function(cl) lapply(unname(cl$nodes), function(v)
   list(name = v$name, claimed = !is.null(cl$claimed[[v$id]]), done = isTRUE(cl$reports[[v$id]]$done),
        aside = length(cl$aside[[v$name]]) > 0))
 
-#' Release or restore a name in a class with a roster
+#' Release or restore a name in a session with a roster
 #'
-#' A name can be held by one phone only. Release it when the wrong person took it, or when a student changes phones.
+#' A name can be held by one phone only. Release it when the wrong person took it, or when a participant changes phones.
 #'
-#' @param cl the object returned by \code{knotly_class()} with a \code{roster}
+#' @param cl the object returned by \code{knotly_session()} with a \code{roster}
 #' @param name the name on the roster
 #' @param keep keep what was entered under this name (the same person, another phone); otherwise it is set
 #'   aside: it is left out of the results but can be restored
 #' @return \code{cl}, invisibly
 #' @export
 knotly_release <- function(cl, name, keep = FALSE) {
-  stopifnot(inherits(cl, "knotly_class"), isTRUE(cl$list_mode))
+  stopifnot(inherits(cl, "knotly_session"), isTRUE(cl$list_mode))
   only_in_r(cl)
   id <- roster_id(cl, name)
   if (is.null(id)) stop(name, " is not on the roster", call. = FALSE)
@@ -162,7 +162,7 @@ knotly_release <- function(cl, name, keep = FALSE) {
 #' @rdname knotly_release
 #' @export
 knotly_restore <- function(cl, name) {
-  stopifnot(inherits(cl, "knotly_class"), isTRUE(cl$list_mode))
+  stopifnot(inherits(cl, "knotly_session"), isTRUE(cl$list_mode))
   id <- roster_id(cl, name)
   if (is.null(id) || !length(cl$aside[[name]])) stop("nothing is set aside for ", name, call. = FALSE)
   n <- length(cl$aside[[name]])

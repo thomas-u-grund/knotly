@@ -1,10 +1,10 @@
-# Cognitive social structure (CSS): students also report who they think is tied to whom among others.
-#   "full"    everybody: each student draws the whole network as they see it (their own ties are in it)
-#   "random"  a random set of classmates of each student
-#   "alters"  the classmates the student marked as tied to or from them
+# Cognitive social structure (CSS): participants also report who they think is tied to whom among others.
+#   "full"    everybody: each participant draws the whole network as they see it (their own ties are in it)
+#   "random"  a random set of others of each participant
+#   "alters"  the others the participant marked as tied to or from them
 # Own ties stay in reports[[id]]$ties; ties among others are reports[[id]]$css (from, to, kind).
 
-# a random set for one student, chosen among those asked about least so far
+# a random set for one participant, chosen among those asked about least so far
 css_subset <- function(cl, id) {
   if (is.null(cl$subset[[id]])) {
     others <- setdiff(names(cl$nodes), id)
@@ -13,7 +13,7 @@ css_subset <- function(cl, id) {
   }
   cl$subset[[id]]
 }
-# whom the student may report on
+# whom the participant may report on
 css_set <- function(cl, id, ties) switch(cl$css,
   full = setdiff(names(cl$nodes), id),
   random = css_subset(cl, id),
@@ -31,23 +31,23 @@ clean_css <- function(cl, id, ties, css) {
   unique(Filter(Negate(is.null), out))
 }
 
-#' What students think about the ties among others
+#' What participants think about the ties among others
 #'
-#' For a class started with \code{css}. A pair that a student was asked about and did not draw counts as "no tie",
-#' unless the student marked one of the two as somebody they cannot judge.
+#' For a session started with \code{css}. A pair that a participant was asked about and did not draw counts as "no tie",
+#' unless the participant marked one of the two as somebody they cannot judge.
 #'
-#' @param cl the object returned by \code{knotly_class(..., css = )}
+#' @param cl the object returned by \code{knotly_session(..., css = )}
 #' @param threshold the consensus network keeps a tie if at least this share of those who judged the pair drew it
-#' @param done_only only students who pressed "I'm done" (the drawing of the others may be unfinished)
+#' @param done_only only participants who pressed "I'm done" (the drawing of the others may be unfinished)
 #' @param anonymous aliases instead of names
-#' @return a list: \code{perceived}, for each student an igraph of the network as they see it (their own ties and
+#' @return a list: \code{perceived}, for each participant an igraph of the network as they see it (their own ties and
 #'   the ties they drew among others); \code{consensus}, an igraph with the edge attributes \code{share} and
-#'   \code{judges}; \code{accuracy}, for each student the number of pairs judged among others, and of these the ties
+#'   \code{judges}; \code{accuracy}, for each participant the number of pairs judged among others, and of these the ties
 #'   drawn that were reported by those involved (\code{hits}), drawn but not reported (\code{false_alarms}) and
 #'   reported but not drawn (\code{misses}), with \code{correct}, the share of pairs judged rightly
 #' @export
 knotly_css <- function(cl, threshold = 0.5, done_only = TRUE, anonymous = FALSE) {
-  stopifnot(inherits(cl, "knotly_class"), !is.null(cl$css))
+  stopifnot(inherits(cl, "knotly_session"), !is.null(cl$css))
   refresh(cl)
   ids <- names(cl$nodes)
   label <- if (anonymous) aliases(cl, ids) else unname(vapply(cl$nodes, function(v) v$name, ""))

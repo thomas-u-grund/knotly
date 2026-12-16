@@ -1,6 +1,6 @@
 # Autosave, questions about people, and what your screen can add to the network.
 
-# ---- autosave: the class is written to a file shortly after something changed
+# ---- autosave: the session is written to a file shortly after something changed
 NOT_SAVED <- c("server", "app", "tunnel", "workspace", "key", "saving", "source")
 save_now <- function(cl) {
   if (is.null(cl$file)) return(invisible())
@@ -9,7 +9,7 @@ save_now <- function(cl) {
     saveRDS(mget(setdiff(ls(cl, all.names = TRUE), NOT_SAVED), envir = cl), tmp)
     file.rename(tmp, cl$file)
   }, error = function(e) FALSE, warning = function(w) FALSE)
-  if (!isTRUE(ok)) warning("the class could not be saved to ", cl$file, call. = FALSE)
+  if (!isTRUE(ok)) warning("the session could not be saved to ", cl$file, call. = FALSE)
   invisible()
 }
 save_soon <- function(cl) {
@@ -19,24 +19,24 @@ save_soon <- function(cl) {
   invisible()
 }
 
-#' Open a saved class
+#' Open a saved session
 #'
-#' While a class runs, what was entered is saved to a file (argument \code{autosave} of \code{knotly_class()}). The
+#' While a session runs, what was entered is saved to a file (argument \code{autosave} of \code{knotly_session()}). The
 #' file holds the names and answers, so treat it like your data.
 #'
 #' @param file the file
-#' @return the class, closed and without a server: \code{knotly_collect()} and \code{knotly_css()} work on it
+#' @return the session, closed and without a server: \code{knotly_collect()} and \code{knotly_css()} work on it
 #' @export
 knotly_load <- function(file) {
   if (grepl("\\.json$", file)) {
     cl <- read_result(file)
-    cl$open <- FALSE; class(cl) <- "knotly_class"
+    cl$open <- FALSE; class(cl) <- "knotly_session"
     return(cl)
   }
   cl <- list2env(readRDS(file), envir = new.env())
   cl$open <- FALSE; cl$file <- NULL; cl$relay <- NULL; cl$workspace <- parent.frame()
   cl$source <- normalizePath(file)          # knotly_remove() writes it back
-  class(cl) <- "knotly_class"
+  class(cl) <- "knotly_session"
   cl
 }
 

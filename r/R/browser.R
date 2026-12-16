@@ -1,5 +1,5 @@
-# A class that runs in your browser: R writes the settings into one page and opens it. The page talks to the relay
-# and keeps the class (inst/www/engine.js); "Send to R" on it saves a result file, which R reads.
+# A session that runs in your browser: R writes the settings into one page and opens it. The page talks to the relay
+# and keeps the session (inst/www/engine.js); "Send to R" on it saves a result file, which R reads.
 
 # the page with the settings, kept where it can be reloaded after R was closed
 browser_start <- function(cl, config, browse) {
@@ -12,19 +12,19 @@ browser_start <- function(cl, config, browse) {
   cl$id <- config$id
   cl$page <- file.path(dir, paste0("knotly-", config$id, ".html"))
   writeLines(enc2utf8(page), cl$page, useBytes = TRUE)
-  class(cl) <- "knotly_class"
+  class(cl) <- "knotly_session"
   if (is.function(browse)) browse(cl$page) else if (isTRUE(browse)) utils::browseURL(cl$page)
   print(cl)
   invisible(cl)
 }
 
-# the newest result file of a class; browsers call a second download "... (1).json"
+# the newest result file of a session; browsers call a second download "... (1).json"
 result_file <- function(id, dir = getOption("knotly.downloads", file.path(path.expand("~"), "Downloads"))) {
   f <- list.files(dir, pattern = paste0("^knotly-result-", id, ".*\\.json$"), full.names = TRUE)
   if (length(f)) f[order(file.mtime(f), nchar(f), decreasing = TRUE)][1]
 }
 
-# put what the page saved into a class object
+# put what the page saved into a session object
 read_result <- function(file, cl = new.env()) {
   r <- jsonlite::fromJSON(file, simplifyVector = FALSE)
   if (is.null(r$knotly)) stop(file, " is not a knotly result", call. = FALSE)
@@ -56,4 +56,4 @@ refresh <- function(cl) {
 }
 
 only_in_r <- function(cl) if (identical(cl$run_in, "browser"))
-  stop("this class runs in your browser: do this on your screen there", call. = FALSE)
+  stop("this session runs in your browser: do this on your screen there", call. = FALSE)

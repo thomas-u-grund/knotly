@@ -6,7 +6,7 @@ RNGkind("Mersenne-Twister", "Inversion", "Rejection"); set.seed(7)
 serve <- "serve" %in% commandArgs(TRUE)
 students <- c("Amira", "Ben", "Carla", "David", "Elif", "Finn", "Greta", "Hassan", "Ida", "Jonas", "Kim", "Lena", "Marco", "Nadia")
 file <- if (serve) FALSE else "inst/extdata/example-class.rds"
-cl <- knotly_class("shared", title = "Who helps whom in this seminar?", roster = students,
+cl <- knotly_session("shared", title = "Who helps whom in this seminar?", roster = students,
                    rounds = c(advice = "Whom do you ask for advice?", friends = "Who are your friends?"),
                    labels = "I choose them", about = list(gender = c("female", "male"), year = c("1", "2", "3")),
                    css = "alters", color_by = "gender", size_by = "chosen",

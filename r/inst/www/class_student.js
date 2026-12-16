@@ -1,4 +1,4 @@
-// Class mode of the drawing page: a student's phone or laptop. Inserted into knotly.html by knotly_class().
+// Class mode of the drawing page: a student's phone or laptop. Inserted into knotly.html by knotly_session().
 // DATA.classmode = {mode: "ego" | "shared", code, poll (ms)}; all requests go to the same origin.
 // ego:    the student draws an own network; the page sends it (as a draft every few seconds, and when Send is pressed).
 // shared: everyone edits one network; changes go to the server as records, the server's state comes back.

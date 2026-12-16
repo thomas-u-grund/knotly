@@ -3,8 +3,8 @@
 #' Turns a result into a \code{network} object, as used by the statnet packages (\code{sna}, \code{ergm}).
 #' Node and edge attributes come along. The package \code{network} must be installed.
 #'
-#' @param x an igraph object (from \code{knotly()}, \code{knotly_collect()} or \code{read_nwdraw()}), a class
-#'   (\code{knotly_class()} with a shared network), or the list of networks of an ego class
+#' @param x an igraph object (from \code{knotly()}, \code{knotly_collect()} or \code{read_nwdraw()}), a session
+#'   (\code{knotly_session()} with a shared network), or the list of networks of an ego session
 #' @param kind keep the ties of one kind only; by default all ties, so two people can have several (the edge
 #'   attribute \code{kind} tells them apart)
 #' @return a \code{network} object, or a list of them for a list of networks
@@ -17,7 +17,7 @@
 knotly_network <- function(x, kind = NULL) {
   if (!requireNamespace("network", quietly = TRUE))
     stop("knotly_network() needs the package network: install.packages(\"network\")", call. = FALSE)
-  if (inherits(x, "knotly_class")) x <- knotly_collect(x)
+  if (inherits(x, "knotly_session")) x <- knotly_collect(x)
   if (!inherits(x, "igraph")) {
     if (is.list(x) && all(vapply(x, inherits, TRUE, "igraph"))) return(lapply(x, knotly_network, kind = kind))
     stop("x must be an igraph object or a class", call. = FALSE)

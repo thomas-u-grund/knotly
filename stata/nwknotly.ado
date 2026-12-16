@@ -1,4 +1,4 @@
-*! version 0.1.0  16dec2026  nwknotly: a class builds a network together on their phones
+*! version 0.1.0  16dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -21,7 +21,7 @@ program define nwknotly, rclass
 	}
 	if `"`using'"' != "" {
 		if `"`sub'"' != "" {
-			di as err "give {bf:using} without a class type"
+			di as err "give {bf:using} without a session type"
 			exit 198
 		}
 		confirm file `"`using'"'
@@ -32,7 +32,7 @@ program define nwknotly, rclass
 	if `"`sub'"' == "get" {
 		mata: _nwk_newest(st_local("downloads"), st_global("NWKNOTLY_ID"))
 		if `"`file'"' == "" {
-			di as err `"{p 0 0 2}no result found in `downloads': press the arrow ({bf:Send to Stata}) on your class screen first{p_end}"'
+			di as err `"{p 0 0 2}no result found in `downloads': press the arrow ({bf:Send to Stata}) on your session screen first{p_end}"'
 			exit 601
 		}
 		di as txt `"Reading `file'"'
@@ -44,7 +44,7 @@ program define nwknotly, rclass
 		if `"$NWKNOTLY_PAGE"' != "" capture erase `"$NWKNOTLY_PAGE"'
 		global NWKNOTLY_PAGE
 		global NWKNOTLY_ID
-		di as txt "Now close the class tab in your browser; that ends the class."
+		di as txt "Now close the session tab in your browser; that ends the session."
 		exit
 	}
 	if !inlist(`"`sub'"', "ego", "shared") {
@@ -177,7 +177,7 @@ program define nwknotly, rclass
 		}
 		mata: _nwk_colors[`i'] = st_local("c")
 	}
-	// consent("text" "next line" ...): students agree before anything is recorded
+	// consent("text" "next line" ...): participants agree before anything is recorded
 	mata: _nwk_consent = ""
 	foreach x of local consent {
 		mata: _nwk_consent = _nwk_consent + (_nwk_consent == "" ? "" : char(10)) + st_local("x")
@@ -204,7 +204,7 @@ program define nwknotly, rclass
 	}
 	local template `"`r(fn)'"'
 
-	// ------------------------------------------------------------ write the class page
+	// ------------------------------------------------------------ write the session page
 	mata: st_local("id", _nwk_random("abcdefghijklmnopqrstuvwxyz0123456789", 12))
 	local dir `"`c(sysdir_personal)'"'
 	if !inlist(substr(`"`dir'"', -1, 1), "/", "\") local dir `"`dir'/"'
@@ -221,7 +221,7 @@ program define nwknotly, rclass
 		else if c(os) == "MacOSX" shell open "`page'"
 		else shell xdg-open "`page'" >/dev/null 2>&1 &
 	}
-	di as txt _n "Your class screen opens in the browser. Keep that tab open while the class runs."
+	di as txt _n "Your session screen opens in the browser. Keep that tab open while the session runs."
 	di as txt `"  page: {res:`page'}"'
 	if "`pincode'" != "" di as txt "  PIN (say it aloud): " as res "`pincode'"
 	if "`codes'" != "" {
@@ -239,7 +239,7 @@ program define nwknotly, rclass
 		exit
 	}
 	di as txt _n "Waiting: press the arrow ({bf:Send to Stata}) on the screen when you are done."
-	di as txt `"(Break stops the waiting, not the class; {bf:nwknotly get} then loads the result.)"'
+	di as txt `"(Break stops the waiting, not the session; {bf:nwknotly get} then loads the result.)"'
 	local file
 	while `"`file'"' == "" {
 		sleep 1000
@@ -252,7 +252,7 @@ program define nwknotly, rclass
 	return add
 end
 
-// loads what the class screen saved
+// loads what the session screen saved
 // the drawings as one network: nwegomerge of nwcommands, with the rules of the merged view on the screen
 capture program drop _nwknotly_merge
 program define _nwknotly_merge, rclass
@@ -379,7 +379,7 @@ program define _nwknotly_load, rclass
 	}
 	if `nC' {
 		mata: _nwk_frame("knotly_css", ("perceiver", "from", "to", "kind"), "C")
-		di as txt "What each student thinks about the ties: frame {res:knotly_css}"
+		di as txt "What each participant thinks about the ties: frame {res:knotly_css}"
 	}
 	if `nS' {
 		tempfile consensus
@@ -506,7 +506,7 @@ string scalar _nwk_obj(string rowvector p)
 	return("{" + s + "}")
 }
 
-// the settings of the class, put into the page
+// the settings of the session, put into the page
 void _nwk_page(string scalar tmpl, string scalar page)
 {
 	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_labels, _nwk_colors
@@ -571,7 +571,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	fclose(fh)
 	marker = "/*KNOTLY_CONFIG*/null"
 	i = strpos(html, marker)
-	if (!i) _error(610, "nwknotly_page.html is not the class page; reinstall nwknotly")
+	if (!i) _error(610, "nwknotly_page.html is not the session page; reinstall nwknotly")
 	html = substr(html, 1, i - 1) + cfg + substr(html, i + strlen(marker), .)
 	if (fileexists(page)) unlink(page)
 	fh = fopen(page, "w")
@@ -634,7 +634,7 @@ void _nwk_read(string scalar file)
 	st_local("nS", strofreal(sum(substr(_nwk_lines, 1, 2) :== "S" + char(9))))
 }
 
-// one .nwdraw file for each student of an ego class
+// one .nwdraw file for each participant of an ego session
 // the same spelling rules as the merged view on the screen: capitals, accents and punctuation do not count
 string scalar _nwk_key(string scalar s)
 {
