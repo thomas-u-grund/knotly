@@ -7,8 +7,12 @@ requests waits here until R, which polls this relay (POST /_tunnel/poll, a long 
 the answer with its next poll. The relay keeps nothing on disk and knows nothing about drawings: all logic stays in R.
 
     python3 relay.py --port 8080            # behind an HTTPS reverse proxy (Caddy, nginx) for a public address
+    python3 relay.py --web .                # also serves the knotly web pages in this folder
+    python3 relay.py --host 0.0.0.0 --port 443 --cert fullchain.pem --key privkey.pem    # HTTPS by itself
+
+Phones encrypt what they send, and browsers allow that only over HTTPS (or on this computer itself).
 """
-import argparse, json, secrets, threading, time, string
+import argparse, json, os, secrets, ssl, threading, time, string
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 MAX_BODY = 512 * 1024        # bytes of one student request
@@ -20,6 +24,7 @@ POLL_WAIT = 15               # seconds a poll of R waits for student requests
 EXPIRE = 60                  # seconds without a poll after which a class is closed
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"    # no I, O, 0, 1
 
+WEB = {}                     # path -> page, filled by --web; nothing else on disk is ever served
 lock = threading.Lock()
 tunnels = {}                 # code -> Tunnel
 
@@ -119,6 +124,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self, method):
         path, _, query = self.path.partition("?")
+        if path in WEB and method == "GET":
+            return self.send(200, "text/html; charset=utf-8", WEB[path])
         if path == "/":
             return self.send(200, "text/html; charset=utf-8",
                              "<!doctype html><meta charset=utf-8><title>knotly relay</title>"
@@ -209,11 +216,26 @@ def main():
     ap = argparse.ArgumentParser(description="knotly relay")
     ap.add_argument("--host", default="127.0.0.1", help="address to listen on (127.0.0.1 behind a reverse proxy)")
     ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--web", help="folder with the knotly web pages (index.html, survey.html)")
+    ap.add_argument("--cert", help="certificate file (PEM), to serve HTTPS")
+    ap.add_argument("--key", help="key file of the certificate")
     a = ap.parse_args()
+    if a.web:
+        for name in ("index.html", "survey.html"):
+            with open(os.path.join(a.web, name), encoding="utf-8") as f:
+                page = f.read()
+            if name == "index.html":      # classes started on this page use this server as their relay
+                page = page.replace("<head>", "<head><script>window.KNOTLY_OWN_RELAY = true;</script>", 1)
+            WEB["/" + name] = page
+        WEB["/"] = WEB["/index.html"]
     threading.Thread(target=reaper, daemon=True).start()
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     srv.daemon_threads = True
-    print(f"knotly relay on http://{a.host}:{a.port}", flush=True)
+    if a.cert:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(a.cert, a.key)
+        srv.socket = ctx.wrap_socket(srv.socket, server_side=True, do_handshake_on_connect=False)
+    print(f"knotly relay on {'https' if a.cert else 'http'}://{a.host}:{a.port}", flush=True)
     srv.serve_forever()
 
 
