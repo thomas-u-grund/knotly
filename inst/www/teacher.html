@@ -109,6 +109,7 @@
       <div id="nodecodes"></div>
       <select id="export" style="display:none" title="save what the screen shows as a file">
         <option value="">Export…</option>
+        <option value="rscript">R script (.R)</option>
         <option value="graphml">Network for R, Python, Gephi (GraphML)</option>
         <option value="nwdraw">Network for Stata (.nwdraw)</option>
         <option value="ties">Ties (CSV)</option>
@@ -682,6 +683,20 @@ function exported(what) {
       people.map((v, i) => `<node id="n${i}">` + data(0, v.label) + data(1, v.group || 1) + answers.map((k, j) => data(2 + j, answer(v, k))).join("") + "</node>").join("\n") + "\n" +
       ties.map(t => `<edge source="n${at.get(t.a)}" target="n${at.get(t.b)}">` + data(keys.length - 2, kind(t)) + data(keys.length - 1, t.value === undefined ? 1 : t.value) + "</edge>").join("\n") +
       "\n</graph>\n</graphml>\n", "application/xml");
+  }
+  if (what === "rscript") {
+    // students type names: everything goes in as a quoted string, so that nothing can run as code
+    const q = x => JSON.stringify(String(x).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[\ud800-\udfff](?![\udc00-\udfff])/g, "?"));
+    const column = (name, values) => "  " + q(name) + " = c(" + values.join(", ") + ")";
+    const frame = columns => "data.frame(\n" + columns.join(",\n") + ",\n  check.names = FALSE, stringsAsFactors = FALSE)";
+    const vertices = frame([column("name", people.map(v => q(v.label))), column("group", people.map(v => +v.group || 1))]
+      .concat(answers.map(k => column(k, people.map(v => answer(v, k) ? q(answer(v, k)) : "NA")))));
+    const edges = ties.length ? frame([column("from", ties.map(t => q(people[at.get(t.a)].label))), column("to", ties.map(t => q(people[at.get(t.b)].label))),
+      column("kind", ties.map(t => kind(t) ? q(kind(t)) : "NA")), column("weight", ties.map(t => +(t.value === undefined ? 1 : t.value) || 0))])
+      : "data.frame(from = character(0), to = character(0))";
+    saveFile("knotly-network.R", "# made by knotly: source(\"knotly-network.R\") gives the network as the igraph object g\n" +
+      "vertices <- " + vertices + "\nedges <- " + edges + "\n" +
+      "g <- igraph::graph_from_data_frame(edges, directed = " + (T.directed ? "TRUE" : "FALSE") + ", vertices = vertices)\n", "text/plain");
   }
   if (what === "nwdraw") {
     const clean = x => String(x).replace(/[\t\r\n]+/g, " ");
