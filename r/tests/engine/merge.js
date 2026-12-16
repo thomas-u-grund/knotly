@@ -25,3 +25,11 @@ test("in a map the participant is tied only to those tied to \"you\"", () => {
   const m = mergeEgos([{number: 1, view: {map: 1, me: "Anna B", nodes: [[0, 0, 1, 1, 1, "Ben"], [0, 0, 1, 1, 0, "Carla"]], ties: []}}], {});
   assert.equal(m.ties.length, 1);
 });
+test("an instruction asking for the first letter of the surname is checked", () => {
+  const code = fs.readFileSync(path.join(__dirname, "../../inst/www/class_student.js"), "utf8");
+  const problem = new Function(code.split("// NAME-BEGIN")[1].split("// NAME-END")[0] + "return nameProblem;")();
+  const how = "first name and first letter of your surname, e.g. Anna B";
+  ["Anna B", "anna b.", "Zoë Ö", "Jean-Luc P", "Mary Ann K"].forEach(n => assert.equal(problem(n, how), "", n));
+  ["", "Anna", "Anna Berg", "A B", "AnnaB", "Anna 1"].forEach(n => assert.notEqual(problem(n, how), "", n));
+  assert.equal(problem("Anna Berg", "your full name"), "");
+});

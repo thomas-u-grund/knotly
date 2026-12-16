@@ -75,7 +75,16 @@ function startClass() {
   // ego class: who drew this, asked before anything is drawn (C.askName says how to write it); used to link
   // the drawings on the teacher's screen
   let own = "";
-  const named = () => !C.askName || own.trim().length >= 2;
+  // NAME-BEGIN
+  // what is wrong with a name, or "". An instruction that asks for "first letter of your surname" is checked
+  const nameProblem = (text, instruction) => {
+    const name = String(text).trim();
+    if (!/first letter of your surname/i.test(instruction)) return name.length >= 2 ? "" : "Please write your name.";
+    return /^\p{L}[\p{L}\p{M}'’-]+( [\p{L}\p{M}'’-]+)* \p{L}\p{M}*\.?$/u.test(name.replace(/\s+/g, " ")) ? ""
+      : "Write your first name, a space, and only the first letter of your surname, like Anna B";
+  };
+  // NAME-END
+  const named = () => !C.askName || !nameProblem(own, C.askName);
   if (C.mode === "ego" && C.askName) {
     try { own = localStorage.getItem("knotly_own_" + C.code) || ""; } catch (e) { own = ""; }
     const keep = () => { try { localStorage.setItem("knotly_own_" + C.code, own); } catch (e) { /* private window */ } };
@@ -100,9 +109,12 @@ function startClass() {
       first.type = "text"; first.maxLength = 60;
       make("p", gate, "Your name is used to link your network with those of others. Write the people you add in the same way.", "color:#5b6876;font-size:15px");
       make("button", gate, "Start", "font:inherit;padding:9px 22px").type = "submit";
+      const wrong = make("p", gate, "", "color:#c53030;font-weight:600");
+      wrong.id = "namewrong";
       gate.addEventListener("submit", ev => {
         ev.preventDefault();
-        if (first.value.trim().length < 2) { first.focus(); return; }
+        wrong.textContent = nameProblem(first.value, C.askName);
+        if (wrong.textContent) { first.focus(); return; }
         own = field.value = first.value.trim(); keep(); gate.remove(); touch();
       });
     }
@@ -122,7 +134,7 @@ function startClass() {
     sendBtn.textContent = "Send";
     sendBtn.addEventListener("click", () => {
       const names = nodes.map(v => clean(v.name));
-      if (!named()) { status.textContent = "Write your name first."; return; }
+      if (!named()) { status.textContent = nameProblem(own, C.askName); return; }
       if (!nodes.length) { status.textContent = "Draw at least one person first."; return; }
       if (names.some(n => !n) || new Set(names).size !== names.length) { status.textContent = "Every person needs their own name."; return; }
       wantFinal = true; changes++; push();
