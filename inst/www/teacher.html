@@ -643,7 +643,7 @@ document.addEventListener("click", () => menu.classList.remove("open"));
 document.getElementById("send").addEventListener("click", () => {
   const said = document.getElementById("said");
   fetch(T.base + "/send", {method: "POST"}).then(r => r.json())
-    .then(r => { said.textContent = r.ok ? "In R: " + r.what : r.error; })
+    .then(r => { said.textContent = r.ok ? r.note || "In R: " + r.what : r.error; })
     .catch(() => { said.textContent = "R did not answer"; })
     .finally(() => setTimeout(() => { said.textContent = ""; }, 8000));
 });

@@ -84,6 +84,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        if self.path.startswith("/_tunnel/"):     # a class run from a page on the teacher's computer
+            self.send_header("Access-Control-Allow-Origin", "*")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -102,6 +104,12 @@ class Handler(BaseHTTPRequestHandler):
         if not t or not secrets.compare_digest(t.secret, self.headers.get("X-Tunnel-Secret", "")):
             return None
         return t
+
+    def do_OPTIONS(self):
+        if not self.path.startswith("/_tunnel/"):
+            return self.send(404, "text/plain; charset=utf-8", "not found")
+        self.send(204, "text/plain", "", {"Access-Control-Allow-Methods": "POST",
+                  "Access-Control-Allow-Headers": "Content-Type, X-Tunnel-Code, X-Tunnel-Secret", "Access-Control-Max-Age": "86400"})
 
     def do_GET(self):
         self.route("GET")

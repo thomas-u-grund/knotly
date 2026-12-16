@@ -1,3 +1,4 @@
 ^tools$
 ^.*\.Rproj$
 ^knotly-.*\.rds$
+^tests/engine$

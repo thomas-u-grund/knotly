@@ -32,6 +32,18 @@ function stub(env, code) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (!path.startsWith("/_tunnel/")) return this.route(request, env, path);
+    // a class run from a page on the teacher's computer: the browser needs permission; the secret still protects a class
+    if (request.method === "OPTIONS") return new Response(null, {status: 204, headers: {"Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type, X-Tunnel-Code, X-Tunnel-Secret",
+      "Access-Control-Max-Age": "86400"}});
+    const res = await this.route(request, env, path);
+    const open = new Response(res.body, res);
+    open.headers.set("Access-Control-Allow-Origin", "*");
+    return open;
+  },
+
+  async route(request, env, path) {
     if (path === "/") return page(200, "knotly relay. Open the address your teacher shows.");
     if (path === "/_health") return json(200, {ok: true});
     if (path === "/_tunnel/open" && request.method === "POST") {
