@@ -855,7 +855,7 @@ function exported(what) {
   const column = (name, values) => "  " + q(name) + " = c(" + values.join(", ") + ")";
   const frame = columns => "data.frame(\n" + columns.join(",\n") + ",\n  check.names = FALSE, stringsAsFactors = FALSE)";
   if (what.startsWith("each-")) {                             // every participant's drawing by itself
-    const ids = new Map(), people = [], ties = [];
+    const ids = new Map(), people = [], ties = [], stata = [];
     const same = k => { const seen = new Set(); while (sameName[k] && !seen.has(k)) { seen.add(k); k = sameName[k]; } return k; };
     const id = (name, drawing) => {                          // names hidden: the same person keeps the same ID
       const k = nameKey(name), key = loneName(k) ? drawing + " " + k : same(k);
@@ -874,8 +874,20 @@ function exported(what) {
       const alter = view.nodes.map(n => unique(names ? String(n[5] || "") : id(n[5], s.number)));
       view.nodes.forEach((n, i) => { person(alter[i], false, n); if (!view.map || n[4]) link(me, alter[i], 0); });
       view.ties.forEach(t => { if (alter[t[0]] && alter[t[1]]) link(alter[t[0]], alter[t[1]], t[2] || 0); });
+      // the same drawing as a phone would send it, for "nwknotly using"; ring and sector follow from the position
+      const clean = x => String(x === undefined || x === null ? "" : x).replace(/[\t\r\n]+/g, " ").trim();
+      const rings = view.rings || 3, sectors = view.sectors || [];
+      const turn = n => (Math.atan2(n[0], n[1]) + 2 * Math.PI) % (2 * Math.PI);
+      stata.push(["E", s.number, s.final ? 1 : 0], ["nwdraw", 1, view.directed ? 1 : 0, view.map ? 1 : 0], ["A", "participant"],
+        ["K"].concat((T.kinds || []).map(clean)), ["R"].concat(Array.from({length: rings}, (x, i) => i + 1)));
+      view.nodes.forEach((n, i) => stata.push(["N", clean(alter[i]), n[2] || 1, n[0], n[1],
+        view.map ? Math.min(rings + 1, Math.floor(Math.hypot(n[0], n[1]) / (100 / rings)) + 1) : "",
+        view.map && sectors.length ? clean(sectors[Math.floor(turn(n) / (2 * Math.PI / sectors.length)) % sectors.length]) : "",
+        n[3] || 1, view.map ? (n[4] ? 1 : 0) : "", clean(me)]));
+      view.ties.forEach(t => { if (alter[t[0]] && alter[t[1]]) stata.push(["T", t[0] + 1, t[1] + 1, 1, t[2] || 0]); });
     });
     if (!people.length) { said.textContent = "Nothing to export yet."; return; }
+    if (what === "each-stata") saveFile("knotly-drawings.nwdraw", stata.concat([["V", Date.now()]]).map(r => r.join("\t")).join("\n") + "\n", "text/plain");
     if (what === "each-people") saveFile("knotly-each-people.csv", csv([["drawing", "participant", "name", "is_participant", "group", "x", "y", "tied_to_participant"]].concat(
       people.map(v => [v.drawing, v.participant, v.name, v.self, v.group, +v.x || 0, +v.y || 0, v.tied]))), "text/csv");
     if (what === "each-ties") saveFile("knotly-each-ties.csv", csv([["drawing", "participant", "from", "to", "kind"]].concat(
@@ -967,6 +979,7 @@ function picturePNG() {
   menu.style.display = "";
   if (T.mode === "ego") {
     menu.add(new Option("Each drawing: R script, list of igraph (.R)", "each-rscript"));
+    menu.add(new Option("Each drawing: for Stata (.nwdraw)", "each-stata"));
     menu.add(new Option("Each drawing: people (CSV)", "each-people"));
     menu.add(new Option("Each drawing: ties (CSV)", "each-ties"));
   }
