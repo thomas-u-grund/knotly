@@ -256,21 +256,25 @@ program define _nwknotly_merge, rclass
 	version 17.0
 	syntax [, name(string) same(string asis) replace ]
 	if "`name'" == "" local name merged
-	local n 0
-	local i 1
-	capture nwname ego1
-	while !_rc {
-		local labs`i' `"`r(labs)'"'
-		local directed = "`r(directed)'" == "true"
-		local n `i'
-		local ++i
-		capture nwname ego`i'
-	}
-	capture confirm string variable person drawing
 	capture confirm string variable person
 	local rc = _rc
 	capture confirm numeric variable drawing
-	if !`n' | `rc' | _rc {
+	if `rc' | _rc {
+		di as err "load the personal networks first: {bf:nwknotly using} {it:file}{bf:, nwclear}"
+		exit 198
+	}
+	// a drawing with nobody in it has no network, so the numbers can have gaps
+	quietly summarize drawing
+	local n = cond(r(N), r(max), 0)
+	local found 0
+	forvalues i = 1/`n' {
+		capture nwname ego`i'
+		if _rc continue
+		local labs`i' `"`r(labs)'"'
+		local directed = "`r(directed)'" == "true"
+		local ++found
+	}
+	if !`found' {
 		di as err "load the personal networks first: {bf:nwknotly using} {it:file}{bf:, nwclear}"
 		exit 198
 	}
@@ -293,11 +297,11 @@ program define _nwknotly_merge, rclass
 	mata: _nwk_merge_vars()
 	mata: mata drop _nwk_A _nwk_N _nwk_took _nwk_seen
 	quietly nwname `name'
-	di as txt "Network " as res "`name'" as txt ": " as res r(nodes) as txt " people from " as res `n' as txt " drawings."
+	di as txt "Network " as res "`name'" as txt ": " as res r(nodes) as txt  " people from " as res `found' as txt " drawings."
 	di as txt "Node variables: {res:person}, {res:tookpart} (drew a network), {res:mentions} (how many others named them)."
 	return local netname `name'
 	return scalar nodes = r(nodes)
-	return scalar drawings = `n'
+	return scalar drawings = `found'
 end
 
 capture program drop _nwknotly_load
