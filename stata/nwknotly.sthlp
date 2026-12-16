@@ -44,6 +44,7 @@
 {synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
 {synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
 {synopt:{opt noid:entify}}common canvas: students draw without giving a name{p_end}
+{synopt:{opt now:ait}}do not wait for the result; use {cmd:nwknotly get} later{p_end}
 {synopt:{opt con:sent("text" ...)}}consent text; students agree before anything is recorded{p_end}
 {syntab:Questions (with a roster)}
 {synopt:{opt ques:tion(text)}}what students are asked{p_end}
@@ -74,8 +75,10 @@
 {pstd}
 {cmd:nwknotly} opens your class screen in the web browser. It shows a QR code; students scan it, answer on
 their phones, and the network grows on your screen. Stata is free while the class runs: the browser runs the
-class, so keep its tab open. When you are done, press the arrow ({bf:Send to Stata}) on the screen and type
-{cmd:nwknotly get}.
+class, so keep its tab open. Stata then waits: when you are done, press the arrow ({bf:Send to Stata}) on the
+screen and the network is loaded, with {opt name()}, {opt replace}, {opt nwclear} and {opt saving()} as given.
+{bf:Break} ends the waiting, not the class. Stata does not wait with {opt nowait}, {opt nobrowse} or {opt codes}
+(so that you can list the codes first); type {cmd:nwknotly get} then.
 
 {pstd}
 With {opt roster()}, everybody on the list is in the network from the start; students pick their name and mark
@@ -143,8 +146,8 @@ university's rules before using the answers for research.
 {marker examples}{...}
 {title:Examples}
 
-{phang2}{cmd:. nwknotly shared, roster(Anna Ben Carla David Emma)}{p_end}
-{phang2}{cmd:. nwknotly get, nwclear}{p_end}
+{phang2}{cmd:. nwknotly shared, roster(Anna Ben Carla David Emma) nwclear}{p_end}
+{phang2}{it:(press the arrow on the screen when you are done)}{p_end}
 {phang2}{cmd:. nwplot knotly, label(_nwnode)}{p_end}
 
 {pstd}Names from a variable, two questions, and something about the students{p_end}

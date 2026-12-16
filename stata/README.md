@@ -11,7 +11,7 @@ nwplot knotly, label(_nwnode)
 nwknotly stop
 ```
 
-See `help nwknotly`. For research: `consent()` and `codes`, and behind the gear of the class screen: only who took part, IDs instead
+Stata waits, and loads the network when you press the arrow on the class screen. See `help nwknotly`. For research: `consent()` and `codes`, and behind the gear of the class screen: only who took part, IDs instead
 of names, and removing a person. A network question for survey tools is made by
 knotly web (`survey.html`), which also turns the exported answers into a file for `nwknotly using`.
 

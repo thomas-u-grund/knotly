@@ -33,6 +33,13 @@ frame knotly_codes: assert _N == 2
 assert strlen("`r(pin)'") == 4
 nwknotly stop
 
+* noidentify reaches the class page (nobrowse: nothing is opened, and Stata does not wait)
+nwknotly shared, noidentify nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "identify" + char(34) + ":false") :> 0) > 0)
+nwknotly shared, nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "identify" + char(34) + ":false") :> 0) == 0)
+nwknotly stop
+
 * names from a variable
 clear
 input str10 student

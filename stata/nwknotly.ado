@@ -7,7 +7,7 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse NOWait DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
@@ -199,13 +199,13 @@ program define nwknotly, rclass
 	if !inlist(substr(`"`dir'"', -1, 1), "/", "\") local dir `"`dir'/"'
 	mata: _nwk_mkdir(st_local("dir") + "knotly")
 	local page `"`dir'knotly/knotly-`id'.html"'
-	local identify = ("`mode'" == "shared" & "`identify'" == "")
+	local identify = ("`mode'" == "shared" & "`noidentify'" == "")
 	local isdir = (`list' | "`directed'" != "")
 	mata: _nwk_page(st_local("template"), st_local("page"))
 	global NWKNOTLY_ID `id'
 	global NWKNOTLY_PAGE `"`page'"'
 
-	if "`browse'" == "" {
+	if "`nobrowse'" == "" {
 		if c(os) == "Windows" view browse `"file:///`page'"'
 		else if c(os) == "MacOSX" shell open "`page'"
 		else shell xdg-open "`page'" >/dev/null 2>&1 &
@@ -216,11 +216,29 @@ program define nwknotly, rclass
 	if "`codes'" != "" {
 		di as txt "  personal codes are in the frame {res:knotly_codes}: {stata frame knotly_codes: list, noobs}"
 	}
-	di as txt "  when you are done: press the arrow ({bf:Send to Stata}) on the screen, then type {stata nwknotly get}"
 	return local page `"`page'"'
 	return local id `id'
 	return local pin `pincode'
 	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_labels _nwk_colors _nwk_consent
+
+	// Stata waits for the arrow on the screen, so that nothing has to be typed. Not with codes, which are
+	// listed first, and not when no screen is opened.
+	if "`nowait'" != "" | "`codes'" != "" | "`nobrowse'" != "" {
+		di as txt `"  when you are done: press the arrow ({bf:Send to Stata}) on the screen, then type {stata nwknotly get}"'
+		exit
+	}
+	di as txt _n "Waiting: press the arrow ({bf:Send to Stata}) on the screen when you are done."
+	di as txt `"(Break stops the waiting, not the class; {bf:nwknotly get} then loads the result.)"'
+	local file
+	while `"`file'"' == "" {
+		sleep 1000
+		capture mata: _nwk_newest(st_local("downloads"), st_global("NWKNOTLY_ID"))
+		if _rc == 1 exit 1
+	}
+	sleep 500
+	di as txt `"Reading `file'"'
+	_nwknotly_load `"`file'"', name(`name') `replace' `nwclear' saving(`"`saving'"')
+	return add
 end
 
 // loads what the class screen saved
