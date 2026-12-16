@@ -62,7 +62,7 @@ footer { border-top: 1px solid var(--line); margin-top: 70px; padding: 30px 0 44
 <p>Collect network data live, or inside your survey. People pick names or draw ties on their phones, and the network grows on your screen.</p>
 <div class="actions"><a class="button orange" href="web/index.html">Start a live session</a><a class="button plain" href="web/survey.html">Make a survey question</a></div>
 <p class="note">Free. No app and no account. For research and for teaching.</p>
-<img class="frame" src="img/teacher-screen.png" width="1400" height="860" alt="Your screen with a QR code and the network of the group">
+<video class="frame" src="img/screen.mp4" poster="img/screen.jpg" width="1100" height="660" autoplay muted loop playsinline aria-label="Your screen with a QR code; the network grows as people join"></video>
 </div></header>
 
 <section><div class="wrap">
@@ -137,4 +137,7 @@ nwknotly get, nwclear</pre><p class="note">Needs nwcommands 3.57.1 or later.</p>
 <p><strong>For a research study, <a href="knotly-selfhost.zip">host your own relay</a></strong>, or use the survey question, which needs no relay.</p>
 </div></section>
 <footer><div class="wrap">Thomas U. Grund, RWTH Aachen University. Free software under GPL-3.</div></footer>
+<script>
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll("video[autoplay]").forEach(v => { v.removeAttribute("autoplay"); v.pause(); v.load(); v.controls = true; });
+</script>
 </body></html>
