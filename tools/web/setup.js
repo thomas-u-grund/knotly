@@ -1,0 +1,168 @@
+// knotly web: the setup form. It builds the same settings R and Stata build, then starts the class page.
+"use strict";
+(function (root) {
+
+const TIE_COLORS = ["#7b8794", "#4f9a9f", "#9a84bd", "#c29a55", "#7d9c6a", "#b87d86"];
+const COLORS = ["#ff0000", "#0000ff", "#008000", "#ff7f00", "#00ffff", "#ff00ff"];
+const lines = s => String(s || "").split(/\r?\n/).map(x => x.trim()).filter(x => x);
+const unique = a => Array.from(new Set(a));
+
+// names from a CSV file: the column "name" (or "student"), else the first one
+function rosterFromCsv(text) {
+  text = String(text).replace(/^﻿/, "");
+  const first = text.split(/\r?\n/)[0] || "";
+  const sep = [";", "\t", ","].find(x => first.includes(x)) || ",";
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += ch; }
+    else if (ch === '"' && !cell) quoted = true;
+    else if (ch === sep) { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const head = (rows[0] || []).map(x => x.trim().toLowerCase());
+  let k = head.findIndex(x => x === "name" || x === "student");
+  if (k >= 0) rows.shift(); else k = 0;
+  return rows.map(r => (r[k] || "").trim()).filter(x => x);
+}
+
+// f: what was typed; random(n): a number from 0 to n-1. Returns the settings, or throws what is wrong.
+function knotlyConfig(f, random) {
+  const fail = m => { throw new Error(m); };
+  const pickFrom = (chars, n) => Array.from({length: n}, () => chars[random(chars.length)]).join("");
+  const mode = f.type === "ego" ? "ego" : "shared", list = f.type === "roster";
+  const roster = list ? unique(lines(f.roster).map(x => x.slice(0, 60))) : [];
+  if (list && roster.length < 2) fail("The class list needs at least two different names.");
+  const about = !list ? [] : lines(f.about).map(line => {
+    const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
+    const choices = i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim()).filter(x => x));
+    if (!/^[\p{L}_][\p{L}\p{N}_]{0,30}$/u.test(name) || ["name", "x", "y", "answered", "done", "group"].includes(name))
+      fail('About the students: "' + name + '" cannot be used as a name. Use one word, such as gender.');
+    if (choices.length === 1) fail("About the students: give two or more choices for " + name + ", or none for free text.");
+    return {name: name, choices: choices};
+  });
+  if (unique(about.map(a => a.name)).length !== about.length) fail("About the students: two questions have the same name.");
+  const rounds = !list ? [] : lines(f.rounds).map(line => {
+    const i = line.indexOf(":");
+    if (i < 1 || !line.slice(i + 1).trim()) fail('Several questions: write each as "advice: Whom do you ask for advice?"');
+    return {name: line.slice(0, i).trim(), text: line.slice(i + 1).trim()};
+  });
+  if (rounds.length > 6 || unique(rounds.map(r => r.name)).length !== rounds.length) fail("At most 6 questions, each with its own name.");
+  const kinds = rounds.map(r => r.name);
+  const labels = [String(f.label1 || "").trim() || "I support", String(f.label2 || "").trim()].filter((x, i) => i === 0 || x);
+  const css = list && ["full", "random", "alters"].includes(f.css) ? f.css : null;
+  const title = String(f.title || "").trim() || (mode === "ego" ? "Draw your network" : "Draw our network");
+  const question = String(f.question || "").trim() || null;
+  const directed = list || !!f.directed, identify = mode === "shared" && f.identify !== false;
+  const show = mode === "shared" && ["alias", "none"].includes(f.show) ? f.show : "names";
+  const names = mode === "shared" && show !== "none";
+  const by = x => x && (x === "grp" || x === "chosen" || about.some(a => a.name === x)) ? x : "";
+  let codes = null;
+  if (list && f.codes) {
+    codes = {};
+    const taken = new Set();
+    roster.forEach(n => {
+      let c = "";
+      while (!c || taken.has(c)) c = pickFrom("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 5);
+      taken.add(c); codes[n] = c;
+    });
+  }
+  const cssQuestion = rounds.length ? "" : labels.length === 2 && labels[0] === "I support" ? "Who supports whom, as you see it?"
+    : 'As you see it: who would say "' + labels[0] + '" about whom?';
+  const page = {directed: directed ? 1 : 0, map: mode === "ego" ? 1 : 0, rings: ["1", "2", "3"], sectors: ["family", "friends", "work", "others"],
+    colors: COLORS, kinds: kinds, attrs: [], nodes: [], ties: [], tieColors: TIE_COLORS};
+  const student = list
+    ? {title: title, css: css, poll: 1500, question: question, tieColors: TIE_COLORS, cssQuestion: cssQuestion,
+       rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds}
+    : {mode: mode, question: question, poll: 1500, names: names, identify: identify};
+  const screen = {mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
+    kinds: kinds, about: about, colorBy: by(f.colorBy), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
+    colors: COLORS, saves: true, client: "web"};
+  return {id: pickFrom("abcdefghijklmnopqrstuvwxyz0123456789", 12), client: "web", relay: f.relay, mode: mode, roster: roster, labels: labels,
+    kinds: kinds, directed: directed, attrs: [], about: about, css: css, cssSize: Math.max(2, Number(f.cssSize) || 8),
+    pin: f.pin ? pickFrom("0123456789", 4) : null, codes: codes, show: show, identify: identify, page: page, student: student, screen: screen};
+}
+
+root.knotlySetup = {config: knotlyConfig, rosterFromCsv: rosterFromCsv};
+if (typeof module !== "undefined") module.exports = root.knotlySetup;
+
+// ---------------------------------------------------------------- the form
+if (typeof document === "undefined") return;
+const $ = id => document.getElementById(id);
+const LAST = "knotly-web:last";
+const random = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+
+function start(cfg) {
+  try { localStorage.setItem(LAST, JSON.stringify({time: Date.now(), config: cfg})); } catch (e) {}
+  HOST.config = cfg;
+  $("setup").remove();
+  $("class").style.display = "";
+  const s = document.createElement("script");
+  s.textContent = $("host").textContent;
+  document.body.appendChild(s);
+}
+function forget(id) { try { localStorage.removeItem(LAST); localStorage.removeItem("knotly:" + id); } catch (e) {} }
+
+let last = null;
+try { last = JSON.parse(localStorage.getItem(LAST)); } catch (e) {}
+if (last && !(Date.now() - last.time < 30 * 864e5)) { forget(last.config.id); last = null; }
+if (last) {
+  $("again").style.display = "";
+  $("again-title").textContent = last.config.screen.title + " (" + new Date(last.time).toLocaleString() + ")";
+  $("resume").addEventListener("click", () => start(last.config));
+  $("forget").addEventListener("click", () => {
+    if (confirm("Delete this class from this browser? Export anything you still need first.")) { forget(last.config.id); $("again").style.display = "none"; }
+  });
+}
+
+const type = () => document.querySelector("input[name=type]:checked").value;
+function shown() {
+  document.querySelectorAll("[data-for]").forEach(e => { e.style.display = e.dataset.for.split(" ").includes(type()) ? "" : "none"; });
+}
+document.querySelectorAll("input[name=type]").forEach(e => e.addEventListener("change", shown));
+shown();
+const count = () => { const n = unique(lines($("roster").value)).length; $("count").textContent = n ? n + " names" : ""; };
+$("roster").addEventListener("input", count);
+$("file").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  $("roster").value = rosterFromCsv(await file.text()).join("\n"); count();
+});
+
+$("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const v = id => $(id).value;
+  let cfg;
+  try {
+    cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), label1: v("label1"), label2: v("label2"),
+      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"),
+      colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
+      identify: $("identify").checked, relay: $("relay").value.trim() || "https://relay.knotly.workers.dev"}, random);
+  } catch (e) { $("error").textContent = e.message; return; }
+  $("error").textContent = "";
+  if (!cfg.pin && !cfg.codes) return start(cfg);
+  // hand out before the screen is projected
+  const box = $("secrets");
+  box.textContent = "";
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; box.appendChild(e); return e; };
+  add("h2", "Before you project the screen");
+  if (cfg.pin) add("p", "PIN to say aloud: " + cfg.pin);
+  if (cfg.codes) {
+    add("p", "A personal code for every student:");
+    const table = add("table", "");
+    Object.keys(cfg.codes).forEach(n => { const r = table.insertRow(); r.insertCell().textContent = n; r.insertCell().textContent = cfg.codes[n]; });
+    const cell = x => { x = String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    add("button", "Download the codes (CSV)").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["﻿name,code\r\n" + Object.keys(cfg.codes).map(n => cell(n) + "," + cfg.codes[n]).join("\r\n") + "\r\n"], {type: "text/csv"}));
+      a.download = "knotly-codes.csv"; a.click();
+    });
+  }
+  add("button", "Open the class").addEventListener("click", () => start(cfg));
+  $("form").style.display = "none"; $("again").style.display = "none";
+  window.scrollTo(0, 0);
+});
+})(typeof globalThis !== "undefined" ? globalThis : this);

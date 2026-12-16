@@ -647,6 +647,7 @@ if (T.mode !== "ego") {
   reveal("replay").addEventListener("click", replay);
 }
 if (T.saves) document.getElementById("send").title = "Send to R: save the result as it is now; knotly_collect() reads it";
+if (T.client === "web") document.getElementById("send").style.display = "none";      // results: Export, behind the gear
 if (T.client === "stata") {
   const b = document.getElementById("send");
   b.title = "Send to Stata: save the result as it is now; then type nwknotly get";
