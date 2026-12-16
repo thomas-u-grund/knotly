@@ -1,0 +1,46 @@
+* run from the package folder, with the nwcommands core and this folder on the ado-path
+* the result files in cscripts/data were saved by the class page
+nwclear
+nwknotly using cscripts/data/roster.nwdraw
+assert r(nodes) == 4 & r(ties) == 5
+assert "`r(consensus)'" == "knotly_consensus"
+assert gender[1] == "female" & town[3] != ""
+frame knotly_ties: assert _N == 5
+frame knotly_css: assert _N == 5
+nwknotly using cscripts/data/roster.nwdraw
+assert "`r(netname)'" == "knotly2"
+nwknotly using cscripts/data/canvas.nwdraw, nwclear
+assert r(nodes) == 3 & r(ties) == 2
+tempfile f
+nwknotly using cscripts/data/ego.nwdraw, saving("`f'_egos")
+assert r(drawings) == 3
+nwdraw using "`f'_egos/ego2.nwdraw", name(ego2) nwclear
+assert r(nodes) == 2
+
+capture noisily nwknotly shared, roster(Solo)
+assert _rc == 198
+capture noisily nwknotly shared, about("x: a b")
+assert _rc == 198
+capture noisily nwknotly ego, roster(A B)
+assert _rc == 198
+capture noisily nwknotly shared, roster(A B) about("name: a b")
+assert _rc == 198
+
+* the class page is written with the settings (nothing is opened)
+nwknotly shared, roster(Anna Ben) about("gender: f m") codes pin nobrowse
+confirm file "`r(page)'"
+frame knotly_codes: assert _N == 2
+assert strlen("`r(pin)'") == 4
+nwknotly stop
+
+* names from a variable
+clear
+input str10 student
+"Anna Lee"
+"Ben"
+"Ben"
+""
+end
+nwknotly shared, roster(student) nobrowse
+nwknotly stop
+di "nwknotly: ALL PASSED"
