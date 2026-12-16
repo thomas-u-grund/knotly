@@ -1,0 +1,160 @@
+{smcl}
+{* *! version 0.1.0  16dec2026  author: Thomas U. Grund}{...}
+{vieweralsosee "nwdraw" "help nwdraw"}{...}
+{viewerjumpto "Syntax" "nwknotly##syntax"}{...}
+{viewerjumpto "Description" "nwknotly##description"}{...}
+{viewerjumpto "Options" "nwknotly##options"}{...}
+{viewerjumpto "What arrives in Stata" "nwknotly##results"}{...}
+{viewerjumpto "Privacy" "nwknotly##privacy"}{...}
+{viewerjumpto "Examples" "nwknotly##examples"}{...}
+{title:Title}
+
+{p2colset 5 19 21 2}{...}
+{p2col:{cmd:nwknotly} {hline 2}}A class builds a network together on their phones{p_end}
+{p2colreset}{...}
+
+
+{marker syntax}{...}
+{title:Syntax}
+
+{pstd}Start a class{p_end}
+
+{p 8 17 2}
+{cmd:nwknotly shared} [{cmd:,} {opt ros:ter(names)} {it:options}]
+
+{p 8 17 2}
+{cmd:nwknotly ego} [{cmd:,} {opt tit:le(text)} {opt ques:tion(text)} {opt rel:ay(url)}]
+
+{pstd}Get the results, end the class{p_end}
+
+{p 8 17 2}
+{cmd:nwknotly get} [{cmd:,} {opt name(name)} {opt replace} {opt nwclear} {opt down:loads(folder)} {opt sav:ing(folder)}]
+
+{p 8 17 2}
+{cmd:nwknotly using} {it:filename} [{cmd:,} {opt name(name)} {opt replace} {opt nwclear}]
+
+{p 8 17 2}
+{cmd:nwknotly stop}
+
+{synoptset 28 tabbed}{...}
+{synopthdr:options}
+{synoptline}
+{syntab:The class}
+{synopt:{opt ros:ter(names)}}the people of the class: names (in quotes if they have spaces), or one string variable{p_end}
+{synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
+{synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
+{synopt:{opt noid:entify}}common canvas: students draw without giving a name{p_end}
+{synopt:{opt con:sent("text" ...)}}consent text; students agree before anything is recorded{p_end}
+{syntab:Questions (with a roster)}
+{synopt:{opt ques:tion(text)}}what students are asked{p_end}
+{synopt:{opt lab:els(texts)}}one or two buttons beside each classmate; default {cmd:"I support" "supports me"}{p_end}
+{synopt:{opt round:s(name "text" ...)}}several questions in turn; the names become the kinds of tie{p_end}
+{synopt:{opt kin:ds(names)}}several kinds of tie on one page (not with {opt rounds()}){p_end}
+{synopt:{opt about("name: choices" ...)}}questions about the student; {cmd:"name"} alone asks for free text{p_end}
+{synopt:{opt css(type)}}students also say who is tied among others: {opt full}, {opt random} or {opt alters}{p_end}
+{synopt:{opt csss:ize(#)}}classmates asked about with {cmd:css(random)}; default 8{p_end}
+{synopt:{opt cssque:stion(text)}}the question of that step{p_end}
+{syntab:Who can join, what the screen shows}
+{synopt:{opt pin}}students type a PIN, shown in Stata only; {opt set:pin(text)} to choose it{p_end}
+{synopt:{opt cod:es}}a personal code for every student, in the frame {cmd:knotly_codes}{p_end}
+{synopt:{opt show(what)}}{opt names} (default), {opt alias} or {opt none}{p_end}
+{synopt:{opt color:by(name)}}colour by a question of {opt about()}, or {cmd:groups}{p_end}
+{synopt:{opt shape:by(name)}}shape by a question of {opt about()}{p_end}
+{synopt:{opt size:by(name)}}size by a question of {opt about()}, or {cmd:chosen}{p_end}
+{synopt:{opt tiec:olors(list)}}colours of the kinds of tie, as {it:#rrggbb}{p_end}
+{syntab:Technical}
+{synopt:{opt rel:ay(url)}}another relay{p_end}
+{synopt:{opt nob:rowse}}write the page but do not open it{p_end}
+{synoptline}
+
+
+{marker description}{...}
+{title:Description}
+
+{pstd}
+{cmd:nwknotly} opens your class screen in the web browser. It shows a QR code; students scan it, answer on
+their phones, and the network grows on your screen. Stata is free while the class runs: the browser runs the
+class, so keep its tab open. When you are done, press the arrow ({bf:Send to Stata}) on the screen and type
+{cmd:nwknotly get}.
+
+{pstd}
+With {opt roster()}, everybody on the list is in the network from the start; students pick their name and mark
+their ties. Without it, {cmd:nwknotly shared} is one canvas on which all draw together. With
+{cmd:nwknotly ego} every student draws an own personal network map.
+
+{pstd}
+Phones and your browser talk through a relay, so phones only need internet. {cmd:nwknotly} needs
+nwcommands 3.57.1 or later.
+
+
+{marker options}{...}
+{title:Remarks on the screen}
+
+{pstd}
+The buttons on your screen freeze the picture, close entries, show the QR code, and behind the gear change the
+layout and colours, export the network, replay how it grew, and release a name that the wrong person took.
+
+
+{marker results}{...}
+{title:What arrives in Stata}
+
+{pstd}
+{cmd:nwknotly get} reads the newest file that your screen saved in the downloads folder and makes the network
+{cmd:knotly} (or {opt name()}), as {helpb nwdraw} does: with several kinds of tie also one network for each,
+{it:name_kind}. Node variables: the answers of {opt about()}, {cmd:answered} and {cmd:done} (roster),
+{cmd:consented_at}, {cmd:joined_at} and {cmd:answered_at} (roster; UTC), {cmd:added_by} (canvas), and {cmd:nwd_x}, {cmd:nwd_y}, the positions on your screen.
+
+{pstd}
+With a roster the frame {cmd:knotly_ties} says for each tie whether the sender and the receiver reported it
+({cmd:kind} is the number of the kind). With {opt css()}, the frame {cmd:knotly_css} holds the ties as each
+student who finished sees them, and the network {it:name}{cmd:_consensus} the ties that at least half of those
+who judged a pair believe in.
+
+{pstd}
+An ego class gives one file per student in the folder {opt saving()} (default {cmd:knotly-ego}); open one with
+{cmd:nwdraw using}.
+
+
+{title:For research}
+
+{pstd}
+With {opt consent()} students see your text first, and nothing about them is recorded before they agree. With
+{opt codes} each needs a personal code, and the list of names is shown only after a valid one. The times of
+consent, joining and answering arrive as variables. The class is held in your browser until you send or export
+it: on the screen, behind the gear, {bf:Research: everything, as a backup} saves everything.
+
+{pstd}
+For a network question inside LimeSurvey, Qualtrics or another survey tool, use knotly web ({it:survey.html}),
+which also turns the exported answers into a file for {cmd:nwknotly using}.
+
+
+{marker privacy}{...}
+{title:Privacy}
+
+{pstd}
+The content between phones and your browser is encrypted with a key that is in the QR code and never reaches the
+relay. The relay can see class codes, IP addresses, times and message sizes, and whoever controls it could alter
+the page it delivers. Your browser keeps the class for up to 30 days; the class page is kept in your personal
+ado folder until {cmd:nwknotly stop}; result files stay in your downloads. They contain names and answers: treat
+them as research data. Students report on each other: tell them what is collected and why, and check your
+university's rules before using the answers for research.
+
+
+{marker examples}{...}
+{title:Examples}
+
+{phang2}{cmd:. nwknotly shared, roster(Anna Ben Carla David Emma)}{p_end}
+{phang2}{cmd:. nwknotly get, nwclear}{p_end}
+{phang2}{cmd:. nwplot knotly, label(_nwnode)}{p_end}
+
+{pstd}Names from a variable, two questions, and something about the students{p_end}
+
+{phang2}{cmd:. nwknotly shared, roster(student) labels("I ask them") rounds(advice "Whom do you ask for advice?" friends "Who are your friends?") about("gender: female male") colorby(gender)}{p_end}
+
+{phang2}{cmd:. nwknotly ego}{p_end}
+{phang2}{cmd:. nwknotly get}{p_end}
+
+
+{title:Author}
+
+{pstd}Thomas U. Grund, RWTH Aachen University, www.grund.co.uk{p_end}

@@ -1,0 +1,25 @@
+nwdraw	1	1	0
+A	gender	town	answered	done
+K	advice	friends
+R
+N	Anna Lee	1	450	550			1		female		1	0
+N	Ben	1	600	400			1		male		1	1
+N	Zoë O'Brien	1	450	250			1		male	Köln	1	1
+N	Dana	1	300	400			1				0	0
+T	1	3	1	1
+T	3	2	1	2
+T	2	1	1	1
+T	2	3	1	1
+T	1	2	1	1
+B	Anna Lee	Zoë O'Brien	1	0	1
+B	Zoë O'Brien	Ben	2	1	0
+B	Ben	Anna Lee	1	1	0
+B	Ben	Zoë O'Brien	1	1	0
+B	Anna Lee	Ben	1	1	0
+C	Ben	Ben	Anna Lee	1
+C	Ben	Ben	Zoë O'Brien	1
+C	Ben	Anna Lee	Zoë O'Brien	1
+C	Zoë O'Brien	Anna Lee	Zoë O'Brien	1
+C	Zoë O'Brien	Zoë O'Brien	Ben	2
+S	1	3	1	1
+V	1797432320960

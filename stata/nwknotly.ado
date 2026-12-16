@@ -1,0 +1,616 @@
+*! version 0.1.0  16dec2026  nwknotly: a class builds a network together on their phones
+* Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
+
+capture program drop nwknotly
+program define nwknotly, rclass
+	version 17.0
+	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
+		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
+		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
+		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+
+	if `"`downloads'"' == "" {
+		local home : environment HOME
+		if c(os) == "Windows" local home : environment USERPROFILE
+		local downloads `"`home'/Downloads"'
+	}
+	if `"`using'"' != "" {
+		if `"`sub'"' != "" {
+			di as err "give {bf:using} without a class type"
+			exit 198
+		}
+		confirm file `"`using'"'
+		_nwknotly_load `"`using'"', name(`name') `replace' `nwclear' saving(`"`saving'"')
+		return add
+		exit
+	}
+	if `"`sub'"' == "get" {
+		mata: _nwk_newest(st_local("downloads"), st_global("NWKNOTLY_ID"))
+		if `"`file'"' == "" {
+			di as err `"{p 0 0 2}no result found in `downloads': press the arrow ({bf:Send to Stata}) on your class screen first{p_end}"'
+			exit 601
+		}
+		di as txt `"Reading `file'"'
+		_nwknotly_load `"`file'"', name(`name') `replace' `nwclear' saving(`"`saving'"')
+		return add
+		exit
+	}
+	if `"`sub'"' == "stop" {
+		if `"$NWKNOTLY_PAGE"' != "" capture erase `"$NWKNOTLY_PAGE"'
+		global NWKNOTLY_PAGE
+		global NWKNOTLY_ID
+		di as txt "Now close the class tab in your browser; that ends the class."
+		exit
+	}
+	if !inlist(`"`sub'"', "ego", "shared") {
+		di as err "say {bf:nwknotly ego}, {bf:nwknotly shared}, {bf:nwknotly get}, {bf:nwknotly stop} or {bf:nwknotly using} {it:file}"
+		exit 198
+	}
+	local mode `sub'
+
+	// ------------------------------------------------------------ check what was asked for
+	// roster(): names, or one variable that holds them
+	local n : word count `roster'
+	mata: _nwk_roster = J(0, 1, "")
+	local isvar 0
+	if `n' == 1 {
+		local one : word 1 of `roster'
+		capture confirm string variable `one', exact
+		if !_rc {
+			local isvar 1
+			mata: _nwk_roster = strtrim(st_sdata(., st_local("one")))
+		}
+	}
+	if !`isvar' {
+		foreach x of local roster {
+			mata: _nwk_roster = _nwk_roster \ strtrim(st_local("x"))
+		}
+	}
+	mata: _nwk_roster = _nwk_unique(_nwk_roster)
+	mata: st_local("n", strofreal(rows(_nwk_roster)))
+	local list = `n' > 0
+	if `"`roster'"' != "" & `n' < 2 {
+		di as err "roster() needs at least two different names"
+		exit 198
+	}
+	if `list' & "`mode'" != "shared" {
+		di as err "roster() belongs to {bf:nwknotly shared}"
+		exit 198
+	}
+	if !`list' & (`"`about'`rounds'`css'"' != "" | "`codes'" != "") {
+		di as err "about(), rounds(), css() and codes need roster()"
+		exit 198
+	}
+	if "`css'" != "" & !inlist("`css'", "full", "random", "alters") {
+		di as err "css() is full, random or alters"
+		exit 198
+	}
+	if "`show'" == "" local show names
+	if !inlist("`show'", "names", "alias", "none") {
+		di as err "show() is names, alias or none"
+		exit 198
+	}
+	if `"`rounds'"' != "" & `"`kinds'"' != "" {
+		di as err "give rounds() or kinds(), not both"
+		exit 198
+	}
+	mata: _nwk_kinds = _nwk_texts = J(0, 1, "")
+	foreach k of local kinds {
+		confirm name x_`k'
+		mata: _nwk_kinds = _nwk_kinds \ st_local("k")
+	}
+	// rounds(name "question" name "question" ...)
+	local nr : word count `rounds'
+	if mod(`nr', 2) {
+		di as err `"rounds() takes pairs: a name and a question, for example rounds(advice "Whom do you ask?")"'
+		exit 198
+	}
+	forvalues i = 1(2)`nr' {
+		local k : word `i' of `rounds'
+		local q : word `=`i' + 1' of `rounds'
+		confirm name x_`k'
+		mata: _nwk_kinds = _nwk_kinds \ st_local("k")
+		mata: _nwk_texts = _nwk_texts \ st_local("q")
+	}
+	mata: st_local("nk", strofreal(rows(_nwk_kinds)))
+	if `nk' > 6 {
+		di as err "at most 6 kinds of ties or rounds"
+		exit 198
+	}
+	// about("name: choice choice" "name" ...)
+	mata: _nwk_about = _nwk_choices = J(0, 1, "")
+	local aboutnames
+	foreach a of local about {
+		local p = strpos(`"`a'"', ":")
+		local k = strtrim(cond(`p', substr(`"`a'"', 1, `p' - 1), `"`a'"'))
+		local ch = strtrim(cond(`p', substr(`"`a'"', `p' + 1, .), ""))
+		confirm name `k'
+		if inlist("`k'", "name", "x", "y", "answered", "done", "code", "consented_at", "joined_at", "answered_at") | substr("`k'", 1, 4) == "nwd_" | substr("`k'", 1, 3) == "_nw" | `: list k in aboutnames' {
+			di as err "about(): `k' cannot be used as the name of a question"
+			exit 198
+		}
+		local aboutnames `aboutnames' `k'
+		mata: _nwk_about = _nwk_about \ st_local("k")
+		mata: _nwk_choices = _nwk_choices \ st_local("ch")
+		mata: st_local("nch", strofreal(rows(_nwk_split(st_local("ch")))))
+		if `nch' == 1 {
+			di as err "about(): give two or more choices for `k', or none for free text"
+			exit 198
+		}
+	}
+	foreach o in colorby shapeby sizeby {
+		if "``o''" == "" continue
+		local ok `aboutnames'
+		if "`o'" == "colorby" local ok `ok' groups
+		if "`o'" == "sizeby" local ok `ok' chosen
+		if !`: list `o' in ok' {
+			di as err "`o'() must be one of: `ok'"
+			exit 198
+		}
+	}
+	if "`colorby'" == "groups" local colorby grp
+	mata: _nwk_labels = J(0, 1, "")
+	foreach l of local labels {
+		mata: _nwk_labels = _nwk_labels \ st_local("l")
+	}
+	mata: st_local("nl", strofreal(rows(_nwk_labels)))
+	if `nl' == 0 mata: _nwk_labels = ("I support" \ "supports me")
+	if `nl' > 2 {
+		di as err "labels() takes one or two texts"
+		exit 198
+	}
+	mata: _nwk_colors = ("#7b8794" \ "#4f9a9f" \ "#9a84bd" \ "#c29a55" \ "#7d9c6a" \ "#b87d86")
+	local i 0
+	foreach c of local tiecolors {
+		local ++i
+		if `i' > 6 | !regexm(`"`c'"', "^#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]$") {
+			di as err "tiecolors() takes up to 6 colours written as #rrggbb"
+			exit 198
+		}
+		mata: _nwk_colors[`i'] = st_local("c")
+	}
+	// consent("text" "next line" ...): students agree before anything is recorded
+	mata: _nwk_consent = ""
+	foreach x of local consent {
+		mata: _nwk_consent = _nwk_consent + (_nwk_consent == "" ? "" : char(10)) + st_local("x")
+	}
+	if `"`title'"' == "" local title = cond("`mode'" == "ego", "Draw your network", "Draw our network")
+	if `"`relay'"' == "" local relay "https://relay.knotly.workers.dev"
+	local pincode `"`setpin'"'
+	if "`pin'" != "" | `"`pincode'"' != "" {
+		if `"`pincode'"' == "" mata: st_local("pincode", _nwk_random("0123456789", 4))
+		local pincode = strupper(`"`pincode'"')
+	}
+	capture findfile nwdraw.ado
+	if _rc {
+		di as err "nwknotly needs nwcommands 3.57.1 or later (the command nwdraw was not found)"
+		exit 111
+	}
+	capture findfile nwknotly_page.html
+	if _rc {
+		di as err "nwknotly_page.html was not found on the ado-path; reinstall nwknotly"
+		exit 601
+	}
+	local template `"`r(fn)'"'
+
+	// ------------------------------------------------------------ write the class page
+	mata: st_local("id", _nwk_random("abcdefghijklmnopqrstuvwxyz0123456789", 12))
+	local dir `"`c(sysdir_personal)'"'
+	if !inlist(substr(`"`dir'"', -1, 1), "/", "\") local dir `"`dir'/"'
+	mata: _nwk_mkdir(st_local("dir") + "knotly")
+	local page `"`dir'knotly/knotly-`id'.html"'
+	local identify = ("`mode'" == "shared" & "`identify'" == "")
+	local isdir = (`list' | "`directed'" != "")
+	mata: _nwk_page(st_local("template"), st_local("page"))
+	global NWKNOTLY_ID `id'
+	global NWKNOTLY_PAGE `"`page'"'
+
+	if "`browse'" == "" {
+		if c(os) == "Windows" view browse `"file:///`page'"'
+		else if c(os) == "MacOSX" shell open "`page'"
+		else shell xdg-open "`page'" >/dev/null 2>&1 &
+	}
+	di as txt _n "Your class screen opens in the browser. Keep that tab open while the class runs."
+	di as txt `"  page: {res:`page'}"'
+	if "`pincode'" != "" di as txt "  PIN (say it aloud): " as res "`pincode'"
+	if "`codes'" != "" {
+		di as txt "  personal codes are in the frame {res:knotly_codes}: {stata frame knotly_codes: list, noobs}"
+	}
+	di as txt "  when you are done: press the arrow ({bf:Send to Stata}) on the screen, then type {stata nwknotly get}"
+	return local page `"`page'"'
+	return local id `id'
+	return local pin `pincode'
+	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_labels _nwk_colors _nwk_consent
+end
+
+// loads what the class screen saved
+capture program drop _nwknotly_load
+program define _nwknotly_load, rclass
+	version 17.0
+	syntax anything(name=file) [, name(string) replace nwclear saving(string) ]
+	local file `file'
+	mata: _nwk_read(st_local("file"))
+	if `ego' {
+		if `"`saving'"' == "" local saving "knotly-ego"
+		mata: _nwk_mkdir(st_local("saving"))
+		mata: _nwk_split_ego(st_local("saving"))
+		di as txt _n "`n' drawings, one file each in " as res `"`saving'"' as txt ". Open one with:"
+		forvalues i = 1/`n' {
+			di as txt `"  {stata nwdraw using "`saving'/ego`i'.nwdraw", name(ego`i') nwclear}"'
+		}
+		return scalar drawings = `n'
+		return local folder `"`saving'"'
+		mata: mata drop _nwk_lines
+		exit
+	}
+	capture findfile nwdraw.ado
+	if _rc {
+		di as err "nwknotly needs nwcommands 3.57.1 or later (the command nwdraw was not found)"
+		exit 111
+	}
+	if "`nwclear'" != "" nwclear
+	if "`name'" == "" {
+		local name knotly
+		if "`replace'" == "" {
+			local k 1
+			capture nwname `name'
+			while !_rc {
+				local ++k
+				local name knotly`k'
+				capture nwname `name'
+			}
+		}
+	}
+	nwdraw using `"`file'"', name(`name') `replace'
+	local kindnets `r(kindnets)'
+	return local netname `name'
+	return local kindnets `kindnets'
+	return scalar nodes = r(nodes)
+	return scalar ties = r(ties)
+	if `nB' {
+		mata: _nwk_frame("knotly_ties", ("from", "to", "kind", "by_sender", "by_receiver"), "B")
+		di as txt "Who reported each tie: frame {res:knotly_ties}"
+	}
+	if `nC' {
+		mata: _nwk_frame("knotly_css", ("perceiver", "from", "to", "kind"), "C")
+		di as txt "What each student thinks about the ties: frame {res:knotly_css}"
+	}
+	if `nS' {
+		tempfile consensus
+		mata: _nwk_consensus(st_local("consensus"))
+		local cname = substr("`name'_consensus", 1, 32)
+		capture nwname `cname'
+		if !_rc quietly nwdrop `cname'
+		quietly nwdraw using `"`consensus'"', name(`cname')
+		di as txt "Ties that most others see (consensus): network {res:`cname'}"
+		return local consensus `cname'
+		capture nwcurrent `name'
+	}
+	mata: mata drop _nwk_lines
+end
+
+mata:
+// a random text; from the operating system where it can be had, not from Stata's seed
+string scalar _nwk_random(string scalar chars, real scalar n)
+{
+	string scalar out, state, b
+	real scalar i, fh
+
+	out = ""
+	if (fileexists("/dev/urandom")) {
+		fh = _fopen("/dev/urandom", "r")
+		if (fh >= 0) {
+			for (i = 1; i <= n; i++) {
+				b = fread(fh, 2)
+				out = out + substr(chars, 1 + mod(256 * ascii(substr(b, 1, 1))[1] + ascii(substr(b, 2, 1))[1], strlen(chars)), 1)
+			}
+			fclose(fh)
+			return(out)
+		}
+	}
+	state = rngstate()
+	rseed(mod(floor(clock(c("current_date") + " " + c("current_time"), "DMYhms") / 7), 2147483646) + 1)
+	for (i = 1; i <= n; i++) out = out + substr(chars, ceil(runiform(1, 1) * strlen(chars)), 1)
+	rngstate(state)
+	return(out)
+}
+
+void _nwk_mkdir(string scalar d)
+{
+	real scalar i
+	string scalar part
+
+	if (direxists(d)) return
+	for (i = 2; i <= strlen(d); i++) {
+		if (substr(d, i, 1) != "/" & substr(d, i, 1) != "\") continue
+		part = substr(d, 1, i - 1)
+		if (!direxists(part)) (void) _mkdir(part)
+	}
+	if (!direxists(d)) mkdir(d)
+}
+
+string colvector _nwk_unique(string colvector x)
+{
+	string colvector out
+	real scalar i
+
+	out = J(0, 1, "")
+	for (i = 1; i <= rows(x); i++) if (x[i] != "" & !anyof(out, x[i])) out = out \ x[i]
+	return(out)
+}
+
+// the choices of a question: separated by | if there is one, else by spaces
+string colvector _nwk_split(string scalar s)
+{
+	string colvector out
+	string rowvector t
+	real scalar i
+
+	if (s == "") return(J(0, 1, ""))
+	if (strpos(s, "|")) {
+		t = tokens(s, "|")
+		out = J(0, 1, "")
+		for (i = 1; i <= cols(t); i++) if (t[i] != "|" & strtrim(t[i]) != "") out = out \ strtrim(t[i])
+		return(out)
+	}
+	return(tokens(s)')
+}
+
+// ---- JSON, safe inside <script>
+string scalar _nwk_q(string scalar s)
+{
+	string scalar t
+
+	t = subinstr(s, "\", "\\")
+	t = subinstr(t, char(34), "\" + char(34))
+	t = subinstr(t, "<", "\u003c")
+	t = subinstr(t, char(9), " ")
+	t = subinstr(t, char(10), " ")
+	t = subinstr(t, char(13), " ")
+	return(char(34) + t + char(34))
+}
+// as _nwk_q, but line breaks stay
+string scalar _nwk_qlines(string scalar s)
+{
+	string scalar t
+
+	t = subinstr(subinstr(s, "\", "\\"), char(34), "\" + char(34))
+	t = subinstr(subinstr(t, "<", "\u003c"), char(10), "\n")
+	return(char(34) + subinstr(subinstr(t, char(9), " "), char(13), " ") + char(34))
+}
+string scalar _nwk_arr(string colvector x)
+{
+	string scalar s
+	real scalar i
+
+	s = ""
+	for (i = 1; i <= rows(x); i++) s = s + (i > 1 ? "," : "") + _nwk_q(x[i])
+	return("[" + s + "]")
+}
+string scalar _nwk_bool(real scalar x) return(x ? "true" : "false")
+string scalar _nwk_opt(string scalar s) return(s == "" ? "null" : _nwk_q(s))
+// {"a":1,...} from pairs of a name and a value that is JSON already
+string scalar _nwk_obj(string rowvector p)
+{
+	string scalar s
+	real scalar i
+
+	s = ""
+	for (i = 1; i < cols(p); i = i + 2) s = s + (i > 1 ? "," : "") + _nwk_q(p[i]) + ":" + p[i + 1]
+	return("{" + s + "}")
+}
+
+// the settings of the class, put into the page
+void _nwk_page(string scalar tmpl, string scalar page)
+{
+	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_labels, _nwk_colors
+	external string scalar _nwk_consent
+	string scalar mode, title, question, css, cssq, show, about, kinds, labels, tc, colors, data, student, screen, codes, cfg, html, marker, chunk, x
+	real scalar list, identify, isdir, i, fh
+
+	mode = st_local("mode")
+	title = st_local("title")
+	question = st_local("question")
+	css = st_local("css")
+	show = st_local("show")
+	list = st_local("list") == "1"
+	identify = st_local("identify") == "1"
+	isdir = st_local("isdir") == "1"
+	about = ""
+	for (i = 1; i <= rows(_nwk_about); i++) about = about + (i > 1 ? "," : "") + _nwk_obj(("name", _nwk_q(_nwk_about[i]), "choices", _nwk_arr(_nwk_split(_nwk_choices[i]))))
+	about = "[" + about + "]"
+	kinds = _nwk_arr(_nwk_kinds)
+	labels = _nwk_arr(_nwk_labels)
+	tc = _nwk_arr(_nwk_colors)
+	colors = _nwk_arr(("#ff0000" \ "#0000ff" \ "#008000" \ "#ff7f00" \ "#00ffff" \ "#ff00ff"))
+	cssq = st_local("cssquestion")
+	if (cssq == "" & !rows(_nwk_texts)) cssq = (rows(_nwk_labels) == 2 & _nwk_labels[1] == "I support") ? "Who supports whom, as you see it?" : ///
+		"As you see it: who would say " + char(34) + _nwk_labels[1] + char(34) + " about whom?"
+	data = _nwk_obj(("directed", strofreal(isdir), "map", strofreal(mode == "ego"), "rings", _nwk_arr(("1" \ "2" \ "3")),
+		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", "[]",
+		"nodes", "[]", "ties", "[]", "tieColors", tc))
+	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(question),
+		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
+		"about", about, "labels", labels, "kinds", kinds))
+	else student = _nwk_obj(("mode", _nwk_q(mode), "question", _nwk_opt(question), "poll", "1500", "names", _nwk_bool(mode == "shared" & show != "none"),
+		"identify", _nwk_bool(identify)))
+	screen = _nwk_obj(("mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),
+		"identify", _nwk_bool(identify), "roster", _nwk_bool(list), "show", _nwk_q(show), "css", _nwk_bool(css != ""), "kinds", kinds,
+		"about", about, "colorBy", _nwk_q(st_local("colorby")), "shapeBy", _nwk_q(st_local("shapeby")), "sizeBy", _nwk_q(st_local("sizeby")),
+		"tieColors", tc, "directed", strofreal(isdir), "colors", colors, "saves", "true", "client", _nwk_q("stata")))
+	// personal codes: made here, so that you can hand them out
+	codes = "null"
+	if (st_local("codes") != "") {
+		string colvector code
+		code = J(rows(_nwk_roster), 1, "")
+		for (i = 1; i <= rows(_nwk_roster); i++) {
+			x = _nwk_random("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 5)
+			while (anyof(code, x)) x = _nwk_random("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 5)
+			code[i] = x
+		}
+		codes = ""
+		for (i = 1; i <= rows(_nwk_roster); i++) codes = codes + (i > 1 ? "," : "") + _nwk_q(_nwk_roster[i]) + ":" + _nwk_q(code[i])
+		codes = "{" + codes + "}"
+		_nwk_codes_frame(_nwk_roster, code)
+	}
+	cfg = _nwk_obj(("consent", (_nwk_consent == "" ? "null" : _nwk_qlines(_nwk_consent)), "id", _nwk_q(st_local("id")), "client", _nwk_q("stata"), "relay", _nwk_q(st_local("relay")), "mode", _nwk_q(mode),
+		"roster", _nwk_arr(_nwk_roster), "labels", labels, "kinds", kinds, "directed", _nwk_bool(isdir), "attrs", "[]", "about", about,
+		"css", _nwk_opt(css), "cssSize", strofreal(max((2, strtoreal(st_local("csssize"))))), "pin", _nwk_opt(st_local("pincode")),
+		"codes", codes, "show", _nwk_q(show), "identify", _nwk_bool(identify), "page", data, "student", student, "screen", screen))
+
+	fh = fopen(tmpl, "r")
+	html = ""
+	while ((chunk = fread(fh, 1000000)) != J(0, 0, "")) html = html + chunk
+	fclose(fh)
+	marker = "/*KNOTLY_CONFIG*/null"
+	i = strpos(html, marker)
+	if (!i) _error(610, "nwknotly_page.html is not the class page; reinstall nwknotly")
+	html = substr(html, 1, i - 1) + cfg + substr(html, i + strlen(marker), .)
+	if (fileexists(page)) unlink(page)
+	fh = fopen(page, "w")
+	fwrite(fh, html)
+	fclose(fh)
+}
+
+void _nwk_codes_frame(string colvector name, string colvector code)
+{
+	string scalar here
+
+	here = st_framecurrent()
+	if (st_frameexists("knotly_codes")) st_framedrop("knotly_codes")
+	st_framecreate("knotly_codes")
+	st_framecurrent("knotly_codes")
+	(void) st_addvar(max((1 \ strlen(name))), "name")
+	(void) st_addvar(5, "code")
+	st_addobs(rows(name))
+	st_sstore(., "name", name)
+	st_sstore(., "code", code)
+	st_framecurrent(here)
+}
+
+// the newest result in the downloads: the page writes when it saved (a line V)
+void _nwk_newest(string scalar folder, string scalar id)
+{
+	string colvector f, L
+	real scalar i, j, t, best
+
+	f = dir(folder, "files", "knotly-stata-" + id + "*.nwdraw", 1)
+	best = 0
+	st_local("file", "")
+	for (i = 1; i <= rows(f); i++) {
+		L = cat(f[i])
+		t = 1
+		for (j = rows(L); j >= 1; j--) if (substr(L[j], 1, 2) == "V" + char(9)) {
+			t = strtoreal(substr(L[j], 3, .))
+			break
+		}
+		if (t > best) {
+			best = t
+			st_local("file", f[i])
+		}
+	}
+}
+
+void _nwk_read(string scalar file)
+{
+	external string colvector _nwk_lines
+	real scalar ego
+
+	_nwk_lines = cat(file)
+	if (!rows(_nwk_lines)) _error(610, "the file is empty")
+	ego = substr(_nwk_lines[1], 1, 2) == "E" + char(9) | substr(_nwk_lines[1], 1, 2) == "V" + char(9)
+	if (!ego & substr(_nwk_lines[1], 1, 7) != "nwdraw" + char(9)) _error(610, "this is not a result of a knotly class")
+	st_local("ego", strofreal(ego))
+	st_local("n", strofreal(sum(substr(_nwk_lines, 1, 2) :== "E" + char(9))))
+	st_local("nB", strofreal(sum(substr(_nwk_lines, 1, 2) :== "B" + char(9))))
+	st_local("nC", strofreal(sum(substr(_nwk_lines, 1, 2) :== "C" + char(9))))
+	st_local("nS", strofreal(sum(substr(_nwk_lines, 1, 2) :== "S" + char(9))))
+}
+
+// one .nwdraw file for each student of an ego class
+void _nwk_split_ego(string scalar folder)
+{
+	external string colvector _nwk_lines
+	real scalar i, k, fh
+	string scalar f
+
+	k = 0
+	fh = -1
+	for (i = 1; i <= rows(_nwk_lines); i++) {
+		if (substr(_nwk_lines[i], 1, 2) == "E" + char(9) | substr(_nwk_lines[i], 1, 2) == "V" + char(9)) {
+			if (fh >= 0) fclose(fh)
+			fh = -1
+			if (substr(_nwk_lines[i], 1, 1) == "E") {
+				f = folder + "/ego" + strofreal(++k) + ".nwdraw"
+				if (fileexists(f)) unlink(f)
+				fh = fopen(f, "w")
+			}
+		}
+		else if (fh >= 0) fput(fh, _nwk_lines[i])
+	}
+	if (fh >= 0) fclose(fh)
+}
+
+// the lines of one letter as a frame; the columns that are numbers become numbers
+void _nwk_frame(string scalar frame, string rowvector names, string scalar tag)
+{
+	external string colvector _nwk_lines
+	string colvector L, col
+	string matrix X
+	string rowvector f
+	string scalar here, rest
+	real scalar i, j, p, n
+
+	L = select(_nwk_lines, substr(_nwk_lines, 1, 2) :== tag + char(9))
+	n = rows(L)
+	X = J(n, cols(names), "")
+	for (i = 1; i <= n; i++) {
+		rest = substr(L[i], 3, .)
+		for (j = 1; j <= cols(names); j++) {
+			p = strpos(rest, char(9))
+			X[i, j] = p ? substr(rest, 1, p - 1) : rest
+			rest = p ? substr(rest, p + 1, .) : ""
+		}
+	}
+	here = st_framecurrent()
+	if (st_frameexists(frame)) st_framedrop(frame)
+	st_framecreate(frame)
+	st_framecurrent(frame)
+	st_addobs(n)
+	for (j = 1; j <= cols(names); j++) {
+		col = X[., j]
+		if (names[j] == "kind" | substr(names[j], 1, 3) == "by_") {
+			(void) st_addvar("byte", names[j])
+			st_store(., names[j], strtoreal(col))
+		}
+		else {
+			(void) st_addvar(max((1 \ strlen(col))), names[j])
+			st_sstore(., names[j], col)
+		}
+	}
+	st_framecurrent(here)
+}
+
+// the consensus as a drawing of its own: the same people, the ties of the lines S
+void _nwk_consensus(string scalar file)
+{
+	external string colvector _nwk_lines
+	real scalar i, fh, p
+	string scalar rest
+
+	if (fileexists(file)) unlink(file)
+	fh = fopen(file, "w")
+	for (i = 1; i <= rows(_nwk_lines); i++) {
+		if (i <= 2 | i == 4 | substr(_nwk_lines[i], 1, 2) == "N" + char(9)) fput(fh, _nwk_lines[i])
+		else if (i == 3) fput(fh, "K")
+	}
+	for (i = 1; i <= rows(_nwk_lines); i++) {
+		if (substr(_nwk_lines[i], 1, 2) != "S" + char(9)) continue
+		rest = substr(_nwk_lines[i], 3, .)
+		p = strpos(rest, char(9))
+		p = p + strpos(substr(rest, p + 1, .), char(9))
+		fput(fh, "T" + char(9) + substr(rest, 1, p - 1) + char(9) + "1" + char(9) + "0")
+	}
+	fclose(fh)
+}
+end
