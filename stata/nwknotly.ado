@@ -159,12 +159,15 @@ program define nwknotly, rclass
 		mata: _nwk_labels = _nwk_labels \ st_local("l")
 	}
 	mata: st_local("nl", strofreal(rows(_nwk_labels)))
-	if `nl' == 0 mata: _nwk_labels = ("I support" \ "supports me")
+	// "I support / supports me" only says something when no question is asked; otherwise the question does
+	mata: st_local("asked", strofreal(st_local("question") != "" | st_local("rounds") != "" | st_local("kinds") != ""))
+	if `nl' == 0 & !`asked' mata: _nwk_labels = ("I support" \ "supports me")
+	if `nl' == 0 & `asked' mata: _nwk_labels = J(1, 1, "Select")
 	if `nl' > 2 {
 		di as err "labels() takes one or two texts"
 		exit 198
 	}
-	mata: _nwk_colors = ("#7b8794" \ "#4f9a9f" \ "#9a84bd" \ "#c29a55" \ "#7d9c6a" \ "#b87d86")
+	mata: _nwk_colors = ("#a0a0a0" \ "#0000ff" \ "#008000" \ "#ff0000" \ "#cac27e" \ "#00ffff")
 	local i 0
 	foreach c of local tiecolors {
 		local ++i
@@ -527,6 +530,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	tc = _nwk_arr(_nwk_colors)
 	colors = _nwk_arr(("#ff0000" \ "#0000ff" \ "#008000" \ "#ff7f00" \ "#00ffff" \ "#ff00ff"))
 	cssq = st_local("cssquestion")
+	if (cssq == "" & !rows(_nwk_texts) & rows(_nwk_labels) == 1 & _nwk_labels[1] == "Select") cssq = question == "" ? "Who is tied to whom, as you see it?" : "As you see it: " + question
 	if (cssq == "" & !rows(_nwk_texts)) cssq = (rows(_nwk_labels) == 2 & _nwk_labels[1] == "I support") ? "Who supports whom, as you see it?" : ///
 		"As you see it: who would say " + char(34) + _nwk_labels[1] + char(34) + " about whom?"
 	data = _nwk_obj(("directed", strofreal(isdir), "map", strofreal(mode == "ego"), "rings", _nwk_arr(("1" \ "2" \ "3")),

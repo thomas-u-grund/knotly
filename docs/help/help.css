@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: #24262c; background: #fff; }
+main { max-width: 860px; margin: 0 auto; padding: 0 24px 80px; }
+nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 14px 0; background: rgba(255,255,255,.95); border-bottom: 1px solid #e7e8ec; font-size: 15px; }
+nav a { padding: 5px 14px; border-radius: 999px; color: #5b606b; text-decoration: none; font-weight: 500; }
+nav a:first-child { color: #24262c; font-weight: 800; margin-right: auto; padding-left: 0; }
+nav a.on { background: #24262c; color: #fff; }
+a { color: #a85f00; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -.02em; }
+h1 { font-size: clamp(32px, 5vw, 46px); font-weight: 800; margin: 44px 0 12px; }
+h2 { font-size: 28px; font-weight: 800; margin: 56px 0 12px; } h3 { font-size: 21px; margin-top: 32px; }
+pre { background: #24262c; color: #f3f4f6; border-radius: 16px; padding: 18px 20px; overflow-x: auto; font-size: 13.5px; line-height: 1.7; }
+code { background: #f3f4f6; border-radius: 6px; padding: 1px 5px; font-size: .9em; } pre code { background: none; padding: 0; color: inherit; }
+img { max-width: 100%; height: auto; border: 1px solid #e7e8ec; border-radius: 18px; box-shadow: 0 14px 34px rgba(36,38,44,.10); }
+img.phone { width: 250px; margin: 0 16px 8px 0; vertical-align: top; border: 8px solid #24262c; border-radius: 30px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; } td, th { border-bottom: 1px solid #e7e8ec; padding: 10px; text-align: left; vertical-align: top; }
+.note { background: #fff3e3; padding: 14px 18px; border-radius: 16px; }

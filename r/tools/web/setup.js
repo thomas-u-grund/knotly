@@ -2,7 +2,7 @@
 "use strict";
 (function (root) {
 
-const TIE_COLORS = ["#7b8794", "#4f9a9f", "#9a84bd", "#c29a55", "#7d9c6a", "#b87d86"];
+const TIE_COLORS = ["#a0a0a0", "#0000ff", "#008000", "#ff0000", "#cac27e", "#00ffff"];
 const COLORS = ["#ff0000", "#0000ff", "#008000", "#ff7f00", "#00ffff", "#ff00ff"];
 const lines = s => String(s || "").split(/\r?\n/).map(x => x.trim()).filter(x => x);
 const unique = a => Array.from(new Set(a));
@@ -52,7 +52,10 @@ function knotlyConfig(f, random) {
   });
   if (rounds.length > 6 || unique(rounds.map(r => r.name)).length !== rounds.length) fail("At most 6 questions, each with its own name.");
   const kinds = rounds.map(r => r.name);
-  const labels = [String(f.label1 || "").trim() || "I support", String(f.label2 || "").trim()].filter((x, i) => i === 0 || x);
+  // "I support / supports me" only says something when no question is asked; otherwise the question does
+  const typed = [String(f.label1 || "").trim(), String(f.label2 || "").trim()].filter(x => x);
+  const plainLabels = !typed.length;
+  const labels = typed.length ? typed : String(f.question || "").trim() || rounds.length ? ["Select"] : ["I support", "supports me"];
   const css = list && ["full", "random", "alters"].includes(f.css) ? f.css : null;
   const title = String(f.title || "").trim() || (mode === "ego" ? "Draw your network" : "Draw our network");
   const question = String(f.question || "").trim() || null;
@@ -70,7 +73,8 @@ function knotlyConfig(f, random) {
       taken.add(c); codes[n] = c;
     });
   }
-  const cssQuestion = rounds.length ? "" : labels.length === 2 && labels[0] === "I support" ? "Who supports whom, as you see it?"
+  const cssQuestion = rounds.length ? "" : plainLabels && labels.length === 1 ? "As you see it: " + question
+    : labels.length === 2 && labels[0] === "I support" ? "Who supports whom, as you see it?"
     : 'As you see it: who would say "' + labels[0] + '" about whom?';
   const page = {directed: directed ? 1 : 0, map: mode === "ego" ? 1 : 0, rings: ["1", "2", "3"], sectors: ["family", "friends", "work", "others"],
     colors: COLORS, kinds: kinds, attrs: [], nodes: [], ties: [], tieColors: TIE_COLORS};

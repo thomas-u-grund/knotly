@@ -1,65 +1,129 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>knotly</title><link rel="icon" href="img/knotly-icon.png">
+<title>knotly: collect network data live or in your survey</title><link rel="icon" href="img/knotly-icon.png">
 <style>
-body { margin: 0; font: 17px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #3e4046; }
-main { max-width: 920px; margin: 0 auto; padding: 36px 20px 60px; }
-header img { height: 120px; } h1 { font-size: 30px; line-height: 1.25; margin: 18px 0; } h2 { margin-top: 44px; }
-.shot { width: 100%; border: 1px solid #e2e5ea; border-radius: 12px; }
-.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
-.way { border: 1px solid #e2e5ea; border-radius: 14px; padding: 18px; }
-.way .logo { height: 100px; display: flex; align-items: center; } .way .logo img { max-height: 100px; max-width: 100%; }
-a.button { display: inline-block; background: #ff8f00; color: #fff; padding: 9px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; }
-a { color: #b46500; } pre { background: #f5f6f8; border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 14px; }
-.two { display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; } .two img { width: 240px; border: 1px solid #e2e5ea; border-radius: 12px; }
-.two div { flex: 1; min-width: 260px; } footer { margin-top: 50px; color: #6b7380; font-size: 15px; }
+:root { --ink: #24262c; --soft: #5b606b; --orange: #ff8f00; --peach: #fff3e3; --blue: #eaf1ff; --mint: #e6f6ef; --line: #e7e8ec; }
+* { box-sizing: border-box; } html { scroll-behavior: smooth; }
+body { margin: 0; font: 18px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: #fff; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 26px; height: 68px; }
+nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 23px; letter-spacing: -.02em; color: var(--ink); margin-right: auto; }
+nav .brand img { height: 38px; }
+nav a { color: var(--soft); text-decoration: none; font-size: 16px; font-weight: 500; }
+a { color: #a85f00; }
+a.button { display: inline-block; background: var(--ink); color: #fff; padding: 14px 26px; border-radius: 999px; text-decoration: none; font-weight: 650; }
+a.button.orange { background: var(--orange); color: var(--ink); }
+a.button.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+nav a.button { padding: 8px 18px; color: #fff; }
+h1, h2, h3 { line-height: 1.12; letter-spacing: -.025em; margin: 0 0 16px; }
+h1 { font-size: clamp(38px, 6.2vw, 68px); font-weight: 800; }
+h2 { font-size: clamp(30px, 4vw, 44px); font-weight: 800; } h3 { font-size: 23px; letter-spacing: -.01em; }
+.hero { text-align: center; padding: 76px 0 0; background: linear-gradient(var(--peach), #fff 78%); }
+.hero p { font-size: 21px; color: var(--soft); max-width: 640px; margin: 0 auto 30px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.note { font-size: 15px !important; margin-top: 14px !important; }
+.frame { border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(36,38,44,.14); display: block; width: 100%; height: auto; background: #fff; }
+.hero .frame { margin-top: 46px; }
+section { padding: 88px 0 0; } .head { text-align: center; max-width: 700px; margin: 0 auto 40px; color: var(--soft); }
+.head h2 { color: var(--ink); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px; }
+.card { border-radius: 24px; padding: 30px; display: flex; flex-direction: column; background: var(--peach); }
+.card:nth-child(2) { background: var(--blue); } .card:nth-child(3) { background: var(--mint); }
+.card .logo { height: 104px; display: flex; align-items: center; margin-bottom: 8px; } .card .logo img { max-height: 96px; max-width: 100%; }
+.card .links { margin-top: auto; font-weight: 600; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-bottom: 72px; }
+.split p { color: var(--soft); }
+.phone { max-width: 290px; margin: 0 auto; border-radius: 34px; border: 9px solid var(--ink); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; counter-reset: step; }
+.step { border: 1px solid var(--line); border-radius: 20px; padding: 26px; counter-increment: step; }
+.step::before { content: counter(step); display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--orange); font-weight: 800; margin-bottom: 14px; }
+.step p { margin: 0; color: var(--soft); }
+.code { display: grid; gap: 8px; max-width: 900px; margin: 0 auto; }
+.code > div { min-width: 0; }
+pre { background: var(--ink); color: #f3f4f6; border-radius: 16px; padding: 20px; overflow-x: auto; font-size: 13.5px; line-height: 1.7; }
+.band { margin-top: 96px; background: var(--ink); color: #fff; text-align: center; padding: 70px 0; }
+.band p { color: #c9ccd3; max-width: 620px; margin: 0 auto 28px; }
+.band a.plain { color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.small { max-width: 780px; margin: 0 auto; font-size: 16px; color: var(--soft); } .small h3 { color: var(--ink); margin-top: 34px; }
+footer { border-top: 1px solid var(--line); margin-top: 70px; padding: 30px 0 44px; color: var(--soft); font-size: 15px; }
+@media (max-width: 800px) { nav a:not(.brand):not(.button) { display: none; } .split { grid-template-columns: 1fr; gap: 28px; } .hero { padding-top: 48px; } section { padding-top: 64px; } }
 </style></head>
-<body><main>
-<header><img src="img/knotly-web.png" alt="knotly web"></header>
-<h1>Collect network data: live in a room, or inside your survey.</h1>
-<p>For research and for teaching. People pick names or draw ties on their phones, and the network grows on your screen.</p>
-<p><a class="button" href="web/index.html">Start a live session in your browser</a> &nbsp; <a href="web/survey.html">Make a survey question</a></p>
-<img class="shot" src="img/teacher-screen.png" alt="The teacher's screen with a QR code and the network of the class">
+<body>
+<nav><div class="wrap">
+<a class="brand" href="#"><img src="img/knotly-icon.png" alt="">knotly</a>
+<a href="#ways">Versions</a><a href="#research">Research</a><a href="#help">Tutorials</a><a href="#host">Host it yourself</a>
+<a class="button" href="web/index.html">Start a session</a>
+</div></nav>
 
-<h2>Three ways to use it</h2>
-<div class="ways">
-<div class="way"><div class="logo"><img src="img/knotly-web.png" alt="knotly web"></div><p>No software. Paste or upload your class list and start. Save the network for R, Stata, Gephi or a spreadsheet.</p><p><a href="web/index.html">Open the form</a> · <a href="help/web.html">Tutorial</a></p></div>
-<div class="way"><div class="logo"><img src="img/knotly-r-hex.png" alt="knotly R package"></div><p>Set up the class in R and get the result as an <code>igraph</code> or <code>network</code> object. You can also draw networks yourself.</p><p><a href="https://github.com/thomas-u-grund/knotly/tree/main/r">R package</a> · <a href="help/r.html">Tutorial</a></p></div>
-<div class="way"><div class="logo"><img src="img/nwknotly.png" alt="nwknotly"></div><p>Set up the class in Stata and load the network into nwcommands.</p><p><a href="https://github.com/thomas-u-grund/knotly/tree/main/stata">Stata package</a> · <a href="help/stata.html">Tutorial</a></p></div>
+<header class="hero"><div class="wrap">
+<h1>Watch a network<br>appear in the room.</h1>
+<p>Collect network data live, or inside your survey. People pick names or draw ties on their phones, and the network grows on your screen.</p>
+<div class="actions"><a class="button orange" href="web/index.html">Start a live session</a><a class="button plain" href="web/survey.html">Make a survey question</a></div>
+<p class="note">Free. No app and no account. For research and for teaching.</p>
+<img class="frame" src="img/teacher-screen.png" width="1400" height="860" alt="The teacher's screen with a QR code and the network of the class">
+</div></header>
+
+<section><div class="wrap">
+<div class="head"><h2>From a class list to a network in three steps</h2></div>
+<div class="steps">
+<div class="step"><h3>Set it up</h3><p>Paste your class list and write your own questions, or let people draw their personal networks.</p></div>
+<div class="step"><h3>Show the code</h3><p>Participants scan the QR code with their phones. There is nothing to install.</p></div>
+<div class="step"><h3>See it grow</h3><p>The network builds up on your screen. Save it for R, Stata, Gephi or a spreadsheet.</p></div>
 </div>
+</div></section>
 
-<h2>R</h2>
-<pre>remotes::install_github("thomas-u-grund/knotly", subdir = "r")
+<section><div class="wrap">
+<div class="split"><div><h2>On their phones, it takes a minute</h2>
+<p>They tap their name and mark their classmates. You can ask several questions in turn, questions about the participants themselves, and who they think is tied to whom among the others.</p>
+<p><a href="help/participants.html">What participants see</a></p></div>
+<img class="frame phone" src="img/phone.png" width="390" height="760" alt="The phone of a student"></div>
+<div class="split"><img class="frame" src="img/ego-nets.png" width="828" height="408" style="padding:10px" alt="Eight small personal networks, each drawn around one person">
+<div><h2>Personal networks, too</h2>
+<p>Everyone draws the people around them. Each drawing appears on your screen as a small network of its own, without names, and you can merge them live.</p></div></div>
+</div></section>
+
+<section id="ways" style="padding-top:20px"><div class="wrap">
+<div class="head"><h2>Three ways to use it</h2><p>The same screen and the same phones. Choose where you want the data.</p></div>
+<div class="cards">
+<div class="card"><div class="logo"><img src="img/knotly-web.png" alt="knotly web"></div><p>No software. Paste or upload your class list and start. Save the network for R, Stata, Gephi or a spreadsheet.</p><p class="links"><a href="web/index.html">Open the form</a> · <a href="help/web.html">Tutorial</a></p></div>
+<div class="card"><div class="logo"><img src="img/knotly-r-hex.png" alt="knotly R package"></div><p>Set up the class in R and get the result as an <code>igraph</code> or <code>network</code> object. You can also draw networks yourself.</p><p class="links"><a href="https://github.com/thomas-u-grund/knotly/tree/main/r">R package</a> · <a href="help/r.html">Tutorial</a></p></div>
+<div class="card"><div class="logo"><img src="img/nwknotly.png" alt="nwknotly"></div><p>Set up the class in Stata and load the network into nwcommands.</p><p class="links"><a href="https://github.com/thomas-u-grund/knotly/tree/main/stata">Stata package</a> · <a href="help/stata.html">Tutorial</a></p></div>
+</div>
+<div class="code" style="margin-top:34px"><div><h3>R</h3><pre>remotes::install_github("thomas-u-grund/knotly", subdir = "r")
 library(knotly)
 cl &lt;- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David"))
-g &lt;- knotly_collect(cl)</pre>
-<h2>Stata</h2>
-<p>Needs nwcommands 3.57.1 or later.</p>
-<pre>net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/") replace
+g &lt;- knotly_collect(cl)</pre></div>
+<div><h3>Stata</h3><pre>net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/") replace
 nwknotly shared, roster(Anna Ben Carla David)
-nwknotly get, nwclear</pre>
+nwknotly get, nwclear</pre><p class="note">Needs nwcommands 3.57.1 or later.</p></div></div>
+</div></section>
 
-<h2>What students do</h2>
-<div class="two"><img src="img/phone.png" alt="The phone of a student"><div>
-<p>They scan the code, tap their name and mark their classmates. No app and no account.</p>
-<p>You can ask your own questions, several in turn, questions about the students themselves, and who they think is tied to whom among the others.</p>
-</div></div>
+<section id="research"><div class="wrap">
+<div class="split" style="margin-bottom:0"><div><h2>Built for research, not only for class</h2>
+<p>A consent screen before anything is recorded, personal codes, times for every answer, who reported each tie, and how each person sees the ties among others (cognitive social structure).</p>
+<p>Afterwards you can keep only those who took part, replace names with IDs, and remove anybody who withdraws.</p></div>
+<div class="card" style="background:var(--blue)"><h3>Inside your survey</h3><p>Put the network question into LimeSurvey, Qualtrics, SoSci Survey or another tool that allows your own scripts. The answers then stay on your survey server.</p><p class="links"><a href="web/survey.html">Make a survey question</a></p></div></div>
+</div></section>
 
-<h2>Help</h2>
-<p>Step by step: <a href="help/web.html">knotly web</a> · <a href="help/r.html">R</a> · <a href="help/stata.html">Stata</a> · <a href="help/participants.html">what participants see, and the buttons on your screen</a></p>
+<section id="help"><div class="wrap">
+<div class="head"><h2>Tutorials</h2><p>Step by step, with pictures.</p>
+<div class="actions"><a class="button plain" href="help/web.html">knotly web</a><a class="button plain" href="help/r.html">R</a><a class="button plain" href="help/stata.html">Stata</a><a class="button plain" href="help/participants.html">Participants and buttons</a></div></div>
+</div></section>
 
+<div class="band" id="host"><div class="wrap">
 <h2>Host it yourself</h2>
 <p>One folder and one command give you the web version and the relay on your own server, so that nothing passes through anyone else's. It needs Python 3 and, so that phones can use it, an HTTPS address.</p>
-<p><a class="button" href="knotly-selfhost.zip">Download knotly to host yourself</a> &nbsp; <a href="https://github.com/thomas-u-grund/knotly/tree/main/selfhost">how to set it up</a></p>
+<div class="actions"><a class="button orange" href="knotly-selfhost.zip">Download knotly</a><a class="button plain" href="https://github.com/thomas-u-grund/knotly/tree/main/selfhost">How to set it up</a></div>
+</div></div>
 
-<h2>For research</h2>
-<p>A consent screen before anything is recorded, personal codes, times for every answer, who reported each tie, and how each person sees the ties among others (cognitive social structure). Or put the network question <a href="web/survey.html">into LimeSurvey, Qualtrics or another survey tool</a>: the answers then stay on your survey server. Afterwards you can keep only those who took part, replace names with IDs, and remove anybody who withdraws.</p>
-
-<h2>Data</h2>
+<section><div class="wrap small">
+<h3>Data</h3>
 <p>Your computer runs the class. Phones and your computer talk through a relay; the content is encrypted with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could alter the page it delivers. Tell students what you collect and why, and check your university's rules before using the answers for research.</p>
-<h2 id="privacy">Privacy and responsibility</h2>
+<h3 id="privacy">Privacy and responsibility</h3>
 <p><strong>You are responsible for the data you collect with knotly.</strong> That includes informing participants, asking for consent where needed, any ethics approval, and how you store and delete the data.</p>
 <p><strong>The public relay</strong> (relay.knotly.workers.dev), used unless you choose another, is meant for teaching and for trying knotly out. It is operated by Thomas U. Grund (<a href="mailto:thomas.u.grund@gmail.com">thomas.u.grund@gmail.com</a>) on Cloudflare, a US company. What phones and your computer say to each other passes through it encrypted; names and answers are not written there, and request logs are switched off. To deliver the messages it processes IP addresses, class codes, times and message sizes. It comes without any guarantee of availability.</p>
 <p><strong>For a research study, <a href="knotly-selfhost.zip">host your own relay</a></strong>, or use the survey question, which needs no relay.</p>
-<footer>Thomas U. Grund, RWTH Aachen University. Free software under GPL-3.</footer>
-</main></body></html>
+</div></section>
+<footer><div class="wrap">Thomas U. Grund, RWTH Aachen University. Free software under GPL-3.</div></footer>
+</body></html>

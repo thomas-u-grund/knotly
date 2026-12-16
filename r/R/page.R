@@ -68,7 +68,7 @@ page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sector
   }
   kinds <- as.character(kinds)
   if (length(kinds) > 6) stop("at most 6 kinds of ties", call. = FALSE)
-  tc <- c("#7b8794", "#4f9a9f", "#9a84bd", "#c29a55", "#7d9c6a", "#b87d86")
+  tc <- c("#a0a0a0", "#0000ff", "#008000", "#ff0000", "#cac27e", "#00ffff")
   if (length(tie_colors)) {
     if (length(tie_colors) > 6) stop("tie_colors: at most 6 colours", call. = FALSE)
     tc[seq_along(tie_colors)] <- vapply(tie_colors, function(c) { v <- grDevices::col2rgb(c); sprintf("#%02x%02x%02x", v[1], v[2], v[3]) }, "")

@@ -52,7 +52,7 @@
 {synopt:{opt con:sent("text" ...)}}consent text; students agree before anything is recorded{p_end}
 {syntab:Questions (with a roster)}
 {synopt:{opt ques:tion(text)}}what students are asked{p_end}
-{synopt:{opt lab:els(texts)}}one or two buttons beside each classmate; default {cmd:"I support" "supports me"}{p_end}
+{synopt:{opt lab:els(texts)}}one or two buttons beside each classmate; default {cmd:"I support" "supports me"}, or one button {cmd:"Select"} when you ask your own question(s){p_end}
 {synopt:{opt round:s(name "text" ...)}}several questions in turn; the names become the kinds of tie{p_end}
 {synopt:{opt kin:ds(names)}}several kinds of tie on one page (not with {opt rounds()}){p_end}
 {synopt:{opt about("name: choices" ...)}}questions about the student; {cmd:"name"} alone asks for free text{p_end}

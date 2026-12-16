@@ -52,8 +52,9 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <textarea id="roster" placeholder="One name per line"></textarea>
   <small id="count"></small>
   <label for="file">or upload a CSV file (the column “name”, or the first column)</label><input type="file" id="file" accept=".csv,.txt">
-  <label for="label1">Button beside each classmate</label><input type="text" id="label1" value="I support">
-  <label for="label2">Second button (empty: one direction only)</label><input type="text" id="label2" value="supports me">
+  <label for="label1">Button beside each classmate (empty: chosen for you)</label><input type="text" id="label1" placeholder="Select">
+  <label for="label2">Second button, for the other direction</label><input type="text" id="label2">
+  <small>Empty: with a question of your own, one button “Select”; without any question, “I support” and “supports me”.</small>
 </div>
 <details>
   <summary>More options</summary>

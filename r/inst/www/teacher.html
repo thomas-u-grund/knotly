@@ -78,6 +78,9 @@
   body:not(.net).noqr #bar #counts { margin-left: auto; font-size: 14px; line-height: 1.2; }
   body:not(.net).noqr #bar #counts b { font-size: 18px; margin-left: 12px; }
   body:not(.net).noqr #bar #counts br { display: none; }
+#rounds { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+#rounds button { font: inherit; font-size: 14px; padding: 5px 14px; border: 1px solid #c3ccd5; border-radius: 999px; background: #fff; color: #1d2733; cursor: pointer; }
+#rounds button[aria-pressed="true"] { background: #1d2733; border-color: #1d2733; color: #fff; }
 </style>
 </head>
 <body>
@@ -106,7 +109,6 @@
         <option value="placed">Layout: as placed</option>
       </select>
       <select id="colour" style="display:none" title="what the colours show"><option value="">Colour: all the same</option><option value="grp">Colour: groups in the network</option></select>
-      <select id="which" style="display:none" title="which question"></select>
       <select id="view" style="display:none" title="whose picture of the network"><option value="">Ties: as people report them</option><option value="consensus">Ties: as others see them (consensus)</option></select>
       <select id="shape" style="display:none" title="what the shapes show"><option value="">Shape: all the same</option></select>
       <select id="size" style="display:none" title="what the sizes show"><option value="">Size: all the same</option><option value="chosen">Size: times chosen</option></select>
@@ -133,6 +135,7 @@
       <button id="hide" title="hide the drawings; the code and the counts stay">Hide live view</button>
     </div>
   </span>
+  <span id="rounds" role="group" aria-label="Which question is shown"></span>
   <span id="frozen">frozen</span>
   <span id="said"></span>
   <span id="stats"></span>
@@ -739,7 +742,7 @@ document.getElementById("people").addEventListener("click", () => {
 });
 if (T.mode !== "ego") {
   const reveal = id => { document.getElementById(id).style.display = ""; return document.getElementById(id); };
-  const colour = reveal("colour"), shape = reveal("shape"), size = reveal("size"), which = document.getElementById("which");
+  const colour = reveal("colour"), shape = reveal("shape"), size = reveal("size");
   (T.about || []).filter(a => a.choices.length || T.show === "names").forEach(a => {
     colour.add(new Option("Colour: " + a.name, a.name));
     shape.add(new Option("Shape: " + a.name, a.name));
@@ -759,10 +762,18 @@ if (T.mode !== "ego") {
     input.addEventListener("input", () => { KINDCOLORS[i] = input.value; if (!i) PLAIN = input.value; render(); });
     input.addEventListener("change", ev => ev.stopPropagation());        // the menu stays open
   });
-  if ((T.kinds || []).length > 1) {
-    reveal("which").add(new Option("Question: all", 0));
-    T.kinds.forEach((k, i) => which.add(new Option("Question: " + k, i + 1)));
-    which.addEventListener("change", () => { pick.which = +which.value; render(); });
+  if ((T.kinds || []).length > 1 && T.mode !== "ego") {      // all questions together, or one at a time
+    const box = document.getElementById("rounds");
+    ["All"].concat(T.kinds).forEach((k, i) => {
+      const b = box.appendChild(document.createElement("button"));
+      b.textContent = k; b.title = i ? "Show only the ties of this question" : "Show the ties of all questions";
+      b.setAttribute("aria-pressed", String(!i));
+      b.addEventListener("click", () => {
+        pick.which = i;
+        box.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", String(j === i)));
+        render();
+      });
+    });
   }
   if (T.css) reveal("view").addEventListener("change", ev => {
     pick.view = ev.target.value; poll();

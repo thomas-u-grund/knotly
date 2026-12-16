@@ -31,7 +31,8 @@
 #' @param roster shared mode with \code{identify}: the names of the class. Everybody is a node from the start, and
 #'   instead of drawing, students pick their name and mark their ties in a list. The network is directed.
 #' @param labels with a \code{roster}: the two buttons beside each classmate, for a tie from the student to the
-#'   classmate and from the classmate to the student; with one text only, students report just their own ties to others
+#'   classmate and from the classmate to the student; with one text only, students report just their own ties to others.
+#'   By default "I support" and "supports me"; with \code{question}, \code{rounds} or \code{kinds}, one button "Select"
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address students open, if not \code{http://host:port} (for example a tunnel of your own)
@@ -97,7 +98,7 @@
 knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
                          sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL,
                          directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
-                         roster = NULL, labels = c("I support", "supports me"), port = NULL, host = NULL,
+                         roster = NULL, labels = NULL, port = NULL, host = NULL,
                          url = NULL, relay = NULL, pin = FALSE, codes = FALSE, show = NULL,
                          css = FALSE, css_size = 8, result = "knotly_result",
                          question = NULL, css_question = NULL, rounds = NULL, about = NULL,
@@ -135,10 +136,14 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     css <- match.arg(css, c("full", "random", "alters"))
     if (!list_mode) stop("css needs a roster", call. = FALSE)
   }
+  # "I support / supports me" only says something when no question is asked; otherwise the question does
+  plain_labels <- is.null(labels)
+  if (plain_labels) labels <- if (is.null(question) && is.null(rounds) && is.null(kinds)) c("I support", "supports me") else "Select"
   if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
   for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question,
-                                                     tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (identical(as.character(labels), c("I support", "supports me")))
+                                                     tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (plain_labels && identical(labels, "Select"))
+                                                       (if (is.null(question)) "Who is tied to whom, as you see it?" else paste("As you see it:", question)) else if (identical(as.character(labels), c("I support", "supports me")))
                                                        "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),
                                                      rounds = if (!is.null(rounds)) I(unname(as.character(rounds))),
                                                      about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
