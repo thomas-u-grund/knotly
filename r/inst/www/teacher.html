@@ -287,13 +287,14 @@ function picture(view, big) {
 const PRIVATE_NAMES = new Set(("me you i mum mom mother mama dad father papa sister brother partner wife husband girlfriend boyfriend " +
   "friend boss supervisor colleague neighbour neighbor flatmate roommate ich mutter vater schwester bruder freund freundin chef chefin").split(" "));
 const nameKey = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const loneName = k => !k || /^n\d+$/.test(k) || PRIVATE_NAMES.has(k.replace(/^(my|mein|meine) /, ""));
 // students: [{number, view: {nodes, ties, me}}]; same: {key: key it was accepted to be the same as}
 function mergeEgos(students, same) {
   const root = k => { const seen = new Set(); while (same[k] && !seen.has(k)) { seen.add(k); k = same[k]; } return k; };
   const nodes = new Map(), ties = new Map();
   const person = (name, drawing, own) => {
     const k = nameKey(name);
-    const lone = !k || /^n\d+$/.test(k) || PRIVATE_NAMES.has(k.replace(/^(my|mein|meine) /, ""));
+    const lone = loneName(k);
     const id = lone ? "d" + drawing + " " + (k || "participant") : "k " + root(k);
     let v = nodes.get(id);
     if (!v) { v = {id: id, key: lone ? "" : root(k), name: String(name || "").trim(), group: 1, shape: 1, x: 0, y: 0, student: false, drawings: new Set()}; nodes.set(id, v); }
@@ -798,16 +799,35 @@ function rFile(objects, workspace) {
   return new Uint8Array(bytes);
 }
 // ---- export: the network as the screen has it (so without names where the screen has none)
-function saveFile(name, data, type) {
+// a "Save as" dialog where the browser has one (Chrome, Edge); elsewhere the file goes to Downloads
+async function saveFile(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], {type: type}), said = document.getElementById("said");
+  if (window.showSaveFilePicker) {
+    try {
+      const file = await window.showSaveFilePicker({suggestedName: name}), out = await file.createWritable();
+      await out.write(blob); await out.close();
+      said.textContent = "Saved " + file.name;
+      return;
+    } catch (e) { if (e.name === "AbortError") return; }     // cancelled; anything else: download instead
+  }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: type}));
-  a.download = name; a.click();
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  said.textContent = "Saved " + name + " to your Downloads folder";
 }
 function exported(what) {
-  const st = frozen ? snap : last;
-  if (!st || T.mode === "ego") return;
-  if (what === "png") return picturePNG();
+  let st = frozen ? snap : last;
+  const ego = T.mode === "ego", said = document.getElementById("said");
+  if (!st) return;
+  if (what === "png") { if (ego && !merged) said.textContent = "Merge the networks first, then save the picture."; else picturePNG(); return; }
+  const drawn = st.students || [];
+  if (ego && !what.startsWith("each-")) {                     // everybody's drawings as one network, with the names accepted as the same
+    const m = mergedState(st);
+    if (!m.shared.nodes.length) { said.textContent = "Nothing to export yet."; return; }
+    st = {shared: {ties: m.shared.ties, nodes: m.shared.nodes.map((v, i) => Object.assign({}, v, {
+      name: names ? v.name : "p" + (i + 1), about: {participant: v.student ? "1" : "0"},
+      x: (pos.get(v.id) || [0, 0])[0], y: (pos.get(v.id) || [0, 0])[1]}))}};
+  }
   const taken = new Set();
   const people = st.shared.nodes.map(v => {                    // every person needs a name of their own
     let name = String(v.name || v.id).replace(/[\t\r\n]+/g, " "), unique = name;
@@ -818,11 +838,57 @@ function exported(what) {
   const at = new Map(people.map((v, i) => [v.id, i]));
   const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b));
   const kind = t => (T.kinds || [])[t.kind - 1] || "";
-  const answers = (T.about || []).map(a => a.name).filter(k => people.some(v => v.about && v.about[k]));
+  const answers = (ego ? ["participant"] : (T.about || []).map(a => a.name)).filter(k => people.some(v => v.about && v.about[k]));
   const answer = (v, k) => (v.about && v.about[k]) || "";
   // a cell that starts like a formula would be run by a spreadsheet
-  const cell = x => { x = String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const cell = x => { const number = typeof x === "number"; x = String(x); if (!number && /^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const csv = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  // students type names: in R scripts everything goes in as a quoted string, so that nothing can run as code
+  const q = x => JSON.stringify(String(x).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[\ud800-\udfff]/gu, "?"));
+  const column = (name, values) => "  " + q(name) + " = c(" + values.join(", ") + ")";
+  const frame = columns => "data.frame(\n" + columns.join(",\n") + ",\n  check.names = FALSE, stringsAsFactors = FALSE)";
+  if (what.startsWith("each-")) {                             // every participant's drawing by itself
+    const ids = new Map(), people = [], ties = [];
+    const same = k => { const seen = new Set(); while (sameName[k] && !seen.has(k)) { seen.add(k); k = sameName[k]; } return k; };
+    const id = (name, drawing) => {                          // names hidden: the same person keeps the same ID
+      const k = nameKey(name), key = loneName(k) ? drawing + " " + k : same(k);
+      if (!ids.has(key)) ids.set(key, "p" + (ids.size + 1));
+      return ids.get(key);
+    };
+    drawn.forEach(s => {
+      const view = s.view;
+      if (!view || !view.nodes || !view.nodes.length) return;
+      const taken = new Set(), unique = name => { let u = name; for (let i = 2; taken.has(u); i++) u = name + "_" + i; taken.add(u); return u; };
+      const me = unique(names ? String(view.me || "#" + s.number) : id(view.me || "", s.number + " me"));
+      const person = (name, self, n) => people.push({drawing: s.number, participant: me, name: name, self: self ? 1 : 0,
+        group: n ? n[2] || 1 : 1, x: n ? n[0] : 0, y: n ? n[1] : 0, tied: n ? (n[4] ? 1 : 0) : ""});
+      const link = (from, to, kind) => ties.push({drawing: s.number, participant: me, from: from, to: to, kind: (T.kinds || [])[kind - 1] || ""});
+      person(me, true);
+      const alter = view.nodes.map(n => unique(names ? String(n[5] || "") : id(n[5], s.number)));
+      view.nodes.forEach((n, i) => { person(alter[i], false, n); if (!view.map || n[4]) link(me, alter[i], 0); });
+      view.ties.forEach(t => { if (alter[t[0]] && alter[t[1]]) link(alter[t[0]], alter[t[1]], t[2] || 0); });
+    });
+    if (!people.length) { said.textContent = "Nothing to export yet."; return; }
+    if (what === "each-people") saveFile("knotly-each-people.csv", csv([["drawing", "participant", "name", "is_participant", "group", "x", "y", "tied_to_participant"]].concat(
+      people.map(v => [v.drawing, v.participant, v.name, v.self, v.group, +v.x || 0, +v.y || 0, v.tied]))), "text/csv");
+    if (what === "each-ties") saveFile("knotly-each-ties.csv", csv([["drawing", "participant", "from", "to", "kind"]].concat(
+      ties.map(t => [t.drawing, t.participant, t.from, t.to, t.kind]))), "text/csv");
+    if (what === "each-rscript") {
+      const vertices = frame([column("name", people.map(v => q(v.name))), column("drawing", people.map(v => +v.drawing)),
+        column("is_participant", people.map(v => v.self)), column("group", people.map(v => +v.group)),
+        column("x", people.map(v => +v.x || 0)), column("y", people.map(v => +v.y || 0))]);
+      const edges = ties.length ? frame([column("from", ties.map(t => q(t.from))), column("to", ties.map(t => q(t.to))),
+        column("drawing", ties.map(t => +t.drawing)), column("kind", ties.map(t => t.kind ? q(t.kind) : "NA"))])
+        : "data.frame(from = character(0), to = character(0), drawing = numeric(0), kind = character(0))";
+      saveFile("knotly-drawings.R", '# made by knotly: source("knotly-drawings.R") gives graphs, one igraph object per participant\n' +
+        "vertices <- " + vertices + "\nedges <- " + edges + "\n" +
+        "graphs <- lapply(unique(vertices$drawing), function(d)\n  igraph::graph_from_data_frame(edges[edges$drawing == d, ], directed = " +
+        (T.directed ? "TRUE" : "FALSE") + ", vertices = vertices[vertices$drawing == d, ]))\n" +
+        "names(graphs) <- vertices$name[vertices$is_participant == 1]\n", "text/plain");
+    }
+    if (!names) setTimeout(() => { said.textContent += " (names are hidden, so IDs; turn Names on for real names)"; }, 100);
+    return;
+  }
   if (what === "people") saveFile("knotly-people.csv", csv([["name", "group"].concat(answers)].concat(
     people.map(v => [v.label, v.group || 1].concat(answers.map(k => answer(v, k)))))), "text/csv");
   if (what === "ties") saveFile("knotly-ties.csv", csv([["from", "to", "kind", "value"]].concat(
@@ -849,10 +915,6 @@ function exported(what) {
   }
   if (what === "rscript" || what === "statnet") {
     const statnet = what === "statnet";
-    // students type names: everything goes in as a quoted string, so that nothing can run as code
-    const q = x => JSON.stringify(String(x).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[\ud800-\udfff]/gu, "?"));
-    const column = (name, values) => "  " + q(name) + " = c(" + values.join(", ") + ")";
-    const frame = columns => "data.frame(\n" + columns.join(",\n") + ",\n  check.names = FALSE, stringsAsFactors = FALSE)";
     const vertices = frame([column("name", people.map(v => q(v.label))), column("group", people.map(v => +v.group || 1))]
       .concat(answers.map(k => column(k, people.map(v => answer(v, k) ? q(answer(v, k)) : "NA")))));
     const edges = ties.length ? frame([column("from", ties.map(t => q(people[at.get(t.a)].label))), column("to", ties.map(t => q(people[at.get(t.b)].label))),
@@ -893,9 +955,14 @@ function picturePNG() {
   };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
 }
-if (T.mode !== "ego") {
+{
   const menu = document.getElementById("export");
   menu.style.display = "";
+  if (T.mode === "ego") {
+    menu.add(new Option("Each drawing: R script, list of igraph (.R)", "each-rscript"));
+    menu.add(new Option("Each drawing: people (CSV)", "each-people"));
+    menu.add(new Option("Each drawing: ties (CSV)", "each-ties"));
+  }
   menu.addEventListener("change", () => { if (menu.value && !menu.value.startsWith("full:")) exported(menu.value); if (!menu.value.startsWith("full:")) menu.value = ""; });
 }
 // ---- for research: everything that was recorded (a class run by the browser; in R, the R functions give it)
