@@ -411,29 +411,75 @@ function createClass(cfg, saved, opts) {
     const sid = c.claimed[id], r = c.reports[id];
     return {consented_at: when(sid && c.consented[sid]), joined_at: when(c.joined[id]), answered_at: when(r && r.at)};
   }
-  function full() {
-    const label = id => c.nodes[id] ? c.nodes[id].name : "", kind = k => kinds[k - 1] || "";
+  // consenters: only those who took part (answered, or agreed), and the ties among them
+  // pseudonyms: IDs instead of names, no free text, and the list that links the two as "key"
+  function full(opts) {
+    const consenters = opts && opts.consenters, pseudonyms = opts && opts.pseudonyms;
+    const took = id => !!c.reports[id] || !!respondent(id).consented_at;
+    const inside = id => !consenters || !listMode || took(id);
+    const ids = Object.keys(c.nodes).filter(inside), code = new Map();
+    if (pseudonyms) aliases(ids).forEach((a, i) => code.set(ids[i], a));
+    const label = id => c.nodes[id] ? pseudonyms ? code.get(id) : c.nodes[id].name : "", kind = k => kinds[k - 1] || "";
+    const open = new Set(pseudonyms ? about.filter(x => !x.choices.length).map(x => x.name) : []);
     let respondents;
-    if (listMode) respondents = Object.keys(c.nodes).map(id => {
-      const r = c.reports[id], out = Object.assign({name: label(id)}, c.codes ? {code: c.codes[label(id)]} : {}, respondent(id),
+    if (listMode) respondents = ids.map(id => {
+      const r = c.reports[id], out = Object.assign({name: label(id)}, c.codes && !pseudonyms ? {code: c.codes[nameOf(id)]} : {}, pseudonyms ? {} : respondent(id),
         {answered: r ? 1 : 0, done: r && r.done ? 1 : 0});
-      about.forEach(a => { out[a.name] = r && r.about && r.about[a.name] || ""; });
+      about.forEach(a => { if (!open.has(a.name)) out[a.name] = r && r.about && r.about[a.name] || ""; });
       return out;
     });
-    else respondents = Object.keys(c.students).map(sid => ({number: c.students[sid].number, name: c.students[sid].me || "", consented_at: when(c.consented[sid])}));
-    const reports = (listMode ? rosterTies() : Object.values(c.ties)).map(t => Object.assign({from: label(t.a), to: label(t.b), kind: kind(t.kind)},
+    else respondents = Object.keys(c.students).map(sid => { const s = c.students[sid];
+      return pseudonyms ? {number: s.number, name: label(s.node)} : {number: s.number, name: s.me || "", consented_at: when(c.consented[sid])}; });
+    const reports = (listMode ? rosterTies() : Object.values(c.ties)).filter(t => inside(t.a) && inside(t.b)).map(t => Object.assign({from: label(t.a), to: label(t.b), kind: kind(t.kind)},
       listMode ? {by_sender: t.by_sender ? 1 : 0, by_receiver: t.by_receiver ? 1 : 0} : {}));
     const seen = [];
-    if (css) Object.keys(c.nodes).filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
+    if (css) ids.filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
       const r = c.reports[i];
       r.ties.map(t => t.dir === "out" ? {from: i, to: t.other, kind: t.kind} : {from: t.other, to: i, kind: t.kind}).concat(list(r.css))
-        .forEach(t => seen.push({perceiver: label(i), from: label(t.from), to: label(t.to), kind: kind(t.kind)}));
+        .filter(t => inside(t.from) && inside(t.to)).forEach(t => seen.push({perceiver: label(i), from: label(t.from), to: label(t.to), kind: kind(t.kind)}));
     });
-    return {respondents: respondents, ties: reports, css: seen};
+    const out = {respondents: respondents, ties: reports, css: seen};
+    if (pseudonyms) {
+      respondents.sort((a, b) => a.name < b.name ? -1 : 1);                  // the order must not give names away
+      out.key = ids.map(id => ({id: code.get(id), name: nameOf(id)})).sort((a, b) => a.id < b.id ? -1 : 1);
+    }
+    return out;
+  }
+
+  // a person and every tie that names them: for somebody who withdraws
+  function remove(name) {
+    const gone = Object.keys(c.nodes).filter(i => c.nodes[i].name === name);
+    if (!gone.length) return false;
+    const not = t => !gone.includes(t.a) && !gone.includes(t.b);
+    gone.forEach(id => {
+      const sid = c.claimed[id];
+      if (sid) {
+        delete c.consented[sid];
+        if (c.students[sid]) Object.assign(c.students[sid], {me: null, node: null, text: null, view: null});
+      }
+      [c.nodes, c.claimed, c.joined, c.reports, c.subset, c.alias].forEach(o => { delete o[id]; });
+      Object.keys(c.first).forEach(k => { if (k.split(" ").includes(id)) delete c.first[k]; });
+    });
+    Object.keys(c.ties).forEach(k => { if (!not(c.ties[k])) delete c.ties[k]; });
+    const clean = r => {                                    // what others said about this person
+      r.ties = r.ties.filter(t => !gone.includes(t.other));
+      if (r.css) r.css = r.css.filter(t => !gone.includes(t.from) && !gone.includes(t.to));
+      if (r.unsure) r.unsure = r.unsure.filter(i => !gone.includes(i));
+    };
+    Object.values(c.reports).forEach(clean);
+    delete c.aside[name];
+    Object.values(c.aside).forEach(a => a.forEach(clean));
+    Object.keys(c.subset).forEach(k => { c.subset[k] = c.subset[k].filter(i => !gone.includes(i)); });
+    if (c.codes) delete c.codes[name];
+    if (Array.isArray(cfg.roster)) { const i = cfg.roster.indexOf(name); if (i >= 0) cfg.roster.splice(i, 1); }   // and from the settings that are saved
+    if (cfg.codes && typeof cfg.codes === "object") delete cfg.codes[name];
+    c.v++;
+    return true;
   }
 
   return {
     full: full,
+    remove: remove,
     stata: stata,
     student(path, body) {
       const res = answer(path, body);

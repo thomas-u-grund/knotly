@@ -791,17 +791,37 @@ if (T.saves) {
   if (T.mode !== "ego") offer("ties", "Research: who reported each tie (CSV)");
   if (T.css) offer("css", "Research: ties as each person sees them (CSV)");
   offer("backup", "Research: everything, as a backup (JSON)");
+  if (T.mode !== "ego") offer("remove", "Research: remove a person…");
+  // how the research tables are written
+  const option = text => {
+    const label = document.createElement("label"), box = document.createElement("input");
+    box.type = "checkbox"; label.append(box, " " + text); label.style.cssText = "display:block;font-size:13px";
+    return {label: label, box: box};
+  };
+  const consenters = option("research files: only who took part"), pseudonyms = option("research files: IDs, not names");
+  if (T.mode !== "ego") { if (T.roster) menu.after(consenters.label, pseudonyms.label); else menu.after(pseudonyms.label); }
   menu.addEventListener("change", () => {
     const what = menu.value;
     if (!what.startsWith("full:")) return;
     menu.value = "";
-    if (T.show !== "names" && !confirm("This file has the real names. Save it?")) return;
+    const said = document.getElementById("said");
+    if (what === "full:remove") {
+      const name = (prompt("Remove a person and every tie that names them.\nName, exactly as in the class:") || "").trim();
+      if (!name || !confirm("Remove " + name + " from this class? This cannot be undone.")) return;
+      fetch(T.base + "/remove", {method: "POST", body: JSON.stringify({name: name})}).then(r => {
+        said.textContent = r.ok ? name + " was removed. Delete earlier backups and exports yourself." : name + " is not in this class.";
+      });
+      return;
+    }
+    const ids = pseudonyms.box.checked && what !== "full:backup";
+    if (!ids && T.show !== "names" && !confirm("This file has the real names. Save it?")) return;
     if (what === "full:backup") return void fetch(T.base + "/backup", {method: "POST"});
-    fetch(T.base + "/full").then(r => r.json()).then(all => {
+    fetch(T.base + "/full?consenters=" + (consenters.box.checked ? 1 : 0) + "&pseudonyms=" + (ids ? 1 : 0)).then(r => r.json()).then(all => {
       const rows = all[what.slice(5)];
       if (!rows.length) { document.getElementById("said").textContent = "Nothing to export yet."; return; }
       const columns = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
       const cell = x => { x = x === undefined || x === null ? "" : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+      if (all.key) saveFile("knotly-key-keep-apart.csv", "\ufeffid,name\r\n" + all.key.map(k => k.id + "," + cell(k.name)).join("\r\n") + "\r\n", "text/csv");
       saveFile("knotly-" + what.slice(5) + ".csv", "\ufeff" + [columns].concat(rows.map(r => columns.map(k => r[k]))).map(r => r.map(cell).join(",")).join("\r\n") + "\r\n", "text/csv");
     });
   });
@@ -810,7 +830,7 @@ if (T.saves) {
 const menu = document.getElementById("menu");
 document.getElementById("gear").addEventListener("click", ev => { ev.stopPropagation(); menu.classList.toggle("open"); });
 menu.addEventListener("click", ev => { ev.stopPropagation(); if (ev.target.tagName === "BUTTON") menu.classList.remove("open"); });
-menu.addEventListener("change", () => menu.classList.remove("open"));
+menu.addEventListener("change", ev => { if (ev.target.type !== "checkbox") menu.classList.remove("open"); });
 document.addEventListener("click", () => menu.classList.remove("open"));
 document.getElementById("send").addEventListener("click", () => {
   const said = document.getElementById("said");

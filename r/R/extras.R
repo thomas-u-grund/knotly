@@ -1,7 +1,7 @@
 # Autosave, questions about people, and what your screen can add to the network.
 
 # ---- autosave: the class is written to a file shortly after something changed
-NOT_SAVED <- c("server", "app", "tunnel", "workspace", "key", "saving")
+NOT_SAVED <- c("server", "app", "tunnel", "workspace", "key", "saving", "source")
 save_now <- function(cl) {
   if (is.null(cl$file)) return(invisible())
   ok <- tryCatch({
@@ -35,6 +35,7 @@ knotly_load <- function(file) {
   }
   cl <- list2env(readRDS(file), envir = new.env())
   cl$open <- FALSE; cl$file <- NULL; cl$relay <- NULL; cl$workspace <- parent.frame()
+  cl$source <- normalizePath(file)          # knotly_remove() writes it back
   class(cl) <- "knotly_class"
   cl
 }

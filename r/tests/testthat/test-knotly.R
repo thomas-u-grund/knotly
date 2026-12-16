@@ -363,3 +363,44 @@ test_that("survey question: code for the tools, and answers to a network", {
   expect_warning(knotly_survey_read(c(a("Anna", "Ben"), a("Anna", "Ben"))), "replaced")
   expect_equal(igraph::V(knotly_survey_read(a("", "Ben"), respondent = "R7"))$name, c("R7", "Ben"))
 })
+
+test_that("only consenters, IDs instead of names, and removing a person", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  file <- tempfile(fileext = ".rds")
+  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben", "Lea"), consent = "Ok?", codes = TRUE, autosave = file,
+                                      about = list(note = ""), css = "full", host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  code <- knotly_codes(cl)
+  call <- function(path, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, path), rook.input = list(read = function() body)))$body
+  }
+  for (p in 1:2) {
+    sid <- strrep(letters[p], 10)
+    call("/join", sid = sid, code = code$code[p], consent = TRUE)
+    call("/report", sid = sid, final = TRUE, about = list(note = paste("text", p)),
+         ties = list(list(other = code$name[3 - p], dir = "out", kind = 0), list(other = "Lea", dir = "out", kind = 0)),
+         css = list(list(from = "Lea", to = code$name[3 - p], kind = 0)))
+  }
+  g <- knotly_collect(cl)
+  k <- knotly_consenters(g)
+  expect_equal(sort(igraph::V(k)$name), c("Ben", "Mia"))
+  expect_equal(igraph::ecount(k), 2)
+  expect_equal(names(knotly_consenters(knotly_css(cl)$perceived, from = g)), c("Mia", "Ben"))
+  key <- tempfile(fileext = ".csv")
+  a <- knotly_pseudonymise(g, key)
+  expect_false(any(c("Mia", "Ben", "Lea") %in% c(igraph::V(a)$name, unlist(igraph::as_data_frame(a)))))
+  expect_false(any(c("note", "x", "consented_at") %in% igraph::vertex_attr_names(a)))
+  b <- knotly_pseudonymise(k, key)                                  # the same IDs again
+  expect_true(all(igraph::V(b)$name %in% igraph::V(a)$name))
+  expect_equal(nrow(utils::read.csv(key)), 3)
+  expect_equal(igraph::vcount(knotly_remove(g, "Lea")), 2)
+  expect_error(knotly_remove(g, "Nobody"), "not in")
+  knotly_stop(cl)
+  again <- knotly_load(file)
+  suppressMessages(knotly_remove(again, "Ben"))
+  saved <- knotly_load(file)
+  expect_equal(sort(igraph::V(knotly_collect(saved))$name), c("Lea", "Mia"))
+  expect_false("Ben" %in% knotly_codes(saved)$name)
+  expect_false("Ben" %in% c(unlist(igraph::as_data_frame(knotly_collect(saved))), igraph::V(knotly_css(saved)$perceived$Mia)$name))
+})

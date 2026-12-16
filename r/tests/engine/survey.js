@@ -26,3 +26,11 @@ test("answers become a network", () => {
   assert.match(S.nwdraw(net), /^nwdraw\t1\t1\t0\n/);
   assert.deepEqual(S.parseCsv('id,a\n1,"{""knotly"":1}"\n')[1], ["1", '{"knotly":1}']);
 });
+test("survey answers: only who answered, and IDs for names", () => {
+  const a = (me, to) => JSON.stringify({knotly: 1, me: me, ties: [["t", to, "out"]], at: "2026-01-01T10:00:00Z"});
+  const net = S.protect(S.network([a("Anna", "Ben"), a("Ben", "Carla")]), {consenters: true, pseudonyms: true});
+  assert.equal(net.people.length, 2);
+  assert.equal(net.ties.length, 1);
+  assert.ok(!/Anna|Ben|Carla/.test(JSON.stringify([net.people, net.ties])));
+  assert.equal(net.key.length, 2);
+});

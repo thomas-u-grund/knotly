@@ -127,3 +127,24 @@ test("consent comes first; codes hide the list; everything can be exported", () 
   assert.ok(ben.joined_at && ben.answered_at);
   assert.deepEqual(full.ties, [{from: "Ben", to: "Ana", kind: "", by_sender: 1, by_receiver: 0}]);
 });
+
+test("only consenters, IDs for names, and removing a person", () => {
+  const cfg = {consent: "Ok?", css: "full", about: [{name: "note", choices: []}], codes: {Ana: "AAA", Ben: "BBB", Cem: "CCC"}};
+  const cl = roster(cfg);
+  [[A, "AAA", "Ben"], [B, "BBB", "Ana"]].forEach(([sid, code, other]) => {
+    call(cl, "/join", {sid: sid, code: code, consent: true});
+    call(cl, "/report", {sid: sid, final: true, about: {note: "x" + code}, css: [{from: "Cem", to: other, kind: 0}],
+      ties: [{other: other, dir: "out", kind: 0}, {other: "Cem", dir: "out", kind: 0}]});
+  });
+  assert.equal(cl.full({consenters: true}).respondents.length, 2);
+  assert.equal(cl.full({consenters: true}).ties.length, 2);
+  const p = cl.full({pseudonyms: true}), tables = JSON.stringify([p.respondents, p.ties, p.css]);
+  assert.ok(!/Ana|Ben|Cem|AAA|BBB|_at/.test(tables), tables);
+  assert.equal(p.key.length, 3);
+  assert.ok(cl.remove("Ben"));
+  assert.ok(!cl.remove("Ben"));
+  const rest = JSON.stringify([cl.full(), cl.state(), cl.codes(), cl.stata()]);
+  assert.ok(!/Ben|BBB/.test(rest), rest);
+  assert.equal(cl.full().ties.length, 1);
+  assert.equal(cl.screen({}).shared.nodes.length, 2);
+});

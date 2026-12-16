@@ -135,8 +135,10 @@ Carla</textarea>
 <label for="export">The export of your survey as a CSV file (it stays on your computer)</label><input type="file" id="export" accept=".csv,.tsv,.txt">
 <label for="answers">Column with the answers of this question</label><select id="answers"></select>
 <label for="ids">Column that says who answered</label><select id="ids"></select>
+<label class="inline"><input type="checkbox" id="consenters"> Only people who answered, and the ties among them</label>
+<label class="inline"><input type="checkbox" id="pseudonyms"> IDs instead of names (the list linking them is a file of its own: keep it apart)</label>
 <p id="result"></p>
-<div id="downloads" style="display:none"><button id="dl-ties" type="button">Ties (CSV)</button><button id="dl-people" type="button">People (CSV)</button><button id="dl-nwdraw" type="button">For Stata (.nwdraw)</button></div>
+<div id="downloads" style="display:none"><button id="dl-ties" type="button">Ties (CSV)</button><button id="dl-people" type="button">People (CSV)</button><button id="dl-nwdraw" type="button">For Stata (.nwdraw)</button><button id="dl-key" type="button" style="display:none">Names and IDs (CSV)</button></div>
 <small>In R: <code>knotly_survey_read()</code> reads the answer column directly.</small>
 </div>
 ${script(read("survey.js"))}

@@ -290,8 +290,20 @@ knotly_codes(cl)          # send each person their own code
 * **Saving**: in R the class is written to an `.rds` file as it runs. With `run_in = "browser"`, and in knotly
   web, the data are in the browser until you export them: behind the gear, *Research: everything, as a backup*.
 
+Three tools for the data afterwards:
+
+```{r, eval = FALSE}
+g <- knotly_collect(cl)
+g <- knotly_consenters(g)                      # only who took part, and the ties among them
+g <- knotly_pseudonymise(g, "key.csv")         # IDs instead of names; store key.csv apart from the data
+knotly_remove(cl, "Anna Lee")                  # somebody withdraws: them and every tie that names them
+```
+
+In the browser the same is behind the gear: *remove a person*, and two boxes for the research files. The survey
+builder page has the two boxes next to the downloads.
+
 What knotly does not do for you: ethics approval, informing people who are named but do not take part,
-pseudonymising, and deleting data when you said you would. The default relay runs on a private Cloudflare
+and deleting copies of data when you said you would. The default relay runs on a private Cloudflare
 account; if your university requires its own infrastructure, host the relay yourself
 (`system.file("relay", package = "knotly")`), or use the survey question below, which needs no relay.
 

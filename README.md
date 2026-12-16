@@ -63,6 +63,7 @@ check your university's rules before using the answers for research.
 | `stata/` | `nwknotly` |
 | `docs/` | the website and the web version |
 | `selfhost/` | what you need to host knotly yourself |
+| `research/` | drafts for a study: information sheet, consent text, data flow |
 | `brand/` | logos |
 
 `./build.sh` rebuilds the pages and copies them into `docs/`, `selfhost/` and `stata/`.

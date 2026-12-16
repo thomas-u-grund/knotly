@@ -74,6 +74,25 @@ function network(answers, ids) {
   return {people: Array.from(people.values()), ties: Array.from(ties.values()), kinds: kinds, empty: empty, twice: twice};
 }
 
+// data protection: only those who answered and the ties among them; IDs instead of names, with the list that links them
+function protect(net, opts) {
+  let people = net.people, ties = net.ties, key = null;
+  if (opts.consenters) {
+    const took = new Set(people.filter(p => p.answered).map(p => p.name));
+    people = people.filter(p => took.has(p.name));
+    ties = ties.filter(t => took.has(t.from) && took.has(t.to));
+  }
+  if (opts.pseudonyms) {
+    const random = opts.random || Math.random, ids = people.map((p, i) => "ID" + String(i + 1).padStart(4, "0"));
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const id = new Map(people.map((p, i) => [p.name, ids[i]]));
+    key = people.map(p => ({id: id.get(p.name), name: p.name})).sort((a, b) => a.id < b.id ? -1 : 1);
+    people = people.map(p => ({name: id.get(p.name), answered: p.answered, consented_at: "", started_at: "", answered_at: ""})).sort((a, b) => a.name < b.name ? -1 : 1);
+    ties = ties.map(t => Object.assign({}, t, {from: id.get(t.from), to: id.get(t.to)}));
+  }
+  return Object.assign({}, net, {people: people, ties: ties, key: key});
+}
+
 function csv(rows) {
   if (!rows.length) return "";
   const columns = Object.keys(rows[0]);
@@ -91,7 +110,7 @@ function nwdraw(net) {
   net.ties.forEach(t => out.push(["T", at.get(t.from), at.get(t.to), 1, net.kinds.indexOf(t.kind) < 6 ? net.kinds.indexOf(t.kind) + 1 : 0].join("\t")));
   return out.join("\n") + "\n";
 }
-root.knotlySurvey = {config: surveyConfig, snippet: snippet, parseCsv: parseCsv, network: network, csv: csv, nwdraw: nwdraw, parsed: parsed};
+root.knotlySurvey = {config: surveyConfig, snippet: snippet, parseCsv: parseCsv, network: network, protect: protect, csv: csv, nwdraw: nwdraw, parsed: parsed};
 if (typeof module !== "undefined") module.exports = root.knotlySurvey;
 
 // ---------------------------------------------------------------- the page
@@ -141,7 +160,10 @@ $("export").addEventListener("change", async ev => {
 });
 function convert() {
   const k = Number($("answers").value), id = $("ids").value;
-  const net = network(table.slice(1).map(r => r[k] || ""), id === "" ? null : table.slice(1).map(r => r[Number(id)] || ""));
+  const all = network(table.slice(1).map(r => r[k] || ""), id === "" ? null : table.slice(1).map(r => r[Number(id)] || ""));
+  const net = protect(all, {consenters: $("consenters").checked, pseudonyms: $("pseudonyms").checked});
+  $("dl-key").style.display = net.key ? "" : "none";
+  $("dl-key").onclick = () => save("knotly-key-keep-apart.csv", csv(net.key));
   $("result").textContent = net.people.length + " people, " + net.ties.length + " ties" + (net.kinds.length ? " (" + net.kinds.join(", ") + ")" : "") +
     ". Rows without an answer: " + net.empty + (net.twice ? ". Answered more than once: " + net.twice + " (the last one counts)" : "") + ".";
   $("downloads").style.display = net.people.length ? "" : "none";
@@ -149,5 +171,5 @@ function convert() {
   $("dl-people").onclick = () => save("knotly-people.csv", csv(net.people));
   $("dl-nwdraw").onclick = () => save("knotly-survey.nwdraw", nwdraw(net));
 }
-["answers", "ids"].forEach(id => $(id).addEventListener("change", convert));
+["answers", "ids", "consenters", "pseudonyms"].forEach(id => $(id).addEventListener("change", convert));
 })(typeof globalThis !== "undefined" ? globalThis : this);
