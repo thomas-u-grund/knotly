@@ -15,17 +15,23 @@ function startClass() {
     sid = rid() + rid();
     try { localStorage.setItem("nwdraw_sid_" + C.code, sid); } catch (e) { /* private window: a new id on reload */ }
   }
-  let number = null, open = true, busy = false, changes = 1, sentAt = -1, wantFinal = false, lost = 0;
-  const post = (path, body) => fetch("/c/" + C.code + path, {method: "POST", cache: "no-store",
+  let me = null, number = null, open = true, busy = false, changes = 1, sentAt = -1, wantFinal = false, lost = 0;
+  if (!kinds.length) document.getElementById("kinds").closest("section").style.display = "none";
+  // relative to the page, so that it works the same directly and through a relay
+  const here = location.pathname.replace(/\/+$/, "");
+  const post = (path, body) => fetch(here + path, {method: "POST", cache: "no-store",
     headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const HOW = "<b>Tap</b> empty space to add a person and type the name. <b>Drag</b> from the small circle to another person" +
+    (isMap ? " or to the middle (you)" : "") + " to tie them. Drag a person to move them.";
   function info() {
-    const who = number ? "You are <b>#" + number + "</b>. " : "";
+    const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the teacher's computer; trying again…"; return; }
-    bar.innerHTML = who + (C.mode === "ego"
-      ? "Draw your network. The teacher's screen shows it small and <b>without names</b>" + (C.names ? " (unless the teacher turns names on)" : "") + ". Press <b>Send</b> when you are done; you can change it and send again."
-      : "Everyone draws <b>one network together</b>. What you add appears on all screens within a few seconds.");
+    bar.innerHTML = who + HOW + "<br>" + (C.mode === "ego"
+      ? "The teacher's screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the teacher turns names on)" : "") + ". Press <b>Send</b> when you are done; you can still change it."
+      : "Everyone draws <b>one network together</b>; what you add appears on all screens.");
   }
   function lock() {
     if (open) return;
@@ -35,6 +41,7 @@ function startClass() {
   function done(r) {
     lost = 0;
     if (r.number) number = r.number;
+    if (r.me) me = r.me;
     open = !!r.open;
     info(); lock();
   }
@@ -140,7 +147,37 @@ function startClass() {
       .catch(() => { pending = ops.concat(pending); fail(); })
       .finally(() => { busy = false; });
   }
-  setInterval(sync, C.poll);
-  sync();
+  // with identify: every student is a person of the network; ties a student draws are recorded as theirs
+  function ask() {
+    const box = html("div", {}, document.body);
+    box.style.cssText = "position:fixed;inset:0;background:rgba(20,28,38,.55);display:flex;align-items:center;justify-content:center;z-index:9";
+    const card = html("div", {}, box);
+    card.style.cssText = "background:#fff;border-radius:12px;padding:18px;width:min(92vw,420px);display:flex;flex-direction:column;gap:10px";
+    html("h1", {textContent: "Who are you?"}, card);
+    html("p", {className: "help", textContent: C.roster ? "Choose your name." : "Type your name as the others know you. You appear in the network under this name."}, card);
+    let input;
+    if (C.roster) {
+      input = html("select", {}, card);
+      input.style.cssText = "font:inherit;padding:7px";
+      html("option", {value: "", textContent: "…"}, input);
+      C.roster.forEach(n => html("option", {value: n, textContent: n}, input));
+    } else input = html("input", {type: "text"}, card);
+    const msg = html("p", {className: "help"}, card);
+    const go = html("button", {className: "primary", textContent: "Start"}, card);
+    const join = () => {
+      const name = clean(input.value);
+      if (!name) { msg.textContent = "Please give your name."; return; }
+      post("/join", {sid: sid, name: name}).then(r => {
+        if (r.error) { msg.textContent = r.error; return; }
+        done(r); box.remove(); v = -1; sync();
+      }).catch(() => { msg.textContent = "No connection to the teacher's computer; try again."; });
+    };
+    go.addEventListener("click", join);
+    input.addEventListener("keydown", ev => { if (ev.key === "Enter") join(); });
+    if (input.focus) input.focus();
+  }
+  setInterval(() => { if (!C.identify || me) sync(); }, C.poll);
+  if (C.identify) post("/join", {sid: sid}).then(r => { done(r); if (!me) ask(); else sync(); }).catch(() => { fail(); ask(); });
+  else sync();
   info();
 }

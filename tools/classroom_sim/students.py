@@ -65,22 +65,28 @@ with sync_playwright() as pw:
         phones[5].screenshot(path=str(out / "phone_ego_closed.png"))
         print("closed bar:", phones[5].inner_text("#classbar"))
     else:
-        # everybody adds themselves and ties to two others, at the same time (interleaved)
+        # everybody says who they are (the page makes them a person of the network), at the same time
         names = ["Mia", "Ben", "Lea", "Tom"]
-        spots = [(110, 140), (280, 140), (110, 360), (280, 360)]
         for k, p in enumerate(phones):
-            add_node(p, *spots[k], names[k])
+            p.wait_for_selector("text=Who are you?")
+            p.fill("div >> input[type=text] >> nth=-1", names[k]); p.click("text=Start")
+        # a fifth phone tries a name that is taken
+        ctx = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        p5 = ctx.new_page(); p5.goto(student); p5.wait_for_selector("text=Who are you?")
+        p5.fill("div >> input[type=text] >> nth=-1", "mia"); p5.click("text=Start"); time.sleep(2)
+        print("taken:", p5.inner_text("div >> p.help >> nth=-1"))
         time.sleep(3.5)
-        for k, p in enumerate(phones):
-            p.click("text=Fit") if False else None
-        # each phone now sees all four; tie to the next two (positions as they are on this phone)
+        # Mia adds someone outside the class
+        cx0, cy0 = 195, 120
+        add_node(phones[0], cx0, cy0, "Prof"); time.sleep(3)
         for k, p in enumerate(phones):
             loc = p.evaluate("nodes.map(v => [v.name, v.x * view.k + view.tx, v.y * view.k + view.ty])")
             d = {nm: (x, y) for nm, x, y in loc}
-            print("phone", k, "sees", sorted(d))
+            print("phone", k, "sees", sorted(d), "bar:", p.inner_text("#classbar")[:20])
             for j in (1, 2):
                 other = names[(k + j) % 4]
-                if other in d: tie(p, d[names[k]], d[other])
+                if other in d and names[k] in d: tie(p, d[names[k]], d[other])
+        if "Prof" in d: tie(phones[1], *[(x, y) for nm, x, y in phones[1].evaluate("nodes.map(v => [v.name, v.x * view.k + view.tx, v.y * view.k + view.ty])") if nm in ("Ben", "Prof")])
         time.sleep(4)
         counts = [p.evaluate("[nodes.length, ties.length]") for p in phones]
         print("phones (nodes, ties):", counts)

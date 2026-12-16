@@ -11,7 +11,7 @@ Description: Opens a drawing page in the web browser in which a network is drawn
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.1)
-Imports: igraph (>= 1.3), httpuv (>= 1.6), jsonlite, qrcode, grDevices, stats, utils
+Imports: igraph (>= 1.3), httpuv (>= 1.6), jsonlite, qrcode, curl, later, grDevices, stats, utils
 Suggests: testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

@@ -15,9 +15,12 @@ nwdraw_class(
   directed = FALSE,
   colors = NULL,
   names = (mode == "shared"),
+  identify = (mode == "shared"),
+  roster = NULL,
   port = NULL,
   host = NULL,
   url = NULL,
+  relay = NULL,
   browse = interactive(),
   poll = 1.5
 )
@@ -43,11 +46,21 @@ nwdraw_class(
 
 \item{names}{show names on the instructor's screen at the start (it can be switched there)}
 
+\item{identify}{shared mode: every student first says who they are and becomes a person of the network;
+the ties a student draws are recorded as theirs (edge attribute \code{added_by})}
+
+\item{roster}{shared mode with \code{identify}: the names students choose from (otherwise they type their name)}
+
 \item{port}{the port; by default a free one}
 
 \item{host}{the address of this computer in the local network; found by itself if \code{NULL}}
 
-\item{url}{the address students open, if not \code{http://host:port} (a tunnel or relay)}
+\item{url}{the address students open, if not \code{http://host:port} (for example a tunnel of your own)}
+
+\item{relay}{the address of an nwdraw relay (see \code{system.file("relay", package = "nwdraw")}), for
+rooms where phones cannot reach this computer. R connects out to the relay, so no network settings are
+needed here; students open the relay's address. Drawings pass through the relay but are not stored there.
+R must stay idle (not busy computing) while students draw.}
 
 \item{browse}{open the page in the browser; with \code{FALSE} the address is only printed; a function
 is called with the address (for example to open it in a particular browser)}

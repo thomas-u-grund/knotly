@@ -41,10 +41,13 @@
   #zoom button { min-width: 34px; }
   #classbar { display: none; font-size: 13px; padding: 8px 10px; background: #eef4ff; border-radius: 6px; line-height: 1.45; }
   body.classmode #classbar { display: block; }
-  body.classmode .teacheronly { display: none !important; }
+  body.classmode .teacheronly, body.classmode .help.long, body.classmode #title, body.classmode #savejpg, body.classmode #saveeps { display: none !important; }
+  body.classmode #scroll { gap: 8px; padding: 10px 12px; }
+  body.classmode #bottom { padding: 8px 12px; }
   @media (max-width: 760px) {
     #app { flex-direction: column; }
     #canvaswrap { flex: none; height: 60vh; }
+    body.classmode #canvaswrap { height: 66vh; }
     #side { width: 100%; flex: 1; min-height: 0; border-left: none; border-top: 1px solid #d5dbe1; }
     .handle { r: 8; }
   }
@@ -66,7 +69,7 @@
     <div id="scroll">
       <h1 id="title">Draw a network</h1>
       <div id="classbar"></div>
-      <p class="help"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node.
+      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node.
         <b>Move:</b> drag a node. <b>Delete:</b> select it, press Delete.
         <b>Zoom:</b> pinch. <b>Look around:</b> drag empty space or scroll with two fingers.</p>
       <label class="tick teacheronly"><input type="checkbox" id="directed"> Ties have a direction</label>
@@ -279,10 +282,10 @@ function panel() {
       if (!ties.some(t => t !== sel && t.kind === i && pairSame(t, sel.a, sel.b))) { sel.kind = i; touch(sel); }
       draw(); panel();
     });
-    field(p, "Value (strength)", sel.value, v => { const x = Number(v.replace(",", ".")); if (v.trim() !== "" && isFinite(x) && x !== 0) { sel.value = x; touch(sel); draw(); } });
+    if (!document.body.classList.contains("classmode")) field(p, "Value (strength)", sel.value, v => { const x = Number(v.replace(",", ".")); if (v.trim() !== "" && isFinite(x) && x !== 0) { sel.value = x; touch(sel); draw(); } });
   } else {
     { const v = sel; field(p, "Name", v.name, x => { v.name = x; touch(v); draw(); }); }
-    const shapes = html("div", {className: "row"}, p);
+    const shapes = html("div", {className: "row teacheronly"}, p);
     SHAPES.forEach((s, i) => {
       const b = html("button", {className: "shape" + (sel.shape === i + 1 ? " on" : ""), textContent: ["●", "■", "▲", "◆"][i], title: s}, shapes);
       b.addEventListener("click", () => { sel.shape = i + 1; touch(sel); draw(); panel(); });

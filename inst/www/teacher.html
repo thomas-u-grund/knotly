@@ -76,7 +76,7 @@ document.getElementById("url").textContent = T.url.replace(/^https?:\/\//, "");
 document.getElementById("qr").innerHTML = T.qr;          // made by R from the address, not from viewers' data
 document.getElementById("mode").textContent = T.mode === "ego"
   ? "Everyone draws their own network" + (T.map ? " map" : "") + ". Drawings are shown small" + (T.names ? "." : ", without names.")
-  : "Everyone draws one network together.";
+  : "Everyone draws one network together." + (T.identify ? " Circled: the people of this class." : "");
 function el(tag, a, parent) {
   const e = document.createElementNS(NS, tag);
   for (const k in a) e.setAttribute(k, a[k]);
@@ -130,8 +130,9 @@ function picture(view, big) {
     else if (sh === 3) el("polygon", {points: `${p.x},${p.y - r * 1.1} ${p.x + r},${p.y + r * .75} ${p.x - r},${p.y + r * .75}`, fill: col}, s);
     else if (sh === 4) el("polygon", {points: `${p.x},${p.y - r * 1.2} ${p.x + r * 1.2},${p.y} ${p.x},${p.y + r * 1.2} ${p.x - r * 1.2},${p.y}`, fill: col}, s);
     else el("circle", {cx: p.x, cy: p.y, r: r, fill: col}, s);
+    if (nd[6]) el("circle", {cx: p.x, cy: p.y, r: r * 1.55, fill: "none", stroke: "#1d2733", "stroke-width": lw}, s);   // a student of the class
     if (names && nd[5]) {
-      const t = el("text", {x: p.x, y: p.y + r + (big ? 6 : 7) * u, "text-anchor": "middle", "font-size": (big ? 6.5 : 7) * u, fill: "#1d2733"}, s);
+      const t = el("text", {x: p.x, y: p.y + r * (nd[6] ? 1.55 : 1) + (big ? 6 : 7) * u, "text-anchor": "middle", "font-size": (big ? 6.5 : 7) * u, fill: "#1d2733"}, s);
       t.textContent = nd[5];
     }
   });
@@ -175,6 +176,9 @@ function render() {
   if (T.mode === "ego") {
     const sent = st.students.filter(s => s.final).length;
     c.innerHTML = `<b>${st.students.length}</b> drawing<br><b>${sent}</b> sent ✓`;
+  } else if (T.identify) {
+    const joined = st.shared.nodes.filter(n => n.student).length;
+    c.innerHTML = `<b>${joined}</b> joined`;
   } else c.innerHTML = `<b>${st.students.length}</b> drawing`;
   document.getElementById("close").textContent = open ? "Close entries" : "Entries closed — reopen";
   document.getElementById("close").classList.toggle("on", !open);
@@ -197,7 +201,7 @@ function show(st) {
     });
     if (zoomed) showZoom();
   } else {
-    const v = {map: 0, directed: T.directed, nodes: st.shared.nodes.map(n => [n.x, 800 - n.y, n.group, n.shape, 0, n.name]), ties: []};
+    const v = {map: 0, directed: T.directed, nodes: st.shared.nodes.map(n => [n.x, 800 - n.y, n.group, n.shape, 0, n.name, n.student ? 1 : 0]), ties: []};
     const at = new Map(st.shared.nodes.map((n, i) => [n.id, i]));
     v.ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
     document.getElementById("stats").innerHTML = sharedStats(v);

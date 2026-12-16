@@ -26,9 +26,16 @@
 #' @param title the heading of the instructor's screen
 #' @inheritParams nwdraw
 #' @param names show names on the instructor's screen at the start (it can be switched there)
+#' @param identify shared mode: every student first says who they are and becomes a person of the network;
+#'   the ties a student draws are recorded as theirs (edge attribute \code{added_by})
+#' @param roster shared mode with \code{identify}: the names students choose from (otherwise they type their name)
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
-#' @param url the address students open, if not \code{http://host:port} (a tunnel or relay)
+#' @param url the address students open, if not \code{http://host:port} (for example a tunnel of your own)
+#' @param relay the address of an nwdraw relay (see \code{system.file("relay", package = "nwdraw")}), for
+#'   rooms where phones cannot reach this computer. R connects out to the relay, so no network settings are
+#'   needed here; students open the relay's address. Drawings pass through the relay but are not stored there.
+#'   R must stay idle (not busy computing) while students draw.
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{nwdraw_class}; print it for the addresses and counts
 #' @examples
@@ -44,33 +51,49 @@
 #' @export
 nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
                          sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL,
-                         directed = FALSE, colors = NULL, names = (mode == "shared"), port = NULL, host = NULL,
-                         url = NULL, browse = interactive(), poll = 1.5) {
+                         directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
+                         roster = NULL, port = NULL, host = NULL,
+                         url = NULL, relay = NULL, browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (is.null(title)) title <- if (mode == "ego") "Draw your network" else "Draw our network"
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors)
   code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
   tt <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
-  if (is.null(port)) port <- httpuv::randomPort(host = "0.0.0.0")
+  tun <- NULL
+  if (!is.null(relay)) {
+    relay <- sub("/+$", "", relay)
+    tun <- relay_open(relay)
+    code <- tun$code
+    url <- relay
+  }
+  listen <- if (is.null(relay)) "0.0.0.0" else "127.0.0.1"
+  if (is.null(port)) port <- httpuv::randomPort(host = listen)
   if (is.null(url)) {
     if (is.null(host)) host <- lan_ip()
     url <- paste0("http://", host, ":", port, "/c/", code)
   } else url <- paste0(sub("/+$", "", url), "/c/", code)
-  data$classmode <- list(mode = mode, code = code, poll = round(poll * 1000), names = isTRUE(names))
+  identify <- mode == "shared" && isTRUE(identify)
+  if (!is.null(roster)) {
+    roster <- unique(trimws(as.character(roster))); roster <- roster[nzchar(roster)]
+    if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
+  }
+  data$classmode <- list(mode = mode, code = code, poll = round(poll * 1000), names = isTRUE(names),
+                         identify = identify, roster = if (length(roster)) I(roster) else NULL)
   student_page <- fill_template(data)
 
   cl <- new.env()
-  cl$mode <- mode; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
+  cl$mode <- mode; cl$identify <- identify; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
   cl$students <- list()            # by student id: number, text, view, final, time
   cl$nodes <- list(); cl$ties <- list(); cl$v <- 0
   cl$kinds <- as.character(data$kinds); cl$directed <- isTRUE(as.logical(data$directed))
   cl$attrs <- as.character(data$attrs)
+  cl$claimed <- list()              # node id -> student id (identify)
 
   teacher <- www_file("teacher.html")
   i <- grep("/*TEACHER_DATA*/", teacher, fixed = TRUE)
   td <- list(mode = mode, title = title, url = url, base = paste0("/t/", tt), map = as.integer(isTRUE(map)),
-             names = isTRUE(names), directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
+             names = isTRUE(names), identify = identify, directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
   teacher[i] <- paste0("const T = ", script_json(td), ";")
   teacher_page <- paste(teacher, collapse = "\n")
 
@@ -87,14 +110,41 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (!is.character(sid) || length(sid) != 1 || !grepl("^[a-z0-9]{8,40}$", sid)) return(NULL)
     if (is.null(cl$students[[sid]])) {
       if (length(cl$students) >= 500) return(NULL)
-      cl$students[[sid]] <- list(number = length(cl$students) + 1L, text = NULL, view = NULL, final = FALSE, time = Sys.time())
+      cl$students[[sid]] <- list(number = length(cl$students) + 1L, text = NULL, view = NULL, final = FALSE, time = Sys.time(),
+                                 me = NULL, node = NULL)
     }
     cl$students[[sid]]
   }
-  shared_state <- function() list(nodes = unname(cl$nodes), ties = unname(cl$ties))
+  shared_state <- function() list(nodes = unname(lapply(cl$nodes, function(v) { v$student <- !is.null(cl$claimed[[v$id]]); v })),
+                                   ties = unname(cl$ties))
+  # a student says who they are: an existing person of that name (not yet taken) or a new one
+  join <- function(sid, s, name) {
+    name <- substr(trimws(gsub("[\t\r\n]+", " ", name)), 1, 60)
+    if (!nzchar(name)) return(list(error = "Please give your name."))
+    if (length(roster) && !(name %in% roster)) return(list(error = "Please choose your name from the list."))
+    ids <- names(cl$nodes)
+    hit <- ids[vapply(cl$nodes, function(v) tolower(v$name) == tolower(name), TRUE)]
+    hit <- hit[!vapply(hit, function(i) !is.null(cl$claimed[[i]]) && cl$claimed[[i]] != sid, TRUE)]
+    taken <- any(vapply(cl$nodes, function(v) tolower(v$name) == tolower(name), TRUE)) && !length(hit)
+    if (taken) return(list(error = paste0(name, " is already taken. Add an initial, for example ", name, " K.")))
+    if (length(hit)) id <- hit[1]
+    else {
+      if (length(cl$nodes) >= 2000) return(list(error = "The network is full."))
+      id <- paste(sample(c(letters, 0:9), 10, replace = TRUE), collapse = "")
+      a <- stats::runif(1, 0, 2 * pi); r <- 120 + stats::runif(1, 0, 160)
+      cl$nodes[[id]] <- list(id = id, name = name, group = 1L, shape = 1L, x = 450 + r * cos(a), y = 400 + r * sin(a),
+                             attrs = list(), by = s$number)
+    }
+    if (!is.null(s$node) && !identical(s$node, id)) cl$claimed[[s$node]] <- NULL
+    cl$claimed[[id]] <- sid
+    s$me <- cl$nodes[[id]]$name; s$node <- id; cl$students[[sid]] <- s
+    cl$v <- cl$v + 1
+    list(number = s$number, open = cl$open, me = s$me)
+  }
   apply_op <- function(op, by) {
     if (!is.null(op$del)) {
       id <- as.character(op$del)
+      if (!is.null(cl$claimed[[id]])) return()
       if (identical(op$what, "tie")) cl$ties[[id]] <- NULL
       else {
         cl$nodes[[id]] <- NULL
@@ -105,7 +155,8 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       r <- op$node
       if (!is.character(r$id) || length(cl$nodes) >= 2000) return()
       old <- cl$nodes[[r$id]]
-      cl$nodes[[r$id]] <- list(id = r$id, name = substr(as.character(r$name %||% ""), 1, 80),
+      name <- if (!is.null(cl$claimed[[r$id]]) && !is.null(old)) old$name else substr(as.character(r$name %||% ""), 1, 80)
+      cl$nodes[[r$id]] <- list(id = r$id, name = name,
                                group = as.integer(r$group %||% 1), shape = as.integer(r$shape %||% 1),
                                x = as.numeric(r$x %||% 0), y = as.numeric(r$y %||% 0),
                                attrs = if (is.list(r$attrs)) r$attrs[names(r$attrs) %in% cl$attrs] else list(),
@@ -138,6 +189,13 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       }
       return(json(list(number = s$number, open = cl$open)))
     }
+    if (m == "POST" && p == paste0(sp, "/join") && identify) {
+      b <- read_body(req); s <- student(b$sid)
+      if (is.null(s)) return(reply(400L, "{}"))
+      if (is.null(b$name)) return(json(list(number = s$number, open = cl$open, me = s$me)))
+      if (!cl$open) return(json(list(error = "Entries are closed.", open = FALSE)))
+      return(json(join(b$sid, s, as.character(b$name))))
+    }
     if (m == "POST" && p == paste0(sp, "/sync") && mode == "shared") {
       b <- read_body(req); s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
@@ -146,7 +204,8 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
         cl$v <- cl$v + 1
         s$time <- Sys.time(); cl$students[[b$sid]] <- s
       }
-      out <- list(number = s$number, open = cl$open, v = cl$v)
+      if (identify && is.null(s$me)) return(json(list(number = s$number, open = cl$open)))
+      out <- list(number = s$number, open = cl$open, v = cl$v, me = s$me)
       if (!identical(as.numeric(b$since), cl$v)) out$state <- shared_state()
       return(json(out))
     }
@@ -160,7 +219,8 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     }
     reply(404L, "{}")
   })
-  cl$server <- httpuv::startServer("0.0.0.0", port, app)
+  cl$server <- httpuv::startServer(listen, port, app)
+  if (!is.null(tun)) relay_start(cl, app, relay, tun)
   cl$teacher <- paste0("http://127.0.0.1:", port, "/t/", tt)
   class(cl) <- "nwdraw_class"
   if (is.function(browse)) browse(cl$teacher) else if (isTRUE(browse)) utils::browseURL(cl$teacher)
@@ -209,11 +269,18 @@ nwdraw_collect <- function(cl, sent_only = FALSE) {
                      shape = SHAPES[pmin(pmax(vapply(nd, function(v) v$shape, 1L), 1L), 4L)],
                      x = vapply(nd, function(v) v$x, 1), y = 800 - vapply(nd, function(v) v$y, 1),
                      added_by = vapply(nd, function(v) as.integer(v$by %||% NA), 1L), stringsAsFactors = FALSE)
+  if (isTRUE(cl$identify)) {
+    vert$student <- ids %in% names(cl$claimed)
+    who <- vapply(cl$students, function(s) s$me %||% NA_character_, "")
+    num <- vapply(cl$students, function(s) s$number, 1L)
+    vert$added_by <- unname(who[match(vert$added_by, num)])
+  }
   for (a in cl$attrs) vert[[a]] <- vapply(nd, function(v) as.character(v$attrs[[a]] %||% NA), "")
   ed <- data.frame(from = nm[match(vapply(td, function(t) t$a, ""), ids)], to = nm[match(vapply(td, function(t) t$b, ""), ids)],
                    weight = vapply(td, function(t) t$value, 1),
                    kind = vapply(td, function(t) if (t$kind > 0 && t$kind <= length(cl$kinds)) cl$kinds[t$kind] else NA_character_, ""),
                    added_by = vapply(td, function(t) as.integer(t$by %||% NA), 1L), stringsAsFactors = FALSE)
+  if (isTRUE(cl$identify)) ed$added_by <- unname(who[match(ed$added_by, num)])
   if (!nrow(vert)) vert <- data.frame(name = character(0))
   igraph::graph_from_data_frame(ed, directed = cl$directed, vertices = vert)
 }
@@ -230,6 +297,7 @@ nwdraw_reopen <- function(cl) { cl$open <- TRUE; invisible(cl) }
 #' @export
 nwdraw_stop <- function(cl) {
   if (!is.null(cl$server)) { httpuv::stopServer(cl$server); cl$server <- NULL }
+  if (!is.null(cl$tunnel)) relay_close(cl$tunnel)
   invisible(cl)
 }
 
@@ -258,4 +326,63 @@ qr_svg <- function(url) {
   cells <- which(m, arr.ind = TRUE)
   d <- paste0("M", cells[, 2] - 1 + b, ",", cells[, 1] - 1 + b, "h1v1h-1z", collapse = "")
   sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" shape-rendering="crispEdges"><rect width="100%%" height="100%%" fill="#fff"/><path d="%s" fill="#000"/></svg>', n + 2 * b, n + 2 * b, d)
+}
+
+# ---------------------------------------------------------------- the relay: R polls it for student requests
+relay_post <- function(url, body, headers = list(), timeout = 15) {
+  h <- curl::new_handle()
+  curl::handle_setopt(h, post = TRUE, postfields = body, timeout = timeout, connecttimeout = 10)
+  do.call(curl::handle_setheaders, c(list(h, "Content-Type" = "application/json"), headers))
+  curl::curl_fetch_memory(url, handle = h)
+}
+
+relay_open <- function(relay) {
+  r <- tryCatch(relay_post(paste0(relay, "/_tunnel/open"), "{}"), error = function(e) stop("the relay ", relay, " cannot be reached: ", conditionMessage(e), call. = FALSE))
+  if (r$status_code != 200) stop("the relay ", relay, " answered ", r$status_code, call. = FALSE)
+  jsonlite::fromJSON(rawToChar(r$content))
+}
+
+relay_start <- function(cl, app, relay, tun) {
+  rl <- new.env()
+  rl$base <- relay; rl$code <- tun$code; rl$secret <- tun$secret; rl$outbox <- list(); rl$stop <- FALSE
+  rl$pool <- curl::new_pool(); rl$fails <- 0
+  cl$tunnel <- rl
+  hdr <- list("X-Tunnel-Code" = tun$code, "X-Tunnel-Secret" = tun$secret)
+  handle <- function(r) {
+    body <- if (is.null(r$body)) "" else enc2utf8(as.character(r$body))
+    req <- list(REQUEST_METHOD = r$method, PATH_INFO = r$path, QUERY_STRING = r$query %||% "",
+                rook.input = list(read = function(...) charToRaw(body)))
+    res <- tryCatch(app$call(req), error = function(e) list(status = 500L, headers = list("Content-Type" = "text/plain"), body = "error"))
+    list(id = r$id, status = res$status, type = res$headers[["Content-Type"]] %||% "text/plain", body = paste(res$body, collapse = ""))
+  }
+  poll <- function() {
+    if (rl$stop) return()
+    sent <- rl$outbox; rl$outbox <- list()
+    h <- curl::new_handle()
+    curl::handle_setopt(h, post = TRUE, timeout = 40, connecttimeout = 10,
+                        postfields = as.character(jsonlite::toJSON(list(responses = sent), auto_unbox = TRUE, null = "null")))
+    do.call(curl::handle_setheaders, c(list(h, "Content-Type" = "application/json"), hdr))
+    curl::curl_fetch_multi(paste0(rl$base, "/_tunnel/poll"), pool = rl$pool, handle = h,
+      done = function(res) {
+        if (res$status_code == 404) { rl$stop <- TRUE; warning("the relay closed the class (R was busy for too long?)", call. = FALSE); return() }
+        if (res$status_code != 200) { rl$outbox <- c(sent, rl$outbox); rl$fails <- rl$fails + 1; later::later(poll, 2); return() }
+        rl$fails <- 0
+        rq <- jsonlite::fromJSON(rawToChar(res$content), simplifyVector = FALSE)$requests
+        for (r in rq) rl$outbox[[length(rl$outbox) + 1]] <- handle(r)
+        later::later(poll, 0)
+      },
+      fail = function(msg) { rl$outbox <- c(sent, rl$outbox); rl$fails <- rl$fails + 1; later::later(poll, 2) })
+  }
+  pump <- function() {
+    if (rl$stop) return()
+    curl::multi_run(timeout = 0, poll = TRUE, pool = rl$pool)
+    later::later(pump, 0.03)
+  }
+  poll(); pump()
+  invisible(rl)
+}
+
+relay_close <- function(rl) {
+  rl$stop <- TRUE
+  try(relay_post(paste0(rl$base, "/_tunnel/close"), "{}", list("X-Tunnel-Code" = rl$code, "X-Tunnel-Secret" = rl$secret), timeout = 5), silent = TRUE)
 }
