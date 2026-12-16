@@ -73,6 +73,9 @@
   body.net #card.large #qr { cursor: zoom-out; }
   body.net #card.large #url { font-size: 26px; }
   body.net.hide #hidden { padding-left: 270px; min-height: 420px; }
+  body:not(.net).noqr #qr, body:not(.net).noqr #url, body:not(.net).noqr #intro > div { display: none; }
+  body:not(.net).noqr header { padding: 8px 26px; }
+  body:not(.net).noqr h1 { font-size: 20px; margin: 0; }
 </style>
 </head>
 <body>
@@ -167,6 +170,11 @@ function el(tag, a, parent) {
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
+if (T.mode === "ego") {                                  // the QR button: take the code and the address away
+  const code = document.getElementById("code");
+  code.style.display = ""; code.classList.add("on");
+  code.addEventListener("click", () => { code.classList.toggle("on", !document.body.classList.toggle("noqr")); render(); });
+}
 if (T.mode !== "ego") {                                  // title, code, address and counts move into the graph
   document.body.classList.add("net");
   const card = document.getElementById("card");
