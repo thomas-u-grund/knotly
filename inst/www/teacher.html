@@ -111,7 +111,8 @@
         <option value="">Export…</option>
         <option value="rds">R data (.rds)</option>
         <option value="rdata">R workspace (.RData)</option>
-        <option value="rscript">R script (.R)</option>
+        <option value="rscript">R script, igraph (.R)</option>
+        <option value="statnet">R script, statnet (.R)</option>
         <option value="graphml">Network for R, Python, Gephi (GraphML)</option>
         <option value="nwdraw">Network for Stata (.nwdraw)</option>
         <option value="ties">Ties (CSV)</option>
@@ -724,7 +725,8 @@ function exported(what) {
         chr("kind", ties.map(t => kind(t) || null)), num("weight", ties.map(t => +(t.value === undefined ? 1 : t.value) || 0))]}];
     saveFile(what === "rds" ? "knotly-network.rds" : "knotly-network.RData", new Blob([rFile(tables, what === "rdata")]));
   }
-  if (what === "rscript") {
+  if (what === "rscript" || what === "statnet") {
+    const statnet = what === "statnet";
     // students type names: everything goes in as a quoted string, so that nothing can run as code
     const q = x => JSON.stringify(String(x).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[\ud800-\udfff]/gu, "?"));
     const column = (name, values) => "  " + q(name) + " = c(" + values.join(", ") + ")";
@@ -733,10 +735,14 @@ function exported(what) {
       .concat(answers.map(k => column(k, people.map(v => answer(v, k) ? q(answer(v, k)) : "NA")))));
     const edges = ties.length ? frame([column("from", ties.map(t => q(people[at.get(t.a)].label))), column("to", ties.map(t => q(people[at.get(t.b)].label))),
       column("kind", ties.map(t => kind(t) ? q(kind(t)) : "NA")), column("weight", ties.map(t => +(t.value === undefined ? 1 : t.value) || 0))])
-      : "data.frame(from = character(0), to = character(0))";
-    saveFile("knotly-network.R", "# made by knotly: source(\"knotly-network.R\") gives the network as the igraph object g\n" +
-      "vertices <- " + vertices + "\nedges <- " + edges + "\n" +
-      "g <- igraph::graph_from_data_frame(edges, directed = " + (T.directed ? "TRUE" : "FALSE") + ", vertices = vertices)\n", "text/plain");
+      : "data.frame(from = character(0), to = character(0), kind = character(0), weight = numeric(0))";
+    const directed = T.directed ? "TRUE" : "FALSE";
+    const build = statnet
+      ? "n <- network::as.network(edges, vertices = vertices, directed = " + directed + ", multiple = TRUE)\n"
+      : "g <- igraph::graph_from_data_frame(edges, directed = " + directed + ", vertices = vertices)\n";
+    const file = statnet ? "knotly-statnet.R" : "knotly-network.R";
+    saveFile(file, "# made by knotly: source(\"" + file + "\") gives the network as " + (statnet ? "the statnet object n" : "the igraph object g") + "\n" +
+      "vertices <- " + vertices + "\nedges <- " + edges + "\n" + build, "text/plain");
   }
   if (what === "nwdraw") {
     const clean = x => String(x).replace(/[\t\r\n]+/g, " ");
