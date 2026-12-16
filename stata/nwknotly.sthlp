@@ -23,7 +23,7 @@
 {cmd:nwknotly shared} [{cmd:,} {opt ros:ter(names)} {it:options}]
 
 {p 8 17 2}
-{cmd:nwknotly ego} [{cmd:,} {opt tit:le(text)} {opt ques:tion(text)} {opt rel:ay(url)}]
+{cmd:nwknotly ego} [{cmd:,} {opt ask:name(text)} {opt tit:le(text)} {opt ques:tion(text)} {opt rel:ay(url)}]
 
 {pstd}Get the results, end the class{p_end}
 
@@ -44,6 +44,7 @@
 {synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
 {synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
 {synopt:{opt noid:entify}}common canvas: students draw without giving a name{p_end}
+{synopt:{opt ask:name(text)}}ego: how participants write their own name, asked before they draw; {cmd:askname(none)}: not asked{p_end}
 {synopt:{opt now:ait}}do not wait for the result; use {cmd:nwknotly get} later{p_end}
 {synopt:{opt con:sent("text" ...)}}consent text; students agree before anything is recorded{p_end}
 {syntab:Questions (with a roster)}

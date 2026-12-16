@@ -74,6 +74,9 @@
 #'   on that page saves a file in your downloads, which \code{knotly_collect()} reads)
 #' @param consent for research: a text (or several lines) that students see first; nothing is recorded before they agree.
 #'   The times of consent, joining and answering are kept (node attributes, in UTC)
+#' @param ask_name ego class: participants give their own name before they draw; this text says how to write it.
+#'   It links the drawings on your screen, and \code{knotly_collect()} keeps it as the graph attribute \code{name}.
+#'   \code{FALSE}: do not ask
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
@@ -100,8 +103,10 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
                          question = NULL, css_question = NULL, rounds = NULL, about = NULL,
                          autosave = getOption("knotly.autosave", TRUE),
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
-                         run_in = getOption("knotly.run_in", "r"), consent = NULL, browse = interactive(), poll = 1.5) {
+                         run_in = getOption("knotly.run_in", "r"), consent = NULL,
+                         ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
+  ask_name <- if (mode == "ego" && is.character(ask_name) && nzchar(trimws(paste(ask_name, collapse = " ")))) trimws(paste(ask_name, collapse = " ")) else FALSE
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (!is.null(show)) {
     show <- match.arg(show, c("names", "alias", "none"))
@@ -164,7 +169,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
       directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
       consent = consent, pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
-      student = if (list_mode) for_phones else list(mode = mode, question = question, poll = round(poll * 1000), names = isTRUE(names),
+      student = if (list_mode) for_phones else list(mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), names = isTRUE(names),
                                                    identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
       screen = c(for_screen, saves = TRUE)), browse))
   }
@@ -193,7 +198,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
   }
-  data$classmode <- list(mode = mode, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), names = isTRUE(names),
+  data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
   cl$result <- result
@@ -529,7 +534,10 @@ knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
     s <- s[order(vapply(s, function(z) z$number, 1L))]
     out <- lapply(s, function(z) {
       g <- tryCatch(parse_nwdraw(strsplit(z$text, "\n", fixed = TRUE)[[1]]), error = function(e) NULL)
-      if (!is.null(g)) { igraph::graph_attr(g, "sent") <- isTRUE(z$final); igraph::graph_attr(g, "student") <- z$number }
+      if (!is.null(g)) {
+        igraph::graph_attr(g, "sent") <- isTRUE(z$final); igraph::graph_attr(g, "student") <- z$number
+        if (length(z$view$me) && nzchar(z$view$me)) igraph::graph_attr(g, "name") <- as.character(z$view$me)
+      }
       g
     })
     names(out) <- sprintf("#%d", vapply(s, function(z) z$number, 1L))

@@ -39,6 +39,7 @@ knotly_class(
   size_by = NULL,
   run_in = getOption("knotly.run_in", "r"),
   consent = NULL,
+  ask_name = "first name and first letter of your surname, e.g. Anna B",
   browse = interactive(),
   poll = 1.5
 )
@@ -134,6 +135,10 @@ on that page saves a file in your downloads, which \code{knotly_collect()} reads
 
 \item{consent}{for research: a text (or several lines) that students see first; nothing is recorded before they agree.
 The times of consent, joining and answering are kept (node attributes, in UTC)}
+
+\item{ask_name}{ego class: participants give their own name before they draw; this text says how to write it.
+It links the drawings on your screen, and \code{knotly_collect()} keeps it as the graph attribute \code{name}.
+\code{FALSE}: do not ask}
 
 \item{browse}{open your screen in the web browser}
 

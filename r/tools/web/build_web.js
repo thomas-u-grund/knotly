@@ -43,6 +43,10 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <textarea id="consent" placeholder="Who runs this study, what is collected, what it is used for, how long it is kept, that taking part is voluntary, and whom to contact."></textarea>
 <h2>Question</h2>
 <label for="question">What are students asked? (may stay empty)</label><input type="text" id="question" placeholder="Whom do you ask for advice?">
+<div data-for="ego">
+  <label for="askname">What participants write as their own name (empty: they are not asked)</label>
+  <input type="text" id="askname" value="first name and first letter of your surname, e.g. Anna B">
+</div>
 <div data-for="roster">
   <h2>Class list</h2>
   <textarea id="roster" placeholder="One name per line"></textarea>

@@ -208,8 +208,6 @@ function guides() {
   rings.forEach((name, i) => {
     el("text", {class: "ringtext", x: c.x + 4, y: c.y - c.r * (i + 1) / k + 13}, g).textContent = name;
   });
-  el("circle", {cx: c.x, cy: c.y, r: 9, fill: "#1d2733"}, g);
-  el("text", {class: "guidetext", x: c.x, y: c.y + 24, "text-anchor": "middle"}, g).textContent = "you";
 }
 
 function shapeEl(v, parent) {
@@ -225,9 +223,16 @@ const pairKey = t => { const i = nodes.indexOf(t.a), j = nodes.indexOf(t.b); ret
 function draw() {
   const gt = document.getElementById("ties"), gn = document.getElementById("nodes");
   gt.textContent = ""; gn.textContent = "";
-  if (isMap) {
+  if (isMap) {                                            // ties to "you": like any other tie
     const c = centre();
-    nodes.filter(v => v.ego).forEach(v => el("line", {x1: c.x, y1: c.y, x2: v.x, y2: v.y, stroke: "#1d2733", "stroke-width": 1, "stroke-dasharray": "2 3"}, gt));
+    nodes.filter(v => v.ego).forEach(v => {
+      const on = sel && sel.meTie === v, width = on ? 3.8 : 1.8, d = span(c.x, c.y, v.x, v.y, 0);
+      const free = Math.hypot(v.x - c.x, v.y - c.y) > 2 * (R + 4);
+      if (!free) return;
+      const p = {x1: d.start[0], y1: d.start[1], x2: d.head[0][0], y2: d.head[0][1]};
+      el("line", Object.assign({stroke: on ? "#1f6feb" : PLAIN, "stroke-width": width}, p), gt);
+      el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = {meTie: v}; draw(); panel(); });
+    });
   }
   const pairs = {};
   ties.forEach(t => (pairs[pairKey(t)] = pairs[pairKey(t)] || []).push(t));
@@ -252,7 +257,15 @@ function draw() {
     const h = el("circle", {class: "handle", cx: v.x + R, cy: v.y - R, r: 5}, gn);
     h.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: v}; });
   });
-  document.getElementById("status").textContent = nodes.length + " nodes, " + ties.length + " ties";
+  if (isMap) {                                            // "you" stays in the middle; drag from it to somebody
+    const c = centre(), g = el("g", {class: "node"}, gn);
+    el("circle", {cx: c.x, cy: c.y, r: R, fill: "#1d2733"}, g);
+    el("text", {x: c.x, y: c.y + R + 14, "text-anchor": "middle"}, g).textContent = "you";
+    const h = el("circle", {class: "handle", cx: c.x + R, cy: c.y - R, r: 5}, gn);
+    [g, h].forEach(e => e.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: centre(), me: true}; }));
+  }
+  const mine = isMap ? nodes.filter(v => v.ego).length : 0;
+  document.getElementById("status").textContent = nodes.length + " nodes, " + (ties.length + mine) + " ties";
 }
 
 function field(parent, label, value, onchange) {
@@ -282,6 +295,11 @@ function panel() {
   p.textContent = "";
   p.style.cssText = "display:flex;flex-direction:column;gap:8px";
   if (!sel) { html("p", {className: "help", textContent: "Click a node or a tie to edit it."}, p); return; }
+  if (sel.meTie) {
+    html("b", {textContent: "Tie you – " + sel.meTie.name}, p);
+    html("button", {textContent: "Delete"}, p).addEventListener("click", remove);
+    return;
+  }
   if (sel.a) {
     html("b", {textContent: "Tie " + sel.a.name + (directed ? " → " : " – ") + sel.b.name}, p);
     if (kinds.length) kindButtons(html("div", {className: "row"}, p), sel.kind, i => {
@@ -316,6 +334,7 @@ function panel() {
 }
 function remove() {
   if (!sel) return;
+  if (sel.meTie) { sel.meTie.ego = false; touch(sel.meTie); sel = null; draw(); panel(); return; }
   touch({deleted: sel});
   if (sel.a) ties = ties.filter(t => t !== sel);
   else { ties = ties.filter(t => t.a !== sel && t.b !== sel); nodes = nodes.filter(v => v !== sel); }
@@ -402,7 +421,8 @@ svg.addEventListener("pointerdown", ev => {
   drag = {pan: true, start: screen(ev), tx: view.tx, ty: view.ty, moved: false, at: point(ev)};
 });
 function addNode(p) {
-  const v = {id: rid(), name: freshName(), group: 1, shape: 1, ego: false, x: p.x, y: p.y, attrs: {}};
+  // in a class, somebody added to a map is tied to "you" at once; deleting the line unties them
+  const v = {id: rid(), name: freshName(), group: 1, shape: 1, ego: !!(DATA.classmode && isMap), x: p.x, y: p.y, attrs: {}};
   nodes.push(v); sel = v; touch(v); draw(); panel();
   const name = document.querySelector("#panel input[type=text]");
   if (name) { name.focus(); name.select(); }
@@ -426,8 +446,9 @@ window.addEventListener("pointerup", ev => {
   if (drag && drag.node) touch(drag.node);
   if (drag && drag.from) {
     const p = point(ev), v = nodeAt(p), c = centre();
-    if (v) addTie(drag.from, v);
-    else if (isMap && Math.hypot(p.x - c.x, p.y - c.y) <= 16) { drag.from.ego = true; touch(drag.from); }   // dragged onto "you"
+    if (drag.me) { if (v) { v.ego = true; touch(v); } }
+    else if (v) addTie(drag.from, v);
+    else if (isMap && Math.hypot(p.x - c.x, p.y - c.y) <= R + 10) { drag.from.ego = true; touch(drag.from); }   // dragged onto "you"
     document.getElementById("rubber").style.display = "none";
     draw(); panel();
   }
@@ -538,9 +559,13 @@ function picture() {
       P.push({t: "text", x: c.x + (c.r - 26) * Math.sin(m), y: c.y - (c.r - 26) * Math.cos(m), s: sectors[i], size: 13, color: "#8a96a3", anchor: "middle"});
     }
     rings.forEach((name, i) => P.push({t: "text", x: c.x + 4, y: c.y - c.r * (i + 1) / k + 13, s: name, size: 11.5, color: "#a3adb8", anchor: "start"}));
-    P.push({t: "circle", x: c.x, y: c.y, r: 9, fill: "#1d2733"});
-    P.push({t: "text", x: c.x, y: c.y + 24, s: "you", size: 13, color: "#8a96a3", anchor: "middle"});
-    nodes.filter(v => v.ego).forEach(v => P.push({t: "line", x1: c.x, y1: c.y, x2: v.x, y2: v.y, color: "#1d2733", w: 1, dash: [2, 3]}));
+    nodes.filter(v => v.ego).forEach(v => {
+      if (Math.hypot(v.x - c.x, v.y - c.y) <= 2 * (R + 4)) return;
+      const d = span(c.x, c.y, v.x, v.y, 0);
+      P.push({t: "line", x1: d.start[0], y1: d.start[1], x2: d.head[0][0], y2: d.head[0][1], color: PLAIN, w: 1.8});
+    });
+    P.push({t: "circle", x: c.x, y: c.y, r: R, fill: "#1d2733"});
+    P.push({t: "text", x: c.x, y: c.y + R + 14, s: "you", size: 12, color: "#1d2733", anchor: "middle"});
     box(c.x, c.y, c.r + 2);
   }
   const pairs = {};

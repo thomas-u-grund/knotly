@@ -7,7 +7,7 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse NOWait DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
@@ -174,6 +174,9 @@ program define nwknotly, rclass
 	foreach x of local consent {
 		mata: _nwk_consent = _nwk_consent + (_nwk_consent == "" ? "" : char(10)) + st_local("x")
 	}
+	// ego: what participants write as their own name before they draw; askname(none): not asked
+	if `"`askname'"' == "" local askname "first name and first letter of your surname, e.g. Anna B"
+	else if `"`askname'"' == "none" local askname ""
 	if `"`title'"' == "" local title = cond("`mode'" == "ego", "Draw your network", "Draw our network")
 	if `"`relay'"' == "" local relay "https://relay.knotly.workers.dev"
 	local pincode `"`setpin'"'
@@ -450,7 +453,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(question),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
 		"about", about, "labels", labels, "kinds", kinds))
-	else student = _nwk_obj(("mode", _nwk_q(mode), "question", _nwk_opt(question), "poll", "1500", "names", _nwk_bool(mode == "shared" & show != "none"),
+	else student = _nwk_obj(("mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify)))
 	screen = _nwk_obj(("mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify), "roster", _nwk_bool(list), "show", _nwk_q(show), "css", _nwk_bool(css != ""), "kinds", kinds,

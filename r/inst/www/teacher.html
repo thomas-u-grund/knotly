@@ -219,8 +219,11 @@ function picture(view, big) {
       const t = el("text", {x: 88 * Math.sin(m), y: -88 * Math.cos(m), "text-anchor": "middle", "font-size": 5.5 * u, fill: "#8a96a3"}, s);
       t.textContent = name;
     });
-    view.nodes.forEach((nd, i) => { if (nd[4]) el("line", {x1: 0, y1: 0, x2: P[i].x, y2: P[i].y, stroke: "#1d2733", "stroke-width": 0.5 * u, "stroke-dasharray": `${1.5 * u} ${2 * u}`}, s); });
-    el("circle", {cx: 0, cy: 0, r: 4 * u, fill: "#1d2733"}, s);
+    view.nodes.forEach((nd, i) => {                          // ties to "you", from node to node like the others
+      const len = Math.hypot(P[i].x, P[i].y), a = r * 1.25, b = r * (nd[7] || 1) * 1.25;
+      if (nd[4] && len > a + b) el("line", {x1: P[i].x * a / len, y1: P[i].y * a / len, x2: P[i].x * (1 - b / len), y2: P[i].y * (1 - b / len), stroke: PLAIN, "stroke-width": lw}, s);
+    });
+    el("circle", {cx: 0, cy: 0, r: r, fill: "#1d2733"}, s);
   }
   // one line for each pair and kind, with a head at every end somebody points to; the line ends where the head
   // begins, and both stop a little short of the node
@@ -303,7 +306,7 @@ function mergeEgos(students, same) {
     view.ties.forEach(t => { if (alter[t[0]] && alter[t[1]]) tie(alter[t[0]], alter[t[1]], t[2] || 0, view.directed); });
     // everybody in somebody's drawing belongs to that person's network
     const tied = new Set(Array.from(ties.values()).map(t => [t.a, t.b].sort().join("|")));
-    alter.forEach(a => { if (!tied.has([me.id, a.id].sort().join("|"))) tie(me, a, 0, view.directed); });
+    alter.forEach((a, i) => { if ((!view.map || view.nodes[i][4]) && !tied.has([me.id, a.id].sort().join("|"))) tie(me, a, 0, view.directed); });
   });
   const out = Array.from(nodes.values());
   return {nodes: out, ties: Array.from(ties.values()), shared: out.filter(v => v.drawings.size > 1).length};

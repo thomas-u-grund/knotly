@@ -74,10 +74,11 @@ function knotlyConfig(f, random) {
     : 'As you see it: who would say "' + labels[0] + '" about whom?';
   const page = {directed: directed ? 1 : 0, map: mode === "ego" ? 1 : 0, rings: ["1", "2", "3"], sectors: ["family", "friends", "work", "others"],
     colors: COLORS, kinds: kinds, attrs: [], nodes: [], ties: [], tieColors: TIE_COLORS};
+  const askName = String(f.askName === undefined ? "first name and first letter of your surname, e.g. Anna B" : f.askName).trim() || false;
   const student = list
     ? {title: title, css: css, poll: 1500, question: question, tieColors: TIE_COLORS, cssQuestion: cssQuestion,
        rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds}
-    : {mode: mode, question: question, poll: 1500, names: names, identify: identify};
+    : {mode: mode, askName: mode === "ego" && askName, question: question, poll: 1500, names: names, identify: identify};
   const screen = {mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
     kinds: kinds, about: about, colorBy: by(f.colorBy), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
     colors: COLORS, saves: true, client: "web"};
@@ -148,7 +149,7 @@ $("form").addEventListener("submit", ev => {
   const v = id => $(id).value;
   let cfg;
   try {
-    cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), label1: v("label1"), label2: v("label2"),
+    cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), askName: v("askname"), label1: v("label1"), label2: v("label2"),
       rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"),
       consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
       identify: $("identify").checked, relay: $("relay").value.trim() || (window.KNOTLY_OWN_RELAY ? location.origin : "https://relay.knotly.workers.dev")}, random);

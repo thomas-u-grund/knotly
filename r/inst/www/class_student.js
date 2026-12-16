@@ -44,7 +44,7 @@ function startClass() {
   const post = (path, body) => routes[path](body);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const HOW = "<b>Tap</b> empty space to add a person and type the name. <b>Drag</b> from the small circle to another person" +
-    (isMap ? " or to the middle (you)" : "") + " to tie them. Drag a person to move them.";
+    " to tie them. Drag a person to move them." + (isMap ? " Everybody you add is tied to <b>you</b>; tap a line and Delete if not." : "") + (C.askName ? " Write names the same way as your own." : "");
   function info() {
     if (wire.problem) { bar.innerHTML = "<b>" + wire.problem + "</b>"; return; }
     const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
@@ -69,18 +69,43 @@ function startClass() {
   }
   function fail() { lost++; info(); }
 
-  // ego class: who drew this, if they want to say; used only to link the drawings on the teacher's screen
+  // the drawing area changes size when fields appear around it: the rings, "you" and the people must move with it
+  if (window.ResizeObserver) new ResizeObserver(() => window.dispatchEvent(new Event("resize"))).observe(svg);
+
+  // ego class: who drew this, asked before anything is drawn (C.askName says how to write it); used to link
+  // the drawings on the teacher's screen
   let own = "";
-  if (C.mode === "ego") {
+  const named = () => !C.askName || own.trim().length >= 2;
+  if (C.mode === "ego" && C.askName) {
     try { own = localStorage.getItem("knotly_own_" + C.code) || ""; } catch (e) { own = ""; }
-    const row = document.createElement("label"), field = document.createElement("input");
+    const keep = () => { try { localStorage.setItem("knotly_own_" + C.code, own); } catch (e) { /* private window */ } };
+    const make = (tag, parent, text, style) => {
+      const e = parent.appendChild(document.createElement(tag));
+      if (text) e.textContent = text;
+      e.style.cssText = style || "";
+      return e;
+    };
+    const row = make("label", document.createDocumentFragment(), "Your name", "display:block;padding:8px 14px 2px");
+    const field = make("input", row, "", "font:inherit;width:100%;box-sizing:border-box");
+    field.type = "text"; field.maxLength = 60; field.value = own;
+    field.addEventListener("input", () => { own = field.value; keep(); touch(); });
     row.id = "ownname";
-    row.style.cssText = "display:block;padding:8px 14px 2px";
-    row.textContent = "Your name (optional, to link your network with others): ";
-    field.type = "text"; field.maxLength = 60; field.value = own; field.style.font = "inherit";
-    field.addEventListener("input", () => { own = field.value; try { localStorage.setItem("knotly_own_" + C.code, own); } catch (e) { /* private window */ } touch(); });
-    row.appendChild(field);
     bar.before(row);
+    if (!named()) {
+      const gate = make("form", document.body, "", "position:fixed;inset:0;z-index:15;background:#fff;color:#1d2733;overflow:auto;padding:26px;font:17px/1.5 sans-serif");
+      gate.id = "namegate";
+      make("h2", gate, "Who are you?");
+      make("p", gate, "Please write: " + C.askName);
+      const first = make("input", gate, "", "font:inherit;width:100%;max-width:420px;box-sizing:border-box;padding:8px");
+      first.type = "text"; first.maxLength = 60;
+      make("p", gate, "Your name is used to link your network with those of others. Write the people you add in the same way.", "color:#5b6876;font-size:15px");
+      make("button", gate, "Start", "font:inherit;padding:9px 22px").type = "submit";
+      gate.addEventListener("submit", ev => {
+        ev.preventDefault();
+        if (first.value.trim().length < 2) { first.focus(); return; }
+        own = field.value = first.value.trim(); keep(); gate.remove(); touch();
+      });
+    }
   }
 
   // a small description of the drawing for the teacher's live view: positions upwards, a map from -100 to 100
@@ -97,6 +122,7 @@ function startClass() {
     sendBtn.textContent = "Send";
     sendBtn.addEventListener("click", () => {
       const names = nodes.map(v => clean(v.name));
+      if (!named()) { status.textContent = "Write your name first."; return; }
       if (!nodes.length) { status.textContent = "Draw at least one person first."; return; }
       if (names.some(n => !n) || new Set(names).size !== names.length) { status.textContent = "Every person needs their own name."; return; }
       wantFinal = true; changes++; push();

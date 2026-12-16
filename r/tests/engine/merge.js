@@ -21,3 +21,7 @@ test("similar names are only suggested, and accepted ones are joined", () => {
   assert.equal(mergeEgos(d, {}).shared, 0);
   assert.equal(mergeEgos(d, {"t grund": "thomas grund"}).shared, 1);
 });
+test("in a map the participant is tied only to those tied to \"you\"", () => {
+  const m = mergeEgos([{number: 1, view: {map: 1, me: "Anna B", nodes: [[0, 0, 1, 1, 1, "Ben"], [0, 0, 1, 1, 0, "Carla"]], ties: []}}], {});
+  assert.equal(m.ties.length, 1);
+});

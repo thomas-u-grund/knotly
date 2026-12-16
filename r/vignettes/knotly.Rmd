@@ -275,8 +275,10 @@ always show the names. In a small class people may still be recognised from the 
 ## Merging personal networks
 
 In an ego class everybody draws their own network. Behind the gear, **Merge the networks** joins them on your
-screen: the same name is the same person, and somebody who took part is circled. Participants may give their own
-name on the phone (optional), which also links them to those who named them.
+screen: the same name is the same person, and somebody who took part is circled. Participants give their own
+name before they draw, which also links them to those who named them. `ask_name` says how to write it, for example
+`knotly_class("ego", ask_name = "first name and first letter of your surname")`; `ask_name = FALSE` does not ask.
+In a map, everybody a participant adds is tied to "you" in the middle, unless they delete that line.
 
 This is an experiment rather than a measurement. One person may be written in several ways, and two people may
 share a name. Capitals, accents and punctuation are ignored; words such as "Mum" or "boss" are never joined; **Check
