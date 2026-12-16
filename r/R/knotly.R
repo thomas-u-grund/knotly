@@ -32,7 +32,8 @@
 #' g <- knotly()
 #' plot(g)                                   # where you put the nodes
 #' g <- knotly(g, attributes = "age")        # change it
-#' m <- knotly(map = TRUE, sectors = c("family", "friends", "work"), rings = c("very close", "close", "known"))
+#' m <- knotly(map = TRUE, sectors = c("family", "friends", "work"),
+#'             rings = c("very close", "close", "known"))
 #' }
 #' @export
 knotly <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),

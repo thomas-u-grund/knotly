@@ -67,6 +67,7 @@ The page is served by R itself, on this computer only (127.0.0.1), and nothing l
 g <- knotly()
 plot(g)                                   # where you put the nodes
 g <- knotly(g, attributes = "age")        # change it
-m <- knotly(map = TRUE, sectors = c("family", "friends", "work"), rings = c("very close", "close", "known"))
+m <- knotly(map = TRUE, sectors = c("family", "friends", "work"),
+            rings = c("very close", "close", "known"))
 }
 }
