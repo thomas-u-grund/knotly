@@ -161,9 +161,16 @@
   }
   show();
   poll();
-  window.addEventListener("beforeunload", ev => {
+  const warn = ev => {
     try { localStorage.setItem(store, snapshot()); } catch (e) {}
     ev.preventDefault();
-  });
-  window.knotlyHost = {url: () => url, engine: engine};
+  };
+  window.addEventListener("beforeunload", warn);
+  // Exit on the screen: the class is kept, and the browser does not ask a second time
+  const leave = () => {
+    try { localStorage.setItem(store, snapshot()); } catch (e) {}
+    window.removeEventListener("beforeunload", warn);
+    location.reload();
+  };
+  window.knotlyHost = {url: () => url, engine: engine, leave: leave};
 })();

@@ -94,6 +94,12 @@ body.net #big svg { overflow: hidden; touch-action: none; }
 #exportlist > * { flex: none; }
 #exportlist button { text-align: left; font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; cursor: pointer; }
 #send.labelled { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+#exitask { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(20, 28, 38, .55); align-items: center; justify-content: center; }
+#exitask.open { display: flex; }
+#exitask > div { background: #fff; border-radius: 14px; padding: 24px; width: min(420px, 92vw); display: flex; flex-direction: column; gap: 10px; }
+#exitask h2 { margin: 0; font-size: 22px; } #exitask p { margin: 0 0 8px; color: #5b6876; }
+#exitask button { font: inherit; padding: 10px; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; cursor: pointer; }
+#exitask button:first-of-type { background: #1d2733; border-color: #1d2733; color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -1195,6 +1201,46 @@ if (T.client === "web") {
   wrap.append(button, list); send.after(wrap);
   button.addEventListener("click", () => list.classList.toggle("open"));
   document.addEventListener("click", ev => { if (!wrap.contains(ev.target)) list.classList.remove("open"); });
+}
+// ---- Exit: ask about saving first
+{
+  const web = T.client === "web", to = T.client === "stata" ? "Stata" : "R";
+  const button = document.createElement("button"), ask = document.createElement("div");
+  button.id = "exit"; button.className = "icon"; button.title = "Exit"; button.setAttribute("aria-label", "Exit");
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>';
+  document.getElementById("settings").after(button);
+  ask.id = "exitask"; ask.setAttribute("role", "dialog"); ask.setAttribute("aria-modal", "true"); ask.setAttribute("aria-label", "Exit");
+  const box = ask.appendChild(document.createElement("div"));
+  const add = (tag, text) => { const e = box.appendChild(document.createElement(tag)); e.textContent = text; return e; };
+  add("h2", "Save before you leave?");
+  add("p", web ? "Phones can send nothing more once you leave. You can go on with the class from the setup page, in this browser, for 7 days."
+    : "Send the result to " + to + " first, unless you have done so.");
+  const close = () => ask.classList.remove("open");
+  const gone = () => {                                       // R and Stata: nothing to go back to
+    if (window.parent !== window && window.parent.knotlyHost) window.parent.onbeforeunload = null;
+    window.close();                                          // works only for a tab the program opened
+    box.textContent = "";                                    // the screen stays behind: it goes on being refreshed
+    add("h2", "You can close this tab now.");
+    ask.style.background = "#f4f6f8";
+    ask.classList.add("open");
+  };
+  const leave = () => web ? window.parent.knotlyHost.leave() : gone();
+  add("button", web ? "Save a backup and exit" : "Send to " + to + " and exit").addEventListener("click", () => {
+    if (web) {
+      const select = document.getElementById("export");
+      select.value = "full:backup"; select.dispatchEvent(new Event("change"));
+      close(); setTimeout(leave, 1200);                      // the download gets going first
+    } else {
+      fetch(T.base + "/send", {method: "POST"}).then(r => r.json())
+        .then(r => { if (r.ok) leave(); else { close(); document.getElementById("said").textContent = r.error; } })
+        .catch(() => { close(); document.getElementById("said").textContent = to + " did not answer"; });
+    }
+  });
+  add("button", "Exit without saving").addEventListener("click", leave);
+  add("button", "Cancel").addEventListener("click", close);
+  document.body.appendChild(ask);
+  button.addEventListener("click", () => ask.classList.add("open"));
+  ask.addEventListener("click", ev => { if (ev.target === ask && box.querySelector("button")) close(); });
 }
 </script>
 </body>
