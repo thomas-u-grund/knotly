@@ -46,7 +46,7 @@ The result is an ordinary `igraph` object. `plot(g)` draws the nodes where you p
 ```{r, eval = FALSE}
 g <- igraph::make_ring(6)
 g <- knotly(g)
-igraph::V(g)$age <- c(21, 22, 25, 23, 21, 24)
+igraph::V(g)$age <- sample(20:30, igraph::vcount(g), replace = TRUE)   # one age per node, however many
 g <- knotly(g, attributes = "age")        # show and change age on the page
 ```
 
