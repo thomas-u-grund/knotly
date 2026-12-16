@@ -2,5 +2,3 @@
 ^.*\.Rproj$
 ^knotly-.*\.rds$
 ^tests/engine$
-^brand$
-^web$

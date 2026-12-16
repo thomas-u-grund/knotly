@@ -8,7 +8,7 @@ Description: Draw a network in the web browser with the mouse or a finger and ge
     answer on their phones while the network grows on the instructor's screen. Includes rosters, several
     questions, cognitive social structures, and export to 'igraph', 'network' and other formats. The drawing
     file format is that of 'nwdraw' of the 'nwcommands' for 'Stata'.
-URL: https://github.com/thomas-u-grund/knotly-r
+URL: https://github.com/thomas-u-grund/knotly
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.1)

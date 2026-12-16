@@ -1,32 +1,32 @@
-<p align="center"><img src="img/knotly-web.png" alt="knotly" height="110"></p>
+<p align="center"><img src="docs/img/knotly-web.png" alt="knotly" height="110"></p>
 
 # knotly
 
 Collect network data: live in a room, or inside your survey. For research and for teaching.
 
-<img src="img/teacher-screen.png" alt="The teacher's screen: a QR code and the network of the class" width="100%">
+<img src="docs/img/teacher-screen.png" alt="The teacher's screen: a QR code and the network of the class" width="100%">
 
 ## Three ways to use it
 
 | | | Start |
 |---|---|---|
-| **knotly web** | no software: fill in a form | [open the form](web/index.html) |
-| <img src="img/knotly-r-hex.png" alt="knotly R package" height="90"> | R package, results as `igraph` or `network` | [knotly-r](https://github.com/thomas-u-grund/knotly-r) |
-| <img src="img/nwknotly.png" alt="nwknotly" height="60"> | Stata, part of the nwcommands family | [nwknotly](https://github.com/thomas-u-grund/nwknotly) |
+| **knotly web** | no software: fill in a form | [open the form](docs/web/index.html) |
+| <img src="docs/img/knotly-r-hex.png" alt="knotly R package" height="90"> | R package, results as `igraph` or `network` | [r/](r/) |
+| <img src="docs/img/nwknotly.png" alt="nwknotly" height="60"> | Stata, part of the nwcommands family | [stata/](stata/) |
 
 ## Host it yourself
 
-[knotly-selfhost.zip](knotly-selfhost.zip) (or the folder [selfhost/](selfhost/)): the web version and the relay on your own server.
+[knotly-selfhost.zip](docs/knotly-selfhost.zip) (or the folder [selfhost/](selfhost/)): the web version and the relay on your own server.
 
 ## For research
 
 Consent before anything is recorded, personal codes, times, who reported each tie, and cognitive social structure.
-Or put the [network question into your survey](web/survey.html) (LimeSurvey, Qualtrics, other tools).
+Or put the [network question into your survey](docs/web/survey.html) (LimeSurvey, Qualtrics, other tools).
 
 ## R
 
 ```r
-remotes::install_github("thomas-u-grund/knotly-r")
+remotes::install_github("thomas-u-grund/knotly", subdir = "r")
 library(knotly)
 cl <- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David"))
 g <- knotly_collect(cl)
@@ -37,14 +37,14 @@ g <- knotly_collect(cl)
 Needs `nwcommands` 3.57.1 or later.
 
 ```stata
-net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/nwknotly/main/") replace
+net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/") replace
 nwknotly shared, roster(Anna Ben Carla David)
 nwknotly get, nwclear
 ```
 
 ## What students do
 
-<img src="img/phone.png" alt="The phone of a student" width="260">
+<img src="docs/img/phone.png" alt="The phone of a student" width="260">
 
 They scan the code, tap their name and mark their classmates. No app and no account.
 
@@ -54,6 +54,18 @@ Your computer runs the class. Phones and your computer talk through a relay; the
 that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message
 sizes, and whoever controls it could alter the page it delivers. Tell students what you collect and why, and
 check your university's rules before using the answers for research.
+
+## In this repository
+
+| Folder | Contents |
+|---|---|
+| `r/` | the R package, with the sources of all pages (`r/inst/www`) and the relay (`r/inst/relay`) |
+| `stata/` | `nwknotly` |
+| `docs/` | the website and the web version |
+| `selfhost/` | what you need to host knotly yourself |
+| `brand/` | logos |
+
+`./build.sh` rebuilds the pages and copies them into `docs/`, `selfhost/` and `stata/`.
 
 ## Author
 

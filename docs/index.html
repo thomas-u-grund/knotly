@@ -24,18 +24,18 @@ a { color: #b46500; } pre { background: #f5f6f8; border-radius: 10px; padding: 1
 <h2>Three ways to use it</h2>
 <div class="ways">
 <div class="way"><div class="logo"><img src="img/knotly-web.png" alt="knotly web"></div><p>No software. Paste or upload your class list and start. Save the network for R, Stata, Gephi or a spreadsheet.</p><p><a href="web/index.html">Open the form</a></p></div>
-<div class="way"><div class="logo"><img src="img/knotly-r-hex.png" alt="knotly R package"></div><p>Set up the class in R and get the result as an <code>igraph</code> or <code>network</code> object. You can also draw networks yourself.</p><p><a href="https://github.com/thomas-u-grund/knotly-r">R package</a></p></div>
-<div class="way"><div class="logo"><img src="img/nwknotly.png" alt="nwknotly"></div><p>Set up the class in Stata and load the network into nwcommands.</p><p><a href="https://github.com/thomas-u-grund/nwknotly">Stata package</a></p></div>
+<div class="way"><div class="logo"><img src="img/knotly-r-hex.png" alt="knotly R package"></div><p>Set up the class in R and get the result as an <code>igraph</code> or <code>network</code> object. You can also draw networks yourself.</p><p><a href="https://github.com/thomas-u-grund/knotly/tree/main/r">R package</a></p></div>
+<div class="way"><div class="logo"><img src="img/nwknotly.png" alt="nwknotly"></div><p>Set up the class in Stata and load the network into nwcommands.</p><p><a href="https://github.com/thomas-u-grund/knotly/tree/main/stata">Stata package</a></p></div>
 </div>
 
 <h2>R</h2>
-<pre>remotes::install_github("thomas-u-grund/knotly-r")
+<pre>remotes::install_github("thomas-u-grund/knotly", subdir = "r")
 library(knotly)
 cl &lt;- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David"))
 g &lt;- knotly_collect(cl)</pre>
 <h2>Stata</h2>
 <p>Needs nwcommands 3.57.1 or later.</p>
-<pre>net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/nwknotly/main/") replace
+<pre>net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/knotly/main/stata/") replace
 nwknotly shared, roster(Anna Ben Carla David)
 nwknotly get, nwclear</pre>
 

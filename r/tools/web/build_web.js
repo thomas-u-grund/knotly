@@ -1,4 +1,4 @@
-// node tools/web/build_web.js : knotly web, one self-contained page (web/index.html): a setup form and the class page.
+// node tools/web/build_web.js : knotly web, one self-contained page (docs/web/index.html): a setup form and the class page.
 "use strict";
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..", ".."), www = path.join(root, "inst", "www");
@@ -6,7 +6,7 @@ const read = f => fs.readFileSync(path.join(www, f), "utf8");
 const inline = x => JSON.stringify(x).replace(/</g, "\\u003c");
 const safe = s => s.replace(/<\/script/gi, "<\\/script");
 const script = s => "<script>\n" + safe(s) + "\n</script>";
-const logo = "data:image/png;base64," + fs.readFileSync(path.join(root, "brand", "knotly-web.png")).toString("base64");
+const logo = "data:image/png;base64," + fs.readFileSync(path.join(root, "..", "brand", "knotly-web.png")).toString("base64");
 const templates = {teacher: read("teacher.html"), roster: read("roster_student.html"), draw: read("knotly.html"),
                    seal: read("seal.js"), classStudent: read("class_student.js")};
 const page = `<!DOCTYPE html>
@@ -94,8 +94,8 @@ ${safe(read("host.js"))}
 ${script(fs.readFileSync(path.join(__dirname, "setup.js"), "utf8"))}
 </body></html>
 `;
-fs.writeFileSync(path.join(root, "web", "index.html"), page);
-console.log("web/index.html", page.length, "bytes");
+fs.writeFileSync(path.join(root, "..", "docs", "web", "index.html"), page);
+console.log("docs/web/index.html", page.length, "bytes");
 
 // ---- the survey builder
 const pieces = {code: read("survey.js"), limesurvey: read("survey_limesurvey.txt"), qualtrics: read("survey_qualtrics.txt"), html: read("survey_html.txt")};
@@ -144,5 +144,5 @@ ${script("const PIECES = " + inline(pieces) + ";")}
 ${script(fs.readFileSync(path.join(__dirname, "survey_tools.js"), "utf8"))}
 </body></html>
 `;
-fs.writeFileSync(path.join(root, "web", "survey.html"), survey);
-console.log("web/survey.html", survey.length, "bytes");
+fs.writeFileSync(path.join(root, "..", "docs", "web", "survey.html"), survey);
+console.log("docs/web/survey.html", survey.length, "bytes");

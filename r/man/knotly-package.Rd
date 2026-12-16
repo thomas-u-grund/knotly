@@ -12,7 +12,7 @@ Start with \code{vignette("knotly")}. The main functions are \code{\link{knotly}
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/thomas-u-grund/knotly-r}
+  \item \url{https://github.com/thomas-u-grund/knotly}
 }
 
 }
