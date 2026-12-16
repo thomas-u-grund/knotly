@@ -14,8 +14,8 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 6)
 ```
 
-knotly lets you draw a network in the web browser and get it in R as an `igraph` object. It also lets a whole
-class build a network together: students scan a code, answer on their phones, and the network grows on your
+knotly lets you draw a network in the web browser and get it in R as an `igraph` object. It also collects
+network data from a group, for research or for teaching: a whole class can build a network together: students scan a code, answer on their phones, and the network grows on your
 screen.
 
 This guide goes from the simplest use to the full classroom setup, and then to the analysis. Code that opens a
@@ -271,6 +271,61 @@ always show the names. In a small class people may still be recognised from the 
   logging, not against that.
 * **Students report on each other.** Tell them what is collected and why, and check your university's rules
   before using the answers for research.
+
+# Collecting data for research
+
+The same setup can collect network data for a study. Turn these on:
+
+```{r, eval = FALSE}
+cl <- knotly_class("shared", roster = names, codes = TRUE,
+                   consent = c("Study of support networks, University of ... (contact: ...).",
+                               "We record whom you name, with your name. Data are kept for ... years.",
+                               "Taking part is voluntary."))
+knotly_codes(cl)          # send each person their own code
+```
+
+* **Consent** is shown first. Nothing about a person is recorded before they agree.
+* **Codes** say who somebody is, and the list of names is shown only after a valid code.
+* **Times** of consent, joining and answering are kept as node attributes (UTC).
+* **Saving**: in R the class is written to an `.rds` file as it runs. With `run_in = "browser"`, and in knotly
+  web, the data are in the browser until you export them: behind the gear, *Research: everything, as a backup*.
+
+What knotly does not do for you: ethics approval, informing people who are named but do not take part,
+pseudonymising, and deleting data when you said you would. The default relay runs on a private Cloudflare
+account; if your university requires its own infrastructure, host the relay yourself
+(`system.file("relay", package = "knotly")`), or use the survey question below, which needs no relay.
+
+## A network question inside a survey
+
+People answer in your survey tool, whenever they like, and the answer is saved with the rest of the survey.
+
+```{r, eval = FALSE}
+knotly_survey_question(roster = names,
+                       questions = c(advice = "Whom do you ask for advice?",
+                                     friends = "Who are your friends?"),
+                       tool = "limesurvey", file = "question.txt")
+```
+
+| `tool` | Where to paste the code |
+|---|---|
+| `"limesurvey"` | a question of type *Long free text*, in the source view of the question text (scripts must be allowed) |
+| `"qualtrics"` | a *Text entry* question, under *JavaScript* |
+| `"html"` | any tool that lets you add HTML; give `field`, the id of the text field it stores |
+
+With `roster = NULL` people type names themselves, which makes it a name generator for personal networks. The
+names of a roster are part of the survey page, so whoever can open the survey can read them.
+
+After the survey, export the answers and read the column of this question:
+
+```{r}
+answers <- c(
+  '{"knotly":1,"me":"Anna","ties":[["advice","Ben","out"]],"at":"2026-12-16T10:00:00Z"}',
+  '{"knotly":1,"me":"Ben","ties":[["advice","Anna","out"]],"at":"2026-12-16T10:05:00Z"}')
+knotly_survey_read(answers)
+```
+
+Give `respondent =` if the survey knows who answered. Test the question in your own installation, with a few
+made-up answers, before you collect real data.
 
 # Run the class in your browser
 

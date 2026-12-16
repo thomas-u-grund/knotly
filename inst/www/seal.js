@@ -28,3 +28,31 @@ function sealer(wanted) {
     }
   };
 }
+// consent: nothing is recorded before the person agrees; the server says when it wants it
+function consentGate(send) {
+  let agreed = false, waiting = null;
+  function ask(text) {
+    return waiting || (waiting = new Promise((yes, no) => {
+      const box = document.createElement("div");
+      box.id = "consent";
+      box.style.cssText = "position:fixed;inset:0;z-index:20;background:#fff;color:#1d2733;overflow:auto;padding:22px;font:16px/1.5 sans-serif";
+      const say = document.createElement("p");
+      say.style.whiteSpace = "pre-wrap";
+      say.textContent = text;
+      box.appendChild(say);
+      const button = (label, style, then) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = label;
+        b.style.cssText = "font:inherit;display:block;width:100%;margin-top:10px;padding:12px;border-radius:8px;border:1px solid #c3ccd5;" + style;
+        b.addEventListener("click", then);
+        box.appendChild(b);
+      };
+      button("I agree to take part", "background:#1f6feb;color:#fff", () => { agreed = true; box.remove(); yes(); });
+      button("I do not agree", "background:#fff", () => { box.textContent = "Thank you. Nothing was recorded. You can close this page."; no(new Error("no consent")); });
+      document.body.appendChild(box);
+    }));
+  }
+  const attempt = body => send(Object.assign(agreed ? {consent: true} : {}, body))
+    .then(r => r.consent && !agreed ? ask(r.consent).then(() => attempt(body)) : r);
+  return attempt;
+}

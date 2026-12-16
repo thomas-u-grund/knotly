@@ -37,7 +37,7 @@ read_result <- function(file, cl = new.env()) {
   cl$about <- stats::setNames(lapply(cf$about, function(a) text(a$choices)), vapply(cf$about, function(a) a$name, ""))
   cl$css <- cf$css; cl$css_size <- max(2L, as.integer(cf$cssSize %||% 8L)); cl$show <- cf$show %||% "names"
   cl$open <- isTRUE(s$open)
-  for (k in c("students", "nodes", "ties", "claimed", "reports", "aside", "first")) assign(k, as.list(s[[k]]), envir = cl)
+  for (k in c("students", "nodes", "ties", "claimed", "reports", "aside", "first", "consented", "joined")) assign(k, as.list(s[[k]]), envir = cl)
   cl$reports <- lapply(cl$reports, function(x) { x$unsure <- if (length(x$unsure)) text(x$unsure); x })
   cl$subset <- lapply(as.list(s$subset), text)
   cl$alias <- if (length(s$alias)) unlist(s$alias) else character(0)

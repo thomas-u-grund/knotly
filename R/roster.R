@@ -28,6 +28,9 @@ held_by <- function(cl, sid) {
   if (length(i)) names(cl$claimed)[i[1]] else NULL
 }
 
+# a time in UTC, as text; NA if there is none
+iso <- function(t) if (length(t)) format(as.POSIXct(t, origin = "1970-01-01", tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ") else NA_character_
+
 # all reported ties: one row per from, to and kind, with who reported it
 roster_ties <- function(cl) {
   rows <- list()
@@ -78,21 +81,27 @@ roster_join <- function(cl, sid, name, code = NULL) {
          subset = if (identical(cl$css, "random")) I(unname(vapply(css_subset(cl, id), nm, ""))))
   }
   if (!is.null(id)) return(state(id))                 # one phone, one name, until you release it
-  if (is.null(name)) return(list(open = cl$open, roster = everyone, taken = taken()))
-  if (!cl$open) return(list(open = FALSE, error = "Entries are closed.", taken = taken()))
-  id <- roster_id(cl, as.character(name))
+  # with personal codes nobody sees the list without one
+  hide <- function(x) { if (!is.null(cl$codes)) { x$roster <- NULL; x$taken <- NULL; x$code <- TRUE }; x }
+  given <- toupper(trimws(as.character(code %||% "")))
+  asked <- !is.null(name)
+  if (!asked && !(!is.null(cl$codes) && any(nzchar(given)))) return(hide(list(open = cl$open, roster = everyone, taken = taken())))
+  if (!cl$open) return(hide(list(open = FALSE, error = "Entries are closed.", taken = taken())))
+  id <- if (asked) roster_id(cl, as.character(name))
+  if (!is.null(cl$codes)) {                           # the code says who it is
+    if (too_many(cl)) return(hide(list(open = cl$open, error = "Too many wrong tries. Wait a minute.")))
+    owner <- if (any(nzchar(given))) names(cl$codes)[match(given[1], cl$codes)] else NA_character_
+    if (is.na(owner) || (asked && !identical(owner, as.character(name)))) {
+      if (any(nzchar(given))) cl$wrong <- c(cl$wrong, as.numeric(Sys.time()))
+      return(hide(list(open = cl$open, error = if (any(nzchar(given))) "That code is not right.")))
+    }
+    id <- roster_id(cl, owner)
+  }
   if (is.null(id)) return(list(open = cl$open, error = "Please choose your name from the list.", taken = taken()))
   if (!is.null(cl$claimed[[id]]))
-    return(list(open = cl$open, error = paste0(name, " is already taken. If that is you, tell your teacher."), taken = taken()))
-  if (!is.null(cl$codes)) {
-    given <- toupper(trimws(as.character(code %||% "")))
-    if (too_many(cl)) return(list(open = cl$open, error = "Too many wrong tries. Wait a minute.", taken = taken()))
-    if (!identical(given, cl$codes[[cl$nodes[[id]]$name]])) {
-      if (any(nzchar(given))) cl$wrong <- c(cl$wrong, as.numeric(Sys.time()))
-      return(list(open = cl$open, code = TRUE, error = if (any(nzchar(given))) "That code is not right.", taken = taken()))
-    }
-  }
+    return(hide(list(open = cl$open, error = paste0(cl$nodes[[id]]$name, " is already taken. If that is you, tell your teacher."), taken = taken())))
   cl$claimed[[id]] <- sid
+  cl$joined[[id]] <- as.numeric(Sys.time())
   state(id)
 }
 
@@ -111,7 +120,7 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
     if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
     list(other = other, dir = dir, kind = kind)
   })
-  r <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done))
+  r <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done), at = as.numeric(Sys.time()))
   if (!is.null(cl$css)) {
     r$css <- clean_css(cl, id, r$ties, css)
     r$unsure <- unlist(lapply(utils::head(unsure, 2000), function(n) roster_id(cl, as.character(n))))
@@ -141,6 +150,7 @@ knotly_release <- function(cl, name, keep = FALSE) {
   id <- roster_id(cl, name)
   if (is.null(id)) stop(name, " is not on the roster", call. = FALSE)
   cl$claimed[[id]] <- NULL
+  cl$joined[[id]] <- NULL
   on.exit(save_soon(cl))
   if (!keep && !is.null(cl$reports[[id]])) {
     cl$aside[[name]] <- c(cl$aside[[name]], list(cl$reports[[id]]))
@@ -169,6 +179,9 @@ roster_collect <- function(cl) {
                      x = unname(vapply(cl$nodes, function(v) v$x, 1)), y = unname(800 - vapply(cl$nodes, function(v) v$y, 1)),
                      answered = names(cl$nodes) %in% names(cl$reports),
                      done = unname(vapply(names(cl$nodes), function(i) isTRUE(cl$reports[[i]]$done), TRUE)))
+  vert$consented_at <- unname(vapply(names(cl$nodes), function(i) { s <- cl$claimed[[i]]; iso(if (!is.null(s)) cl$consented[[s]]) }, ""))
+  vert$joined_at <- unname(vapply(names(cl$nodes), function(i) iso(cl$joined[[i]]), ""))
+  vert$answered_at <- unname(vapply(names(cl$nodes), function(i) iso(cl$reports[[i]]$at), ""))
   for (k in names(cl$about)) vert[[k]] <- unname(vapply(names(cl$nodes), function(i) cl$reports[[i]]$about[[k]] %||% NA_character_, ""))
   td <- roster_ties(cl)
   ed <- data.frame(from = unname(nm[vapply(td, function(t) t$a, "")]), to = unname(nm[vapply(td, function(t) t$b, "")]),

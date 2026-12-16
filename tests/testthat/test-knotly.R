@@ -152,11 +152,14 @@ test_that("PIN and personal codes keep others out, and wrong tries are limited",
   a <- "aaaaaaaaaa"
   expect_true(call(sid = a)$pin)
   expect_null(call(sid = a)$roster)
-  expect_length(call(sid = a, pin = "4711")$roster, 2)
+  r <- call(sid = a, pin = "4711")
+  expect_null(r$roster)                                         # with codes, no list without a code
+  expect_true(r$code)
   code <- knotly_codes(cl)
   expect_true(call(sid = a, name = "Mia")$code)
   expect_true(call(sid = a, name = "Mia", code = code$code[2])$code)
   expect_equal(call(sid = a, name = "Mia", code = tolower(code$code[1]))$me, "Mia")
+  expect_equal(call(sid = "dddddddddd", pin = "4711", code = code$code[2])$me, "Ben")     # the code alone says who it is
   for (i in 1:30) call(sid = "bbbbbbbbbb", pin = "0000")
   expect_match(call(sid = "cccccccccc", pin = "4711")$error, "Too many")
 })
@@ -322,4 +325,41 @@ test_that("the example class loads and converts for statnet", {
   expect_equal(network::network.edgecount(knotly_network(cl, kind = "advice")), igraph::ecount(knotly_kind(g, "advice")))
   expect_length(knotly_network(list(a = g, b = g)), 2)
   expect_error(knotly_network(1), "igraph")
+})
+
+test_that("with consent, nothing is recorded before somebody agrees, and times are kept", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), consent = c("A study.", "Do you agree?"), host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  call <- function(path, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    r <- cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, path), rook.input = list(read = function() body)))
+    jsonlite::fromJSON(r$body, simplifyVector = FALSE)
+  }
+  a <- "aaaaaaaaaa"
+  r <- call("/join", sid = a, name = "Mia")
+  expect_equal(r$consent, "A study.\nDo you agree?")
+  expect_null(r$roster)
+  expect_length(cl$claimed, 0)
+  expect_equal(call("/join", sid = a, name = "Mia", consent = TRUE)$me, "Mia")
+  call("/report", sid = a, final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 0)))
+  v <- igraph::as_data_frame(knotly_collect(cl), "vertices")
+  expect_match(v$consented_at[1], "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$")
+  expect_false(anyNA(v[1, c("joined_at", "answered_at")]))
+  expect_true(all(is.na(v[2, c("consented_at", "joined_at", "answered_at")])))
+})
+
+test_that("survey question: code for the tools, and answers to a network", {
+  for (tool in c("limesurvey", "qualtrics", "html")) {
+    code <- knotly_survey_question(c("Anna {x}", "Ben"), c(advice = "Whom do you ask?"), tool = tool, field = "f1")
+    expect_false(grepl("/*KNOTLY_", code, fixed = TRUE))
+    expect_false(grepl("\\{(?!\\s|QID\\})", code, perl = TRUE))
+  }
+  a <- function(me, to, dir = "out") sprintf('{"knotly":1,"me":"%s","ties":[["advice","%s","%s"]],"at":"2026-01-01T10:00:00Z"}', me, to, dir)
+  g <- knotly_survey_read(c(a("Anna", "Ben"), "", a("Ben", "Anna", "in"), NA))
+  expect_equal(igraph::ecount(g), 1)
+  e <- igraph::as_data_frame(g)
+  expect_true(e$by_sender && e$by_receiver)
+  expect_warning(knotly_survey_read(c(a("Anna", "Ben"), a("Anna", "Ben"))), "replaced")
+  expect_equal(igraph::V(knotly_survey_read(a("", "Ben"), respondent = "R7"))$name, c("R7", "Ben"))
 })

@@ -39,7 +39,7 @@ function knotlyConfig(f, random) {
   const about = !list ? [] : lines(f.about).map(line => {
     const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
     const choices = i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim()).filter(x => x));
-    if (!/^[\p{L}_][\p{L}\p{N}_]{0,30}$/u.test(name) || ["name", "x", "y", "answered", "done", "group"].includes(name))
+    if (!/^[\p{L}_][\p{L}\p{N}_]{0,30}$/u.test(name) || ["name", "x", "y", "answered", "done", "group", "code", "number", "consented_at", "joined_at", "answered_at"].includes(name))
       fail('About the students: "' + name + '" cannot be used as a name. Use one word, such as gender.');
     if (choices.length === 1) fail("About the students: give two or more choices for " + name + ", or none for free text.");
     return {name: name, choices: choices};
@@ -81,7 +81,8 @@ function knotlyConfig(f, random) {
   const screen = {mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
     kinds: kinds, about: about, colorBy: by(f.colorBy), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
     colors: COLORS, saves: true, client: "web"};
-  return {id: pickFrom("abcdefghijklmnopqrstuvwxyz0123456789", 12), client: "web", relay: f.relay, mode: mode, roster: roster, labels: labels,
+  const consent = String(f.consent || "").trim() || null;
+  return {consent: consent, id: pickFrom("abcdefghijklmnopqrstuvwxyz0123456789", 12), client: "web", relay: f.relay, mode: mode, roster: roster, labels: labels,
     kinds: kinds, directed: directed, attrs: [], about: about, css: css, cssSize: Math.max(2, Number(f.cssSize) || 8),
     pin: f.pin ? pickFrom("0123456789", 4) : null, codes: codes, show: show, identify: identify, page: page, student: student, screen: screen};
 }
@@ -104,6 +105,16 @@ function start(cfg) {
   s.textContent = $("host").textContent;
   document.body.appendChild(s);
 }
+// a backup file holds settings and everything recorded: the class goes on from it, with a new code for the phones
+$("backup").addEventListener("change", async ev => {
+  let b = null;
+  try { b = JSON.parse(await ev.target.files[0].text()); } catch (e) {}
+  if (!b || b.knotly !== 1 || !b.config || !b.state || !b.config.screen) { $("error").textContent = "This is not a knotly backup."; return; }
+  b.config.client = b.config.screen.client = "web";
+  try { localStorage.removeItem("knotly:" + b.config.id); } catch (e) {}
+  HOST.restore = b.state;
+  start(b.config);
+});
 function forget(id) { try { localStorage.removeItem(LAST); localStorage.removeItem("knotly:" + id); } catch (e) {} }
 
 let last = null;
@@ -139,7 +150,7 @@ $("form").addEventListener("submit", ev => {
   try {
     cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), label1: v("label1"), label2: v("label2"),
       rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"),
-      colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
+      consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
       identify: $("identify").checked, relay: $("relay").value.trim() || "https://relay.knotly.workers.dev"}, random);
   } catch (e) { $("error").textContent = e.message; return; }
   $("error").textContent = "";

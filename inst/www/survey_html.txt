@@ -1,0 +1,14 @@
+<div id="knotly-box"></div>
+<script>
+/*KNOTLY_CODE*/
+(function () {
+  var start = function () {
+    knotlyQuestion("#knotly-box", "#/*KNOTLY_FIELD*/", /*KNOTLY_CONFIG*/);
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    setTimeout(start, 0);
+  }
+}());
+</script>

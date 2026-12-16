@@ -1,0 +1,8 @@
+/*KNOTLY_CODE*/
+Qualtrics.SurveyEngine.addOnReady(function () {
+  var question = this.getQuestionContainer();
+  var input = question.querySelector("textarea, input[type=text]");
+  var box = document.createElement("div");
+  input.parentNode.insertBefore(box, input);
+  knotlyQuestion(box, input, /*KNOTLY_CONFIG*/);
+});

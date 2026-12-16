@@ -98,13 +98,32 @@ test("the result for Stata is a drawing with extra lines", () => {
   e.student("/report", {sid: "phone0001", final: true, about: {gender: "f"}, css: [{from: "Ben", to: "Carla", kind: 1}],
     ties: [{other: "Ben", dir: "out", kind: 1}, {other: "Carla", dir: "out", kind: 2}]});
   const lines = e.stata().trim().split("\n").map(l => l.split("\t"));
-  assert.deepEqual(lines.slice(0, 3), [["nwdraw", "1", "1", "0"], ["A", "gender", "answered", "done"], ["K", "advice", "friends"]]);
+  assert.deepEqual(lines.slice(0, 3), [["nwdraw", "1", "1", "0"], ["A", "gender", "answered", "done", "consented_at", "joined_at", "answered_at"], ["K", "advice", "friends"]]);
   const nodes = lines.filter(l => l[0] === "N");
   assert.equal(nodes.length, 3);
-  assert.deepEqual(nodes[0].slice(9), ["f", "1", "1"]);
-  assert.deepEqual(nodes[1].slice(9), ["", "0", "0"]);
+  assert.deepEqual(nodes[0].slice(9, 12), ["f", "1", "1"]);
+  assert.deepEqual(nodes[1].slice(9, 12), ["", "0", "0"]);
   assert.deepEqual(lines.filter(l => l[0] === "T").map(l => l.slice(1)), [["1", "2", "1", "1"], ["1", "3", "1", "2"]]);
   assert.ok(lines.some(l => l.join() === "B,Anna,Ben,1,1,0"));
   assert.ok(lines.some(l => l.join() === "C,Anna,Ben,Carla,1"));
   assert.ok(lines.some(l => l[0] === "S" && l[1] === "2" && l[2] === "3"));
+});
+
+test("consent comes first; codes hide the list; everything can be exported", () => {
+  const cl = roster({consent: "Do you agree?", codes: {Ana: "AAA", Ben: "BBB", Cem: "CCC"}, about: [{name: "g", choices: []}]});
+  let r = call(cl, "/join", {sid: A});
+  assert.equal(r.consent, "Do you agree?");
+  assert.equal(r.roster, undefined);
+  r = call(cl, "/join", {sid: A, consent: true});
+  assert.equal(r.code, true);
+  assert.equal(r.roster, undefined);
+  r = call(cl, "/join", {sid: A, code: "bbb"});
+  assert.equal(r.me, "Ben");
+  call(cl, "/report", {sid: A, final: true, about: {g: "x"}, ties: [{other: "Ana", dir: "out", kind: 0}]});
+  const full = cl.full(), ben = full.respondents.find(p => p.name === "Ben");
+  assert.equal(ben.code, "BBB");
+  assert.equal(ben.g, "x");
+  assert.match(ben.consented_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+  assert.ok(ben.joined_at && ben.answered_at);
+  assert.deepEqual(full.ties, [{from: "Ben", to: "Ana", kind: "", by_sender: 1, by_receiver: 0}]);
 });

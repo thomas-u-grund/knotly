@@ -28,8 +28,8 @@ function createClass(cfg, saved, opts) {
   // ---------------------------------------------------------------- the state
   const c = saved ? JSON.parse(JSON.stringify(saved)) : {
     open: true, students: {}, nodes: {}, ties: {}, claimed: {}, reports: {}, aside: {}, subset: {}, first: {},
-    alias: {}, passed: [], wrong: [], v: 0, codes: null};
-  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias"].forEach(k => { c[k] = revive(c[k]); });
+    alias: {}, passed: [], wrong: [], consented: {}, joined: {}, v: 0, codes: null};
+  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "consented", "joined"].forEach(k => { c[k] = revive(c[k]); });
 
   if (!saved && listMode) {
     const n = roster.length;
@@ -104,6 +104,8 @@ function createClass(cfg, saved, opts) {
   function join(sid, name, code) {
     const everyone = Object.values(c.nodes).map(v => v.name);      // only now, after the PIN
     const mine = heldBy(sid);
+    // with personal codes nobody sees the list without one
+    const hide = x => c.codes ? Object.assign(x, {roster: undefined, taken: undefined, code: true}) : x;
     const taken = () => Object.keys(c.claimed).filter(i => i !== heldBy(sid)).map(nameOf);
     const state = id => {
       const r = c.reports[id] || {ties: []};
@@ -114,20 +116,24 @@ function createClass(cfg, saved, opts) {
         subset: css === "random" ? cssSubset(id).map(nameOf) : undefined};
     };
     if (mine) return state(mine);                                  // one phone, one name, until you release it
-    if (name === undefined || name === null) return {open: c.open, roster: everyone, taken: taken()};
-    if (!c.open) return {open: false, error: "Entries are closed.", taken: taken()};
-    const id = rosterId(String(name));
-    if (!id) return {open: c.open, error: "Please choose your name from the list.", taken: taken()};
-    if (c.claimed[id]) return {open: c.open, error: name + " is already taken. If that is you, tell your teacher.", taken: taken()};
-    if (c.codes) {
-      const given = str(code).trim().toUpperCase();
-      if (tooMany()) return {open: c.open, error: "Too many wrong tries. Wait a minute.", taken: taken()};
-      if (given !== c.codes[nameOf(id)]) {
+    const given = str(code).trim().toUpperCase();
+    const asked = name !== undefined && name !== null;
+    if (!asked && !(c.codes && given)) return hide({open: c.open, roster: everyone, taken: taken()});
+    if (!c.open) return hide({open: false, error: "Entries are closed.", taken: taken()});
+    let id = asked ? rosterId(String(name)) : null;
+    if (c.codes) {                                                  // the code says who it is
+      if (tooMany()) return hide({open: c.open, error: "Too many wrong tries. Wait a minute."});
+      const owner = given ? Object.keys(c.codes).find(n => c.codes[n] === given) : undefined;
+      if (!owner || asked && owner !== String(name)) {
         if (given) c.wrong.push(now());
-        return {open: c.open, code: true, error: given ? "That code is not right." : undefined, taken: taken()};
+        return hide({open: c.open, error: given ? "That code is not right." : undefined});
       }
+      id = rosterId(owner);
     }
+    if (!id) return {open: c.open, error: "Please choose your name from the list.", taken: taken()};
+    if (c.claimed[id]) return hide({open: c.open, error: nameOf(id) + " is already taken. If that is you, tell your teacher.", taken: taken()});
     c.claimed[id] = sid;
+    c.joined[id] = now();
     return state(id);
   }
 
@@ -142,7 +148,7 @@ function createClass(cfg, saved, opts) {
       if (!other || other === id || !dirs.includes(t.dir) || kind === null) return null;
       return {other: other, dir: t.dir, kind: kind};
     }).filter(x => x));
-    const r = {ties: ties, done: b.final === true};
+    const r = {ties: ties, done: b.final === true, at: now()};
     if (css) {
       const set = new Set(cssSet(id, ties));
       r.css = unique(list(b.css).slice(0, 20000).map(t => {
@@ -169,6 +175,7 @@ function createClass(cfg, saved, opts) {
     const id = rosterId(name);
     if (!id) return false;
     delete c.claimed[id];
+    delete c.joined[id];
     if (!keep && c.reports[id]) { (c.aside[name] = c.aside[name] || []).push(c.reports[id]); delete c.reports[id]; }
     return true;
   }
@@ -319,6 +326,10 @@ function createClass(cfg, saved, opts) {
     if (!known) return none;
     const s = student(b.sid);
     if (!s) return bad;
+    if (cfg.consent && !c.consented[b.sid]) {                       // nothing is recorded before they agree
+      if (b.consent !== true) return ok({open: c.open, consent: cfg.consent});
+      c.consented[b.sid] = now();
+    }
     if (path === "/draft") {
       if (typeof b.text === "string" && c.open) { s.text = b.text; s.view = b.view; s.final = b.final === true; }
       return ok({number: s.number, open: c.open});
@@ -363,12 +374,13 @@ function createClass(cfg, saved, opts) {
     const who = dict();
     Object.values(c.students).forEach(s => { if (s.me) who[s.number] = s.me; });
     const answers = about.map(a => a.name);
-    const columns = listMode ? answers.concat(["answered", "done"]) : attrs.concat(identify ? ["added_by"] : []);
+    const columns = listMode ? answers.concat(["answered", "done", "consented_at", "joined_at", "answered_at"]) : attrs.concat(identify ? ["added_by"] : []);
     const value = (v, k) => {
       if (!listMode) return k === "added_by" ? who[v.by] : v.attrs && v.attrs[k];
       const r = c.reports[v.id];
       if (k === "answered") return r ? 1 : 0;
       if (k === "done") return r && r.done ? 1 : 0;
+      if (k === "consented_at" || k === "joined_at" || k === "answered_at") return respondent(v.id)[k];
       return r && r.about && r.about[k];
     };
     const ties = (listMode ? rosterTies() : Object.values(c.ties)).filter(t => at.has(t.a) && at.has(t.b));
@@ -393,7 +405,35 @@ function createClass(cfg, saved, opts) {
     return out.join("\n") + "\n";
   }
 
+  // ---------------------------------------------------------------- everything, as tables
+  const when = t => t ? new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z") : "";
+  function respondent(id) {                              // times of the person who holds this name now
+    const sid = c.claimed[id], r = c.reports[id];
+    return {consented_at: when(sid && c.consented[sid]), joined_at: when(c.joined[id]), answered_at: when(r && r.at)};
+  }
+  function full() {
+    const label = id => c.nodes[id] ? c.nodes[id].name : "", kind = k => kinds[k - 1] || "";
+    let respondents;
+    if (listMode) respondents = Object.keys(c.nodes).map(id => {
+      const r = c.reports[id], out = Object.assign({name: label(id)}, c.codes ? {code: c.codes[label(id)]} : {}, respondent(id),
+        {answered: r ? 1 : 0, done: r && r.done ? 1 : 0});
+      about.forEach(a => { out[a.name] = r && r.about && r.about[a.name] || ""; });
+      return out;
+    });
+    else respondents = Object.keys(c.students).map(sid => ({number: c.students[sid].number, name: c.students[sid].me || "", consented_at: when(c.consented[sid])}));
+    const reports = (listMode ? rosterTies() : Object.values(c.ties)).map(t => Object.assign({from: label(t.a), to: label(t.b), kind: kind(t.kind)},
+      listMode ? {by_sender: t.by_sender ? 1 : 0, by_receiver: t.by_receiver ? 1 : 0} : {}));
+    const seen = [];
+    if (css) Object.keys(c.nodes).filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
+      const r = c.reports[i];
+      r.ties.map(t => t.dir === "out" ? {from: i, to: t.other, kind: t.kind} : {from: t.other, to: i, kind: t.kind}).concat(list(r.css))
+        .forEach(t => seen.push({perceiver: label(i), from: label(t.from), to: label(t.to), kind: kind(t.kind)}));
+    });
+    return {respondents: respondents, ties: reports, css: seen};
+  }
+
   return {
+    full: full,
     stata: stata,
     student(path, body) {
       const res = answer(path, body);

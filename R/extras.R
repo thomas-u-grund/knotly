@@ -44,7 +44,7 @@ check_about <- function(about) {
   if (is.null(about)) return(list())
   if (!is.list(about)) about <- as.list(about)
   n <- names(about)
-  if (is.null(n) || any(!nzchar(n)) || anyDuplicated(n) || any(n %in% c("name", "x", "y", "answered", "done")))
+  if (is.null(n) || any(!nzchar(n)) || anyDuplicated(n) || any(n %in% c("name", "x", "y", "answered", "done", "code", "consented_at", "joined_at", "answered_at")))
     stop("about must be a list with a different name for every question", call. = FALSE)
   lapply(stats::setNames(n, n), function(k) {
     ch <- unique(trimws(as.character(about[[k]]))); ch <- ch[nzchar(ch)]

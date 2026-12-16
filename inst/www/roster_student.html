@@ -56,7 +56,7 @@ if (!sid || !/^[a-z0-9]{8,40}$/.test(sid)) {
   sid = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join("");
   try { localStorage.setItem("knotly_sid_" + D.code, sid); } catch (e) { /* private window */ }
 }
-let misses = 0, me = null, roster = [], taken = [], open = true, done = false, gone = false;
+let needCode = false, misses = 0, me = null, roster = [], taken = [], open = true, done = false, gone = false;
 let ties = new Set(), kind = D.kinds.length ? 1 : 0;       // a tie: JSON [other, dir, kind]
 // css: ties among others, drawn. A tie: JSON [from, to, kind]; with "full" everybody, me included, is in the drawing
 let among = new Set(), unsure = new Set(), subset = [], drawing = D.css === "full" && !D.about.length, picked = null, marking = false;
@@ -81,15 +81,17 @@ function withPin(send) {
     return withPin(send);
   });
 }
-const post = (path, body) => withPin(p => wire.seal(Object.assign({pin: p}, body)).then(sent => fetch(here + path, {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)}))
+const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body)).then(sent => fetch(here + path, {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)}))
   .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(wire.open));
+const routes = {"/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report"))};
+const post = (path, body) => routes[path](body);
 
 function note() {
   if (wire.problem) return wire.problem;
   if (gone) return "This class has ended. Thank you!";
   if (!open) return (me ? "You are " + me + ". " : "") + "Entries are closed. Thank you!";
   if (failed) return "No connection; trying again…";
-  if (!me) return message || "Who are you? Tap your name.";
+  if (!me) return message || (needCode ? "Type your personal code." : "Who are you? Tap your name.");
   if (changes !== sentAt && !drawing) return "You are " + me + ". Saving…";
   if (done && changes === sentAt) return "You are " + me + ". Sent ✓ — you can still change it.";
   if (drawing) return marking ? "Tap the people whose ties you cannot judge." :
@@ -118,6 +120,12 @@ function render() {
   $("step").style.flex = drawing ? "" : "1";
   $("unsure").style.display = me && drawing ? "" : "none";
   $("unsure").className = marking ? "on" : "";
+  if (!me && needCode) {                              // every student has a personal code: it says who they are
+    $("search").style.display = "none";
+    const field = make("input", {type: "text", id: "code", autocomplete: "off", placeholder: "Your code", disabled: off}, list);
+    make("button", {textContent: "Start", className: "pick", id: "go", disabled: off, onclick: () => { if (field.value.trim()) join(null, field.value.trim()); }}, list);
+    return;
+  }
   if (!me) {
     names.forEach(n => {
       const t = taken.includes(n);
@@ -238,13 +246,10 @@ function take(r) {
     among = new Set((r.css || []).map(t => JSON.stringify([t.from, t.to, t.kind]))); unsure = new Set(r.unsure || []); subset = r.subset || []; about = r.about || {}; }
 }
 function join(name, code) {
-  post("/join", name ? {sid: sid, name: name, code: code} : {sid: sid})
+  post("/join", Object.assign({sid: sid}, name ? {name: name} : {}, code ? {code: code} : {}))
     .then(r => {
-      failed = 0; take(r); render();
-      if (r.code) {                                     // this class gives every student a personal code
-        const typed = prompt((r.error ? r.error + " " : "") + "Your personal code:");
-        if (typed) join(name, typed);
-      }
+      failed = 0; take(r); needCode = !!r.code && !r.me; render();
+      if (needCode && r.error) message = r.error;
     })
     .catch(() => { failed++; render(); if (!gone && !noPin) setTimeout(() => join(name, code), Math.min(20, 2 * failed) * D.poll); });
 }

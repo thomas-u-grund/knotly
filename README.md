@@ -82,6 +82,12 @@ n <- knotly_network(cl)          # statnet (package network)
 Behind the gear, **Export** also saves `.rds`, `.RData`, R scripts for `igraph` or statnet, GraphML, `.nwdraw`
 for Stata, CSV and PNG.
 
+## For research
+
+`knotly_class(..., codes = TRUE, consent = "...")`: students agree first, identify themselves with a personal code,
+and the times are kept. `knotly_survey_question()` makes a network question for LimeSurvey, Qualtrics or other
+survey tools, and `knotly_survey_read()` turns the exported answers into a network.
+
 ## Run the class in your browser
 
 ```r

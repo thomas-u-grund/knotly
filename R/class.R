@@ -43,7 +43,7 @@
 #' @param pin \code{TRUE} (or four or more characters of your own): students also type a PIN, which is printed in
 #'   the R console only, for you to say aloud
 #' @param codes with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every student needs
-#'   a personal code to take their name; see \code{knotly_codes()}
+#'   a personal code to take their name; see \code{knotly_codes()}. The list of names is then shown only after a code
 #' @param browse open your screen in the web browser
 #' @param show shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such
 #'   as P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are
@@ -72,6 +72,8 @@
 #' @param run_in where the class runs: \code{"r"} (R answers the phones and must stay idle at the prompt) or
 #'   \code{"browser"} (R writes the settings into a page that runs the class; it works through the relay. \code{Send to R}
 #'   on that page saves a file in your downloads, which \code{knotly_collect()} reads)
+#' @param consent for research: a text (or several lines) that students see first; nothing is recorded before they agree.
+#'   The times of consent, joining and answering are kept (node attributes, in UTC)
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
@@ -98,7 +100,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
                          question = NULL, css_question = NULL, rounds = NULL, about = NULL,
                          autosave = getOption("knotly.autosave", TRUE),
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
-                         run_in = getOption("knotly.run_in", "r"), browse = interactive(), poll = 1.5) {
+                         run_in = getOption("knotly.run_in", "r"), consent = NULL, browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (!is.null(show)) {
@@ -107,6 +109,10 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     names <- show != "none"
   } else show <- "names"
   about <- check_about(about)
+  if (!is.null(consent)) {
+    consent <- paste(as.character(consent), collapse = "\n")
+    if (!nzchar(trimws(consent))) consent <- NULL
+  }
   if (!is.null(rounds)) {
     if (is.null(names(rounds)) || any(!nzchar(names(rounds)))) stop("rounds needs a name for every question", call. = FALSE)
     if (!is.null(kinds)) stop("give rounds or kinds, not both", call. = FALSE)
@@ -157,7 +163,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       relay = sub("/+$", "", if (is.null(relay)) getOption("knotly.relay", RELAY) else relay),
       mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
       directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
-      pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
+      consent = consent, pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
       student = if (list_mode) for_phones else list(mode = mode, question = question, poll = round(poll * 1000), names = isTRUE(names),
                                                    identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
       screen = c(for_screen, saves = TRUE)), browse))
@@ -214,6 +220,9 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
   cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
   cl$passed <- character(0)          # phones that gave the PIN
+  cl$consent <- consent
+  cl$consented <- list()             # by student id: when they agreed
+  cl$joined <- list()                # by node id: when the name was taken
   cl$wrong <- numeric(0)             # times of wrong PINs and codes
   if (!isFALSE(codes)) {
     if (!list_mode) stop("codes need a roster", call. = FALSE)
@@ -319,6 +328,11 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (m == "POST" && startsWith(p, paste0(sp, "/")) && !is.null(cl$pin)) {
       asked <- pin_check(cl, b$sid, b$pin)
       if (!is.null(asked)) return(json(asked))
+    }
+    # nothing is recorded before they agree
+    if (m == "POST" && startsWith(p, paste0(sp, "/")) && !is.null(cl$consent) && !is.null(s <- student(b$sid)) && is.null(cl$consented[[b$sid]])) {
+      if (!isTRUE(b$consent)) return(json(list(open = cl$open, consent = cl$consent)))
+      cl$consented[[b$sid]] <- as.numeric(Sys.time())
     }
     if (m == "GET" && p == sp) return(reply(200L, student_page, "text/html; charset=utf-8"))
     if (m == "GET" && p == tp) return(reply(200L, teacher_page, "text/html; charset=utf-8"))
@@ -503,7 +517,8 @@ print.knotly_class <- function(x, ...) {
 #' @return ego mode: a named list of igraph objects (names \code{"#1"}, \code{"#2"}, ...; graph attribute
 #'   \code{sent}). Shared mode: one igraph object; node attribute \code{added_by} (the number of the student).
 #'   With a roster: a directed igraph; node attributes \code{answered} and \code{done}, edge attributes
-#'   \code{by_sender} and \code{by_receiver} (who reported the tie).
+#'   \code{by_sender} and \code{by_receiver} (who reported the tie). Also \code{consented_at}, \code{joined_at} and
+#'   \code{answered_at} (UTC).
 #' @export
 knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
   stopifnot(inherits(cl, "knotly_class"))

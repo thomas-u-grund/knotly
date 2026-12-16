@@ -38,6 +38,7 @@ knotly_class(
   shape_by = NULL,
   size_by = NULL,
   run_in = getOption("knotly.run_in", "r"),
+  consent = NULL,
   browse = interactive(),
   poll = 1.5
 )
@@ -88,7 +89,7 @@ R must stay idle (not busy computing) while students draw.}
 the R console only, for you to say aloud}
 
 \item{codes}{with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every student needs
-a personal code to take their name; see \code{knotly_codes()}}
+a personal code to take their name; see \code{knotly_codes()}. The list of names is then shown only after a code}
 
 \item{show}{shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such
 as P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are
@@ -130,6 +131,9 @@ are \code{colors}, in the order of the choices. You can change it on your screen
 \item{run_in}{where the class runs: \code{"r"} (R answers the phones and must stay idle at the prompt) or
 \code{"browser"} (R writes the settings into a page that runs the class; it works through the relay. \code{Send to R}
 on that page saves a file in your downloads, which \code{knotly_collect()} reads)}
+
+\item{consent}{for research: a text (or several lines) that students see first; nothing is recorded before they agree.
+The times of consent, joining and answering are kept (node attributes, in UTC)}
 
 \item{browse}{open your screen in the web browser}
 

@@ -22,7 +22,7 @@
   // ---- what was saved: a reloaded page goes on where it was
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(store)); } catch (e) { saved = null; }
-  const engine = knotlyEngine.createClass(cfg, saved && saved.state);
+  const engine = knotlyEngine.createClass(cfg, saved ? saved.state : HOST.restore);
   let tunnel = saved && saved.tunnel;
   const key = saved && saved.key ? bytes(saved.key) : crypto.getRandomValues(new Uint8Array(32));
   let timer = 0;
@@ -133,6 +133,11 @@
     if (path === "/release" || path === "/restore") {
       const ok = path === "/release" ? engine.release(b.name, b.keep === true) : engine.restore(b.name);
       save(); return answer({ok: ok}, ok);
+    }
+    if (path === "/full") return answer(engine.full());
+    if (path === "/backup") {
+      download("knotly-backup-" + cfg.id + ".json", JSON.stringify({knotly: 1, config: cfg, state: engine.state()}), "application/json");
+      return answer({ok: true});
     }
     if (path === "/send" && cfg.client === "stata") {
       const name = "knotly-stata-" + cfg.id + ".nwdraw";

@@ -780,7 +780,31 @@ function picturePNG() {
 if (T.mode !== "ego") {
   const menu = document.getElementById("export");
   menu.style.display = "";
-  menu.addEventListener("change", () => { if (menu.value) exported(menu.value); menu.value = ""; });
+  menu.addEventListener("change", () => { if (menu.value && !menu.value.startsWith("full:")) exported(menu.value); if (!menu.value.startsWith("full:")) menu.value = ""; });
+}
+// ---- for research: everything that was recorded (a class run by the browser; in R, the R functions give it)
+if (T.saves) {
+  const menu = document.getElementById("export");
+  menu.style.display = "";
+  const offer = (value, text) => menu.add(new Option(text, "full:" + value));
+  offer("respondents", "Research: respondents and times (CSV)");
+  if (T.mode !== "ego") offer("ties", "Research: who reported each tie (CSV)");
+  if (T.css) offer("css", "Research: ties as each person sees them (CSV)");
+  offer("backup", "Research: everything, as a backup (JSON)");
+  menu.addEventListener("change", () => {
+    const what = menu.value;
+    if (!what.startsWith("full:")) return;
+    menu.value = "";
+    if (T.show !== "names" && !confirm("This file has the real names. Save it?")) return;
+    if (what === "full:backup") return void fetch(T.base + "/backup", {method: "POST"});
+    fetch(T.base + "/full").then(r => r.json()).then(all => {
+      const rows = all[what.slice(5)];
+      if (!rows.length) { document.getElementById("said").textContent = "Nothing to export yet."; return; }
+      const columns = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
+      const cell = x => { x = x === undefined || x === null ? "" : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+      saveFile("knotly-" + what.slice(5) + ".csv", "\ufeff" + [columns].concat(rows.map(r => columns.map(k => r[k]))).map(r => r.map(cell).join(",")).join("\r\n") + "\r\n", "text/csv");
+    });
+  });
 }
 // the settings menu closes after a choice or a click elsewhere
 const menu = document.getElementById("menu");

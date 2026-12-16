@@ -1,0 +1,14 @@
+<div id="knotly-{QID}"></div>
+<script type="text/javascript" data-type="text/javascript">
+/*KNOTLY_CODE*/
+(function () {
+  var start = function () {
+    knotlyQuestion("#knotly-{QID}", "#question{QID} textarea", /*KNOTLY_CONFIG*/);
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    setTimeout(start, 0);
+  }
+}());
+</script>

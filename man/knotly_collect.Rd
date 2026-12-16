@@ -26,7 +26,8 @@ knotly_stop(cl)
 ego mode: a named list of igraph objects (names \code{"#1"}, \code{"#2"}, ...; graph attribute
   \code{sent}). Shared mode: one igraph object; node attribute \code{added_by} (the number of the student).
   With a roster: a directed igraph; node attributes \code{answered} and \code{done}, edge attributes
-  \code{by_sender} and \code{by_receiver} (who reported the tie).
+  \code{by_sender} and \code{by_receiver} (who reported the tie). Also \code{consented_at}, \code{joined_at} and
+  \code{answered_at} (UTC).
 }
 \description{
 \code{knotly_collect()} returns what has arrived so far and can be called at any time. \code{knotly_close()}
