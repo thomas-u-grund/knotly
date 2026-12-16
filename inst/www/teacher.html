@@ -75,7 +75,11 @@ const NS = "http://www.w3.org/2000/svg";
 const KINDCOLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"], PLAIN = "#7b8794";
 let snap = null, names = !!T.names, frozen = false, hidden = false, last = null, open = true, zoomed = null;
 document.getElementById("title").textContent = T.title;
-document.getElementById("url").textContent = T.url.replace(/^https?:\/\//, "");
+if (T.url.includes("#")) {                             // the key makes the address too long to type
+  const link = document.getElementById("url");
+  link.textContent = "(copy the link)"; link.style.cursor = "pointer"; link.title = T.url;
+  link.onclick = () => navigator.clipboard.writeText(T.url).then(() => { link.textContent = "(link copied)"; });
+} else document.getElementById("url").textContent = T.url.replace(/^https?:\/\//, "");
 document.getElementById("qr").innerHTML = T.qr;          // made by R from the address, not from viewers' data
 document.getElementById("mode").textContent = T.mode === "ego"
   ? "Everyone draws their own network" + (T.map ? " map" : "") + ". Drawings are shown small" + (T.names ? "." : ", without names.")

@@ -87,7 +87,7 @@ fill_template <- function(data) {
   html[i] <- paste0("const DATA = ", script_json(data), ";")
   if (!is.null(data$classmode)) {
     j <- grep("/*NWDRAW_CLASS*/", html, fixed = TRUE)
-    html[j] <- paste(www_file("class_student.js"), collapse = "\n")
+    html[j] <- paste(c(www_file("seal.js"), www_file("class_student.js")), collapse = "\n")
   }
   paste(html, collapse = "\n")
 }

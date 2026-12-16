@@ -190,3 +190,22 @@ test_that("aliases: your screen gets no names unless asked, and exports can be a
   expect_equal(igraph::ecount(g), 1)
   expect_setequal(igraph::V(knotly_collect(cl))$name, people)
 })
+
+test_that("behind a relay only sealed requests are read, and nothing readable comes back", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  cl$key <- openssl::rand_bytes(32)
+  send <- function(text) cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, "/join"),
+                                          rook.input = list(read = function(...) charToRaw(text))))
+  msg <- '{"sid":"aaaaaaaaaa","name":"Mia"}'
+  expect_equal(send(msg)$status, 400L)                                   # not sealed
+  e <- knotly:::seal(cl$key, msg, "up")
+  res <- send(paste0('{"e":"', e, '"}'))
+  expect_equal(res$status, 200L)
+  expect_false(grepl("Mia|Ben", res$body))
+  expect_match(knotly:::unseal(cl$key, jsonlite::fromJSON(res$body)$e, "down"), "Mia")
+  b <- openssl::base64_decode(e); b[20] <- xor(b[20], as.raw(1))
+  expect_null(knotly:::unseal(cl$key, openssl::base64_encode(b), "up"))     # changed on the way
+  expect_null(knotly:::unseal(cl$key, e, "down"))                           # sent back to the sender
+})

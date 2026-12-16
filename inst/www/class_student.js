@@ -36,13 +36,15 @@ function startClass() {
       return withPin(send);
     });
   }
-  const post = (path, body) => withPin(p => fetch(here + path, {method: "POST", cache: "no-store",
-    headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({pin: p}, body))})
-    .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const wire = sealer(C.sealed);
+  const post = (path, body) => withPin(p => wire.seal(Object.assign({pin: p}, body)).then(sent => fetch(here + path, {method: "POST", cache: "no-store",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)}))
+    .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(wire.open));
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const HOW = "<b>Tap</b> empty space to add a person and type the name. <b>Drag</b> from the small circle to another person" +
     (isMap ? " or to the middle (you)" : "") + " to tie them. Drag a person to move them.";
   function info() {
+    if (wire.problem) { bar.innerHTML = "<b>" + wire.problem + "</b>"; return; }
     const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
     if (gone) { bar.innerHTML = who + "<b>This class has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }

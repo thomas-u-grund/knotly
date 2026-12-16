@@ -94,13 +94,15 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (is.null(host)) host <- lan_ip()
     url <- paste0("http://", host, ":", port, "/c/", code)
   } else url <- paste0(sub("/+$", "", url), "/c/", code)
+  key <- if (!is.null(relay)) openssl::rand_bytes(32)        # phones and R talk encrypted through a relay
+  if (!is.null(key)) url <- paste0(url, "#k=", url_key(key))
   identify <- mode == "shared" && isTRUE(identify)
   if (!is.null(roster)) {
     roster <- unique(trimws(as.character(roster))); roster <- roster[nzchar(roster)]
     if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
   }
-  data$classmode <- list(mode = mode, code = code, poll = round(poll * 1000), names = isTRUE(names),
+  data$classmode <- list(mode = mode, code = code, sealed = !is.null(key), poll = round(poll * 1000), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
   cl$mode <- mode; cl$identify <- identify; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
@@ -110,6 +112,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$attrs <- as.character(data$attrs)
   cl$claimed <- list()              # node id -> student id (identify)
   cl$list_mode <- list_mode
+  cl$key <- key
   cl$show <- show
   cl$alias <- character(0)           # by node id
   cl$relay <- relay
@@ -125,7 +128,8 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     roster_setup(cl, roster, shuffle = show != "names")
     page <- www_file("roster_student.html")
     i <- grep("/*ROSTER_DATA*/", page, fixed = TRUE)
-    page[i] <- paste0("const D = ", script_json(list(code = code, title = title, poll = round(poll * 1000),
+    page[grep("/*SEAL_JS*/", page, fixed = TRUE)] <- paste(www_file("seal.js"), collapse = "\n")
+    page[i] <- paste0("const D = ", script_json(list(code = code, sealed = !is.null(key), title = title, poll = round(poll * 1000),
                                                      labels = I(as.character(labels)), kinds = I(cl$kinds))), ";")
     student_page <- paste(page, collapse = "\n")
   } else student_page <- fill_template(data)
@@ -281,6 +285,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     }
     reply(404L, "{}")
   })
+  app <- sealed(cl, app, paste0("/c/", code, "/"))
   cl$app <- app
   cl$server <- httpuv::startServer(listen, port, app)
   if (!is.null(tun)) relay_start(cl, app, relay, tun)

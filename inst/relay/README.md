@@ -2,7 +2,8 @@
 
 For rooms where phones cannot reach the instructor's laptop (university and guest Wi-Fi often keep devices
 apart). R connects *out* to the relay; students open the relay's address. The relay only passes requests
-through: it stores nothing on disk, keeps no access log, and forgets a class when R stops it or stops polling
+through, and what phones and R say is encrypted end to end (the key is in the QR code, after `#`, and never
+reaches the relay; someone who controlled the relay could still alter the page it delivers): it stores nothing on disk, keeps no access log, and forgets a class when R stops it or stops polling
 for 60 seconds. All logic stays in R.
 
     knotly_class("ego", relay = "https://draw.example.org")

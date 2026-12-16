@@ -68,7 +68,8 @@ classmate and from the classmate to the student}
 \item{relay}{the address of an knotly relay (see \code{system.file("relay", package = "knotly")}). By default
 the public relay of knotly (option \code{knotly.relay}), so that phones reach the class from any network.
 \code{FALSE}: students connect to this computer directly (also when \code{host} or \code{url} is given). R connects out to the
-relay, so no network settings are needed here. Drawings pass through the relay but are not stored there.
+relay, so no network settings are needed here. What phones and R say to each other is encrypted end to end
+(the key is in the QR code); the relay stores nothing.
 R must stay idle (not busy computing) while students draw.}
 
 \item{pin}{\code{TRUE} (or four or more characters of your own): students also type a PIN, which is printed in the
