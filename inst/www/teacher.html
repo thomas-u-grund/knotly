@@ -109,6 +109,8 @@
       <div id="nodecodes"></div>
       <select id="export" style="display:none" title="save what the screen shows as a file">
         <option value="">Export…</option>
+        <option value="rds">R data (.rds)</option>
+        <option value="rdata">R workspace (.RData)</option>
         <option value="rscript">R script (.R)</option>
         <option value="graphml">Network for R, Python, Gephi (GraphML)</option>
         <option value="nwdraw">Network for Stata (.nwdraw)</option>
@@ -644,6 +646,34 @@ if (T.mode !== "ego") {
   reveal("replay").addEventListener("click", replay);
 }
 if (T.saves) document.getElementById("send").title = "Send to R: save the result as it is now; knotly_collect() reads it";
+// R's own file format (XDR serialisation, version 2), as far as two tables need it
+function rFile(objects, workspace) {
+  const bytes = [], utf = new TextEncoder();
+  const int = x => bytes.push(x >>> 24 & 255, x >>> 16 & 255, x >>> 8 & 255, x & 255);
+  const text = x => Array.from(utf.encode(x)).forEach(b => bytes.push(b));
+  const chars = x => { if (x === null) { int(9); int(-1); return; } const b = utf.encode(x); int(9 | 8 << 12); int(b.length); b.forEach(v => bytes.push(v)); };  // marked UTF-8
+  const named = (name, value) => { int(2 | 0x400); int(1); chars(name); value(); };                   // one link of a tagged list
+  const strings = a => () => { int(16); int(a.length); a.forEach(chars); };
+  const column = c => {
+    if (c.type === "character") { strings(c.values)(); return; }
+    int(14); int(c.values.length);
+    c.values.forEach(v => { const d = new DataView(new ArrayBuffer(8)); d.setFloat64(0, v); for (let i = 0; i < 8; i++) bytes.push(d.getUint8(i)); });
+  };
+  const frame = f => () => {
+    int(19 | 0x100 | 0x200); int(f.columns.length); f.columns.forEach(column);
+    named("names", strings(f.columns.map(c => c.name)));
+    named("class", strings(["data.frame"]));
+    named("row.names", () => { int(13); int(2); int(0x80000000); int(-f.rows); });
+    int(254);
+  };
+  text(workspace ? "RDX2\nX\n" : "X\n"); int(2); int(0x00040000); int(0x00020300);
+  if (workspace) { objects.forEach(o => named(o.name, frame(o))); int(254); }
+  else {
+    int(19 | 0x200); int(objects.length); objects.forEach(o => frame(o)());
+    named("names", strings(objects.map(o => o.name))); int(254);
+  }
+  return new Uint8Array(bytes);
+}
 // ---- export: the network as the screen has it (so without names where the screen has none)
 function saveFile(name, data, type) {
   const a = document.createElement("a");
@@ -683,6 +713,16 @@ function exported(what) {
       people.map((v, i) => `<node id="n${i}">` + data(0, v.label) + data(1, v.group || 1) + answers.map((k, j) => data(2 + j, answer(v, k))).join("") + "</node>").join("\n") + "\n" +
       ties.map(t => `<edge source="n${at.get(t.a)}" target="n${at.get(t.b)}">` + data(keys.length - 2, kind(t)) + data(keys.length - 1, t.value === undefined ? 1 : t.value) + "</edge>").join("\n") +
       "\n</graph>\n</graphml>\n", "application/xml");
+  }
+  if (what === "rds" || what === "rdata") {
+    const chr = (name, values) => ({name: name, type: "character", values: values});
+    const num = (name, values) => ({name: name, type: "numeric", values: values});
+    const tables = [
+      {name: "vertices", rows: people.length, columns: [chr("name", people.map(v => v.label)), num("group", people.map(v => +v.group || 1))]
+        .concat(answers.map(k => chr(k, people.map(v => answer(v, k) || null))))},
+      {name: "edges", rows: ties.length, columns: [chr("from", ties.map(t => people[at.get(t.a)].label)), chr("to", ties.map(t => people[at.get(t.b)].label)),
+        chr("kind", ties.map(t => kind(t) || null)), num("weight", ties.map(t => +(t.value === undefined ? 1 : t.value) || 0))]}];
+    saveFile(what === "rds" ? "knotly-network.rds" : "knotly-network.RData", new Blob([rFile(tables, what === "rdata")]));
   }
   if (what === "rscript") {
     // students type names: everything goes in as a quoted string, so that nothing can run as code
