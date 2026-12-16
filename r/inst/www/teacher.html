@@ -485,7 +485,7 @@ function render() {
 // the drawings: the latest state, or the one held by Freeze
 // ------------------------------------------------------------------ layouts of the shared network
 const layoutBox = document.getElementById("layout");
-let layout = T.roster ? "spring" : "placed", pos = new Map(), pinned = new Set(), arranged = "", dragging = null;
+let layout = "spring", pos = new Map(), pinned = new Set(), arranged = "", dragging = null;
 const onScreen = new Map(); let moving = 0;               // for the animation
 if (T.mode !== "ego") { layoutBox.style.display = ""; layoutBox.value = layout; }
 layoutBox.addEventListener("change", () => { layout = layoutBox.value; pos = new Map(); pinned = new Set(); arranged = ""; render(); });
