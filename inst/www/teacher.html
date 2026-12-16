@@ -647,6 +647,11 @@ if (T.mode !== "ego") {
   reveal("replay").addEventListener("click", replay);
 }
 if (T.saves) document.getElementById("send").title = "Send to R: save the result as it is now; knotly_collect() reads it";
+if (T.client === "stata") {
+  const b = document.getElementById("send");
+  b.title = "Send to Stata: save the result as it is now; then type nwknotly get";
+  b.setAttribute("aria-label", "Send to Stata");
+}
 // R's own file format (XDR serialisation, version 2), as far as two tables need it
 function rFile(objects, workspace) {
   const bytes = [], utf = new TextEncoder();

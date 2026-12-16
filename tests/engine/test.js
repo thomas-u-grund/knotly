@@ -90,3 +90,21 @@ test("ego drafts and groups", () => {
   assert.strictEqual(new Set(m).size, 2);
   assert.strictEqual(m[0], m[2]); assert.strictEqual(m[3], m[5]);
 });
+
+test("the result for Stata is a drawing with extra lines", () => {
+  const e = createClass({mode: "shared", roster: ["Anna", "Ben", "Carla"], kinds: ["advice", "friends"], css: "alters",
+    about: [{name: "gender", choices: ["f", "m"]}], labels: ["x"]});
+  e.student("/join", {sid: "phone0001", name: "Anna"});
+  e.student("/report", {sid: "phone0001", final: true, about: {gender: "f"}, css: [{from: "Ben", to: "Carla", kind: 1}],
+    ties: [{other: "Ben", dir: "out", kind: 1}, {other: "Carla", dir: "out", kind: 2}]});
+  const lines = e.stata().trim().split("\n").map(l => l.split("\t"));
+  assert.deepEqual(lines.slice(0, 3), [["nwdraw", "1", "1", "0"], ["A", "gender", "answered", "done"], ["K", "advice", "friends"]]);
+  const nodes = lines.filter(l => l[0] === "N");
+  assert.equal(nodes.length, 3);
+  assert.deepEqual(nodes[0].slice(9), ["f", "1", "1"]);
+  assert.deepEqual(nodes[1].slice(9), ["", "0", "0"]);
+  assert.deepEqual(lines.filter(l => l[0] === "T").map(l => l.slice(1)), [["1", "2", "1", "1"], ["1", "3", "1", "2"]]);
+  assert.ok(lines.some(l => l.join() === "B,Anna,Ben,1,1,0"));
+  assert.ok(lines.some(l => l.join() === "C,Anna,Ben,Carla,1"));
+  assert.ok(lines.some(l => l[0] === "S" && l[1] === "2" && l[2] === "3"));
+});

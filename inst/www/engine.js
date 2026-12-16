@@ -339,7 +339,62 @@ function createClass(cfg, saved, opts) {
     return ok(out);
   }
 
+  // ---------------------------------------------------------------- the result as Stata reads it
+  // The network in the file format of nwdraw (which ignores lines it does not know), then for Stata:
+  //   B from to kind by_sender by_receiver          who reported a tie (class with a roster)
+  //   C who from to kind                            the ties as this student sees them (css; those who finished)
+  //   S from to share judges                        the consensus (css)
+  // An ego class gives one drawing per student, each after a line "E number sent".
+  function stata() {
+    const clean = x => String(x === undefined || x === null ? "" : x).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+    const line = a => a.join("\t");
+    if (cfg.mode === "ego") {
+      return Object.values(c.students).filter(s => typeof s.text === "string").sort((a, b) => a.number - b.number)
+        .map(s => line(["E", s.number, s.final ? 1 : 0]) + "\n" + s.text.replace(/\n*$/, "") + "\n").join("") +
+        line(["V", Math.round(now() * 1000)]) + "\n";
+    }
+    const nodes = Object.values(c.nodes), taken = new Set(), label = new Map(), at = new Map();
+    nodes.forEach((v, i) => {                                       // every person needs a name of their own
+      const name = clean(v.name) || v.id;
+      let unique = name;
+      for (let k = 2; taken.has(unique); k++) unique = name + "_" + k;
+      taken.add(unique); label.set(v.id, unique); at.set(v.id, i + 1);
+    });
+    const who = dict();
+    Object.values(c.students).forEach(s => { if (s.me) who[s.number] = s.me; });
+    const answers = about.map(a => a.name);
+    const columns = listMode ? answers.concat(["answered", "done"]) : attrs.concat(identify ? ["added_by"] : []);
+    const value = (v, k) => {
+      if (!listMode) return k === "added_by" ? who[v.by] : v.attrs && v.attrs[k];
+      const r = c.reports[v.id];
+      if (k === "answered") return r ? 1 : 0;
+      if (k === "done") return r && r.done ? 1 : 0;
+      return r && r.about && r.about[k];
+    };
+    const ties = (listMode ? rosterTies() : Object.values(c.ties)).filter(t => at.has(t.a) && at.has(t.b));
+    const out = [line(["nwdraw", 1, directed ? 1 : 0, 0]), line(["A"].concat(columns)), line(["K"].concat(kinds.map(clean))), "R"];
+    nodes.forEach(v => out.push(line(["N", label.get(v.id), v.group || 1, Math.round(v.x || 0), Math.round(800 - (v.y || 0)), "", "", v.shape || 1, ""]
+      .concat(columns.map(k => clean(value(v, k)))))));
+    ties.forEach(t => out.push(line(["T", at.get(t.a), at.get(t.b), t.value === undefined ? 1 : t.value, t.kind || 0])));
+    if (listMode) ties.forEach(t => out.push(line(["B", label.get(t.a), label.get(t.b), t.kind || 0, t.by_sender ? 1 : 0, t.by_receiver ? 1 : 0])));
+    if (css) {
+      Object.keys(c.nodes).filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
+        const r = c.reports[i];
+        r.ties.map(t => t.dir === "out" ? {from: i, to: t.other, kind: t.kind} : {from: t.other, to: i, kind: t.kind}).concat(list(r.css))
+          .forEach(t => out.push(line(["C", label.get(i), label.get(t.from), label.get(t.to), t.kind])));
+      });
+      const v = cssViews(true);
+      v.yes.forEach((n, k) => {
+        const [a, b] = k.split(" ");
+        if (n >= .5 * v.judged.get(k)) out.push(line(["S", at.get(a), at.get(b), n / v.judged.get(k), v.judged.get(k)]));
+      });
+    }
+    out.push(line(["V", Math.round(now() * 1000)]));          // when it was saved
+    return out.join("\n") + "\n";
+  }
+
   return {
+    stata: stata,
     student(path, body) {
       const res = answer(path, body);
       if (cfg.mode === "shared") stamp();

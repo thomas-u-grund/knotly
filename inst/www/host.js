@@ -134,6 +134,11 @@
       const ok = path === "/release" ? engine.release(b.name, b.keep === true) : engine.restore(b.name);
       save(); return answer({ok: ok}, ok);
     }
+    if (path === "/send" && cfg.client === "stata") {
+      const name = "knotly-stata-" + cfg.id + ".nwdraw";
+      download(name, engine.stata(), "text/plain");
+      return answer({ok: true, note: "Saved " + name + " - in Stata type: nwknotly get"});
+    }
     if (path === "/send") {
       const name = "knotly-result-" + cfg.id + ".json";
       download(name, JSON.stringify({knotly: 1, config: cfg, state: engine.state()}), "application/json");
