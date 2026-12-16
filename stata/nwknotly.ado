@@ -250,58 +250,45 @@ program define nwknotly, rclass
 end
 
 // loads what the class screen saved
-// ego1, ego2, ... as one network: the same name is the same person
+// the drawings as one network: nwegomerge of nwcommands, with the rules of the merged view on the screen
 capture program drop _nwknotly_merge
 program define _nwknotly_merge, rclass
 	version 17.0
 	syntax [, name(string) same(string asis) replace ]
-	if "`name'" == "" local name merged
-	capture confirm string variable person
-	local rc = _rc
-	capture confirm numeric variable drawing
-	if `rc' | _rc {
-		di as err "load the personal networks first: {bf:nwknotly using} {it:file}{bf:, nwclear}"
-		exit 198
+	capture findfile nwegomerge.ado
+	if _rc {
+		di as err "nwknotly merge needs the command nwegomerge of a newer nwcommands"
+		exit 111
 	}
-	// a drawing with nobody in it has no network, so the numbers can have gaps
-	quietly summarize drawing
-	local n = cond(r(N), r(max), 0)
-	local found 0
-	forvalues i = 1/`n' {
-		capture nwname ego`i'
-		if _rc continue
-		local labs`i' `"`r(labs)'"'
-		local directed = "`r(directed)'" == "true"
-		local ++found
+	local rc 0
+	foreach v in person drawing {
+		capture confirm variable `v', exact
+		if _rc local rc 1
 	}
-	if !`found' {
-		di as err "load the personal networks first: {bf:nwknotly using} {it:file}{bf:, nwclear}"
-		exit 198
-	}
-	capture nwname `name'
-	if !_rc {
-		if "`replace'" == "" {
-			di as err "network `name' already exists; use {bf:replace} or {bf:name()}"
-			exit 110
+	local nets
+	if !`rc' {
+		quietly summarize drawing
+		local n = cond(r(N), r(max), 0)
+		// a drawing with nobody in it has no network, so the numbers can have gaps
+		forvalues i = 1/`n' {
+			capture nwname ego`i'
+			if !_rc local nets `nets' ego`i'
 		}
-		quietly nwdrop `name'
 	}
-	local k 0
-	foreach pair of local same {
-		local ++k
-		local same`k' `"`pair'"'
+	if "`nets'" == "" {
+		di as err "load the personal networks first: {bf:nwknotly using} {it:file}{bf:, nwclear}"
+		exit 198
 	}
-	mata: _nwk_merge(`n', `k')
-	quietly nwset, mat(_nwk_A) name(`name') `=cond(`directed', "directed", "undirected")' nodenames(_nwk_N)
-	quietly _nwdatasync `name'
-	mata: _nwk_merge_vars()
-	mata: mata drop _nwk_A _nwk_N _nwk_took _nwk_seen
-	quietly nwname `name'
-	di as txt "Network " as res "`name'" as txt ": " as res r(nodes) as txt  " people from " as res `found' as txt " drawings."
-	di as txt "Node variables: {res:person}, {res:tookpart} (drew a network), {res:mentions} (how many others named them)."
-	return local netname `name'
-	return scalar nodes = r(nodes)
-	return scalar drawings = `found'
+	// who drew it; a number where no name was asked
+	capture confirm variable participant, exact
+	if _rc quietly generate str12 participant = "#" + string(drawing) if drawing < .
+	else quietly replace participant = "#" + string(drawing) if participant == "" & drawing < .
+	local tie
+	capture confirm numeric variable nwd_ego, exact
+	if !_rc local tie egotie(nwd_ego)
+	local apart "((my|mein|meine) )?(me|you|i|mum|mom|mother|mama|dad|father|papa|sister|brother|partner|wife|husband|girlfriend|boyfriend|friend|boss|supervisor|colleague|neighbour|neighbor|flatmate|roommate|ich|mutter|vater|schwester|bruder|freund|freundin|chef|chefin)|n[0-9]+"
+	nwegomerge `nets', name(`name') id(person) ego(participant) `tie' loose keepapart("`apart'") same(`same') `replace'
+	return add
 end
 
 capture program drop _nwknotly_load

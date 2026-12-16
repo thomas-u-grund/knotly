@@ -82,8 +82,9 @@
 {pstd}{cmd:nwknotly merge} makes one network, {cmd:merged} (or {opt name()}), from {cmd:ego1}, {cmd:ego2}, ...: the same
 name is the same person, whatever the capitals, accents or punctuation. Each participant is tied to those they tied
 to themselves. Words such as "Mum" or "boss" are never joined. {opt same("T Grund = Thomas Grund")} joins spellings
-you accept. Variables: {cmd:person}, {cmd:tookpart} and {cmd:mentions} (how many others named the person).
-The personal networks stay.{p_end}
+you accept. Variables: {cmd:person}, {cmd:isego} (drew a network) and {cmd:mentions} (how many others named the
+person). The personal networks stay. It uses {helpb nwegomerge}, which merges ego
+networks from any source.{p_end}
 
 
 {marker description}{...}
