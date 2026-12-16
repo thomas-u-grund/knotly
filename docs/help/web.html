@@ -6,31 +6,97 @@
 <nav><a href="../index.html">knotly</a><a href="web.html" class="on">knotly web</a><a href="r.html">R</a><a href="stata.html">Stata</a><a href="participants.html">Participants and your screen</a><a href="local.html">Without the public relay</a></nav>
 <h1>Tutorial: knotly web</h1>
 
-<p>No software to install: a web page sets up the session, and your browser tab runs it.</p>
-<h2>1. Set it up</h2>
-<p>Open <a href="../web/index.html">the form</a> and choose what kind of session you want:</p>
-<table><tr><th>Kind</th><th>Participants</th><th>You get</th></tr>
-<tr><td>List of names (roster)</td><td>tap their own name and mark others on the list</td><td>one network</td></tr>
-<tr><td>Common canvas</td><td>draw one network together</td><td>one network</td></tr>
-<tr><td>Personal networks</td><td>each draws the people around them</td><td>one network per person, and a merged one</td></tr></table>
-<p><img src="../img/help/setup.png" alt="The setup form"></p>
-<p>For research, paste your consent text into <b>Consent text</b>: nothing is recorded before a person agrees. Press <b>Start the session</b>.</p>
-<h3>Several network questions</h3>
-<p>With a list of names you can ask up to six questions. Open <b>More options</b> and write one per line under <b>Several questions in turn</b>: a short name, a colon and the question.</p>
+<p>knotly web runs in your browser. Nothing is installed and nobody needs an account. This tutorial goes through three complete sessions. All names in the pictures are invented.</p>
+<p><b>You need:</b> a computer with a projector or shared screen, a current browser, and internet on the computer and the phones.</p>
+<ul>
+<li><a href="#before">Before you start</a></li>
+<li><a href="#roster">Session 1: a list of names</a> — who asks whom for advice in a seminar</li>
+<li><a href="#ego">Session 2: personal networks</a> — everyone draws the people around them</li>
+<li><a href="#shared">Session 3: one shared drawing</a> — a group maps a project together</li>
+<li><a href="#screen">Your screen</a> · <a href="#save">Saving the results</a> · <a href="#research">Using it for research</a> · <a href="#trouble">If something goes wrong</a></li>
+</ul>
+
+<h2 id="before">Before you start</h2>
+<table><tr><th>Kind of session</th><th>Participants</th><th>You get</th><th>Use it when</th></tr>
+<tr><td>List of names</td><td>tap their own name and mark others</td><td>one network</td><td>you know who belongs to the group</td></tr>
+<tr><td>Personal networks</td><td>each draws the people around them</td><td>one network per person, and a merged one</td><td>the people they know are not all in the room</td></tr>
+<tr><td>Shared drawing</td><td>add people and ties to one picture</td><td>one network</td><td>a group maps something together and there is no list yet</td></tr></table>
+<p>Open <a href="../web/index.html">the form</a>. Whatever you fill in can be kept: give it a name at the top and press <b>Save this setup</b>. <b>Save as a file</b> takes it to another computer. No answers are stored in it.</p>
+
+<h2 id="roster">Session 1: a list of names</h2>
+<h3>1. Fill in the form</h3>
+<p>Choose <b>Participants pick their name and mark their ties</b>. Give a title, the question, and one name per line. You can also upload a CSV file with a column <code>name</code>.</p>
+<p><img src="../img/help/web-form.png" alt="The form with a title, a question and eight names" loading="lazy"></p>
+<h3>2. More options</h3>
+<p>Open <b>More options</b> for the rest. In this example:</p>
+<ul>
+<li><b>Several questions in turn</b> (up to six), one per line, as a short name, a colon and the question. Each becomes its own type of tie.</li>
+<li><b>Questions about the participants</b>, such as <code>gender: female, male</code>. Without choices, people type their answer.</li>
+<li><b>Colour the nodes by</b> one of those questions, and <b>Bigger nodes</b> for people who are chosen more often.</li>
+</ul>
 <pre><code>advice: Whom do you ask for advice?
-friends: Who are your friends?
-help: Who helps you with coursework?</code></pre>
-<p>Participants answer them one after the other, with one button, <b>Select</b>, beside each name. Each question becomes its own type of tie, under its short name. You can type your own text for the button; leave the button fields empty to have it chosen for you.</p>
-<h3>Keep your settings and list of names</h3>
-<p>At the top of the form, give the setup a name and press <b>Save this setup</b>. Next time choose it from the list. It stays in this browser until you delete it; <b>Save as a file</b> takes it to another computer. No answers are stored in it.</p>
-<h2>2. Run it</h2>
-<p>Show the screen on the projector. People scan the code with their phone. <b>Keep the tab open</b> until you have saved the results.</p>
-<p><img src="../img/help/screen-ego.png" alt="Your screen with personal networks arriving"></p>
-<p>See <a href="participants.html">Participants and your screen</a> for what the buttons do.</p>
+friends: Who are your friends?</code></pre>
+<p><img src="../img/help/web-more.png" alt="The options: two questions, gender, colour and size" loading="lazy"></p>
+<h3>3. Start, and let them scan</h3>
+<p>Press <b>Start the session</b> and show the screen. People scan the code, or you copy the link and send it to them. <b>Keep the tab open</b> until you have saved the results.</p>
+<h3>4. What participants see</h3>
+<p>They tap their own name and confirm it. Then they answer about themselves and tap <b>Select</b> beside the people they mean. <b>Next question</b> leads on, and <b>I'm done</b> finishes. They can still change their answers afterwards.</p>
+<p><img src="../img/help/web-r1.png" alt="Picking your name" loading="lazy" class="phone"><img src="../img/help/web-r2.png" alt="The first question" loading="lazy" class="phone"><img src="../img/help/web-r3.png" alt="Sent" loading="lazy" class="phone"></p>
+<h3>5. What you see</h3>
+<p>The network builds up as people answer. A ring marks those who have answered. The line at the top counts people, ties and density, and compares ties within the same group with what chance would give. <b>All</b>, <b>advice</b> and <b>friends</b> show one network at a time.</p>
+<p><img src="../img/help/web-run.png" alt="Your screen after eight people answered two questions" loading="lazy"></p>
+<p><b>Something to discuss:</b> Who is asked most? Are the advice ties also friendship ties (switch between the two)? Who connects the two groups, and what would happen without them?</p>
+
+<h2 id="ego">Session 2: personal networks</h2>
+<h3>1. Fill in the form</h3>
+<p>Choose <b>Everyone draws their own personal network</b> and give a title and a question, for example <i>Who do you talk to about important things?</i></p>
+<h3>2. What participants do</h3>
+<ol><li>Write their own name, as the instruction says.</li>
+<li>Tap an empty spot to add a person, and type the name. That person is tied to "you" at once. The rings say how close, and the four sectors are family, friends, work and others.</li>
+<li>Drag from the small circle of one person to another to say that those two know each other.</li>
+<li>Tap a line twice to remove it. Drag a person to move them.</li>
+<li>Press <b>Send</b>.</li></ol>
+<p><img src="../img/help/web-ego1.png" alt="Writing your own name" loading="lazy" class="phone"><img src="../img/help/web-ego2.png" alt="A personal network with three people" loading="lazy" class="phone"></p>
+<h3>3. What you see</h3>
+<p>Each drawing appears as a small network, without names. Click one to see it larger.</p>
+<p><img src="../img/help/web-ego-run.png" alt="Four personal networks side by side" loading="lazy"></p>
+<h3>4. Merge them</h3>
+<p>Behind the gear, <b>Merge the networks</b> joins all drawings: the same name is the same person, and those who took part are circled. Here four drawings of three people each become one network of seven. <b>Check similar names</b> suggests pairs such as "T. Grund" and "Thomas Grund" for you to decide. Words such as "Mum" or "boss" are never joined.</p>
+<p><img src="../img/help/web-ego-merged.png" alt="The four drawings merged into one network" loading="lazy"></p>
+<p class="note">Ask people to write names in the same way, their own included. Treat the merged network as an illustration rather than a measurement: one person may be written in several ways, and two people may share a name.</p>
+<p><b>Something to discuss:</b> Whose networks are dense, and whose are not? Who appears in several drawings without being in the room?</p>
+
+<h2 id="shared">Session 3: one shared drawing</h2>
+<h3>1. Fill in the form</h3>
+<p>Choose <b>Everyone draws one network together</b>. There is no list: participants build it.</p>
+<h3>2. What participants do</h3>
+<p>They write their name, then tap an empty spot to add a person and drag from a small circle to tie two people. What one adds appears on every phone, so people can build on each other's entries.</p>
+<p><img src="../img/help/web-shared1.png" alt="A shared drawing on a phone" loading="lazy" class="phone"></p>
+<h3>3. What you see</h3>
+<p>One network, growing. Circled people are those taking part themselves.</p>
+<p><img src="../img/help/web-shared-run.png" alt="A network of seven drawn by two people together" loading="lazy"></p>
+<p class="note">Everybody can delete people and ties that others added, except the participants themselves. That is fine in a small group that trusts each other. For a large class, use a list of names.</p>
+
+<h2 id="screen">Your screen</h2>
+<p>The buttons at the top, from the left: <b>Export</b> the results, <b>freeze</b> the picture while you talk (participants go on), <b>close entries</b>, show or hide the <b>QR code</b>, <b>settings</b> (the gear), and <b>exit</b>, which first asks whether to save.</p>
+<p>Behind the gear:</p>
+<table><tr><th>Setting</th><th>What it does</th></tr>
+<tr><td>Layout</td><td>by ties, most chosen in the middle, circle, grid, or as placed; you can also drag people</td></tr>
+<tr><td>Colour, shape, size</td><td>show answers about participants, groups in the network, or times chosen</td></tr>
+<tr><td>Node size, name size</td><td>make both readable from the back of the room</td></tr>
+<tr><td>Replay</td><td>shows again how the network grew</td></tr>
+<tr><td>Names</td><td>shows or hides the names on the picture</td></tr>
+<tr><td>Who joined</td><td>lists who is there, and releases a name picked by mistake</td></tr>
+<tr><td>Hide live view</td><td>hides the drawing while people answer; code and counts stay</td></tr>
+<tr><td>Practice with invented people</td><td>a rehearsal: nothing is sent or stored</td></tr></table>
+<p><img src="../img/help/web-gear.png" alt="The settings" loading="lazy"></p>
+<p><b>Zoom</b> by pinching, or with <b>+</b> and <b>−</b>; drag the empty space to move, and press <b>Fit</b> to see everything.</p>
 <h3>Rehearse first</h3>
-<p>Behind the gear, <b>Practice with invented people</b> fills the screen with made-up people who join one by one. Nothing is sent or stored, and your real answers stay as they are. Press <b>Practice · stop</b> to go back. Start the session before your talk: practice then also works if the network fails.</p>
-<h2>3. Save the results</h2>
-<p>Press the <b>Export</b> button (the arrow pointing down) at the top left and pick a file. Chrome and Edge ask where to save it; other browsers put it into your Downloads folder.</p>
+<p>Start the session before your talk and press <b>Practice with invented people</b>. Made-up people join one by one, and your real answers stay as they are. Press <b>Practice · stop</b> to go back. Practice then also works if the network fails.</p>
+
+<h2 id="save">Saving the results</h2>
+<p>Press <b>Export</b> and pick a file. Chrome and Edge ask where to save it; other browsers put it into your Downloads folder.</p>
+<p><img src="../img/help/web-export.png" alt="The export choices" loading="lazy"></p>
 <table><tr><th>Choice</th><th>Open it with</th></tr>
 <tr><td>R data (.rds) or workspace (.RData)</td><td><code>readRDS(file)</code> or <code>load(file)</code>: tables of people and ties</td></tr>
 <tr><td>R script, igraph or statnet</td><td><code>source(file)</code></td></tr>
@@ -38,11 +104,27 @@ help: Who helps you with coursework?</code></pre>
 <tr><td>Network for Stata (.nwdraw)</td><td><code>nwknotly using file, nwclear</code></td></tr>
 <tr><td>Ties, People (CSV)</td><td>a spreadsheet or any statistics program</td></tr>
 <tr><td>Picture (PNG)</td><td>slides and papers</td></tr></table>
-<h3>Personal networks</h3>
-<p>The choices above save the <b>merged</b> network, so press <b>Merge the networks</b> first if you want the picture. To keep every person's network apart, use the <b>Each drawing</b> choices: an R script with a list of networks, a file for Stata, or CSV tables.</p>
+<p>For personal networks, the choices above save the <b>merged</b> network (press <b>Merge the networks</b> first if you want the picture). The <b>Each drawing</b> choices keep every person's network apart.</p>
 <p class="note">While names are hidden on your screen, exported files contain IDs (p1, p2, ...) instead of names. Turn <b>Names</b> on behind the gear before you export if you need names.</p>
-<h2>If something goes wrong</h2>
-<ul><li><b>You closed the tab:</b> open the form again in the same browser within 7 days and choose <b>Continue it</b>.</li>
-<li><b>A phone cannot open the page:</b> it needs internet, and the whole address including the part after <code>#</code>.</li></ul>
+
+<h2 id="research">Using it for research</h2>
+<ul>
+<li><b>Consent:</b> paste your text into <b>Consent text</b>. Nothing about a person is recorded before they agree.</li>
+<li><b>Who may take part:</b> a <b>PIN</b> that you say aloud, or a <b>personal code</b> for every participant, which you download before you show the screen.</li>
+<li><b>Names on your screen:</b> real names, stand-ins such as P07, or none. Phones always show the names on the list.</li>
+<li><b>Ties among others:</b> participants can also say who is tied to whom as they see it.</li>
+<li><b>Research files:</b> respondents and times, who reported each tie, a backup of everything, and removing a person.</li>
+<li><b>Where the data are:</b> in your browser, for up to 7 days or until you delete them. Phones talk to it through a relay; the content is encrypted with a key that is in the QR code. The relay sees session codes, IP addresses, times and sizes, and whoever runs it could alter the page it delivers. See <a href="local.html">running without the public relay</a>.</li>
+<li><b>In a survey:</b> knotly can also be a <a href="../web/survey.html">survey question</a>.</li>
+</ul>
+<p>Check what your institution requires before you collect real data.</p>
+
+<h2 id="trouble">If something goes wrong</h2>
+<table><tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>You closed the tab</td><td>Open the form again in the same browser within 7 days and choose <b>Continue it</b>.</td></tr>
+<tr><td>Another computer, or later than that</td><td><b>Continue from a backup file</b> at the bottom of the form, if you exported the backup.</td></tr>
+<tr><td>A phone cannot open the page</td><td>It needs internet, and the whole address including the part after <code>#</code>.</td></tr>
+<tr><td>Somebody picked the wrong name</td><td><b>Who joined</b> behind the gear, and release the name.</td></tr>
+<tr><td>The code is in the way of the picture</td><td>The QR button hides it.</td></tr></table>
 
 </main></body></html>
