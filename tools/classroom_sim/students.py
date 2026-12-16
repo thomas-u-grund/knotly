@@ -52,13 +52,13 @@ with sync_playwright() as pw:
         tp.screenshot(path=str(out / "teacher_ego.png"))
         phones[0].screenshot(path=str(out / "phone_ego.png"))
         # names on, freeze, then a student keeps drawing: the frozen wall must not change
-        tp.click("#names"); time.sleep(0.5); tp.screenshot(path=str(out / "teacher_ego_names.png")); tp.click("#names")
+        tp.click("#gear"); tp.click("#names"); time.sleep(0.5); tp.screenshot(path=str(out / "teacher_ego_names.png")); tp.click("#gear"); tp.click("#names")
         tp.click("#freeze"); before = tp.inner_html("#wall")
         add_node(phones[7], cx + 40, cy + 40, "Late"); time.sleep(4)
         assert tp.inner_html("#wall") == before, "frozen wall changed"
         tp.click("#freeze"); time.sleep(2.5)
         assert tp.inner_html("#wall") != before, "wall did not update after unfreezing"
-        tp.click("#hide"); time.sleep(0.3); tp.screenshot(path=str(out / "teacher_ego_hidden.png")); tp.click("#hide")
+        tp.click("#gear"); tp.click("#hide"); time.sleep(0.3); tp.screenshot(path=str(out / "teacher_ego_hidden.png")); tp.click("#gear"); tp.click("#hide")
         tp.click(".tile >> nth=1"); time.sleep(0.5); tp.screenshot(path=str(out / "teacher_ego_zoom.png")); tp.click("#mclose")
         # close entries: a later change must not arrive
         tp.click("#close"); time.sleep(1)

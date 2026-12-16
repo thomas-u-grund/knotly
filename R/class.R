@@ -31,7 +31,7 @@
 #' @param roster shared mode with \code{identify}: the names of the class. Everybody is a node from the start, and
 #'   instead of drawing, students pick their name and mark their ties in a list. The network is directed.
 #' @param labels with a \code{roster}: the two buttons beside each classmate, for a tie from the student to the
-#'   classmate and from the classmate to the student
+#'   classmate and from the classmate to the student; with one text only, students report just their own ties to others
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address students open, if not \code{http://host:port} (for example a tunnel of your own)
@@ -52,6 +52,8 @@
 #'   class, instead of the list of own ties), \code{"random"} (\code{css_size} classmates) or \code{"alters"} (those they
 #'   marked as tied to them); results with \code{knotly_css()}
 #' @param css_size the number of classmates with \code{css = "random"}
+#' @param result the name under which the button \code{Send to R} on your screen puts the result of
+#'   \code{knotly_collect()} into your workspace (with \code{css}, also \code{<result>_css} from \code{knotly_css()})
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
@@ -70,7 +72,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
                          directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
                          roster = NULL, labels = c("I support", "supports me"), port = NULL, host = NULL,
                          url = NULL, relay = NULL, pin = FALSE, codes = FALSE, show = NULL,
-                         css = FALSE, css_size = 8, browse = interactive(), poll = 1.5) {
+                         css = FALSE, css_size = 8, result = "knotly_result", browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (!is.null(show)) {
@@ -84,7 +86,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     css <- match.arg(css, c("full", "random", "alters"))
     if (!list_mode) stop("css needs a roster", call. = FALSE)
   }
-  if (list_mode) { directed <- TRUE; if (length(labels) != 2) stop("labels needs two texts", call. = FALSE) }
+  if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors)
   code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
   tt <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
@@ -114,6 +116,8 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   data$classmode <- list(mode = mode, code = code, sealed = !is.null(key), poll = round(poll * 1000), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
+  cl$result <- result
+  cl$workspace <- parent.frame()      # where Send to R puts the result
   cl$mode <- mode; cl$identify <- identify; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
   cl$students <- list()            # by student id: number, text, view, final, time
   cl$nodes <- list(); cl$ties <- list(); cl$v <- 0
@@ -121,6 +125,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$attrs <- as.character(data$attrs)
   cl$claimed <- list()              # node id -> student id (identify)
   cl$list_mode <- list_mode
+  cl$one_way <- list_mode && length(labels) == 1
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
   cl$subset <- list()                # css random: by node id, whom the student is asked about
@@ -291,6 +296,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       if (list_mode && (cl$show == "names" || grepl("people=1", q))) out$roster <- roster_status(cl)
       return(json(out))
     }
+    if (m == "POST" && p == paste0(tp, "/send")) return(json(send_to_r(cl)))       # your screen only
     if (m == "POST" && p %in% paste0(tp, c("/close", "/open"))) {
       cl$open <- endsWith(p, "/open")
       return(json(list(open = cl$open)))
@@ -307,6 +313,19 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   print(cl)
   invisible(cl)
 }
+
+# the button on your screen: the result as it is now goes into the workspace knotly_class() was called from
+send_to_r <- function(cl) tryCatch({
+  got <- knotly_collect(cl)
+  assign(cl$result, got, envir = cl$workspace)
+  what <- cl$result
+  if (!is.null(cl$css)) {
+    assign(paste0(cl$result, "_css"), knotly_css(cl), envir = cl$workspace)
+    what <- paste(what, "and", paste0(cl$result, "_css"))
+  }
+  message("Sent to R: ", what)
+  list(ok = TRUE, what = what)
+}, error = function(e) list(ok = FALSE, error = conditionMessage(e)))
 
 # random stand-ins for people, given when first needed
 aliases <- function(cl, ids) {

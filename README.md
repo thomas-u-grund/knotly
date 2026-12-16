@@ -46,15 +46,16 @@ knotly_stop(cl)
 
 Options for a roster class:
 
-- `labels = c("I ask for advice", "asks me for advice")`: your own relation
+- `labels = c("I ask for advice", "asks me for advice")`: your own relation; one text, `labels = "I ask them"`,
+  gives one button and one direction
 - `kinds = c("friend", "study")`: several relations
 - `pin = TRUE`: a PIN, printed in your R console only, to say aloud
 - `codes = TRUE`: a personal code per student (`knotly_codes(cl)`)
 - `show = "alias"` or `"none"`: no real names on your screen; `knotly_collect(cl, anonymous = TRUE)`
 - `css = "full"`, `"random"` or `"alters"`: see below
 
-On your screen: choose a layout, drag people, click the QR code to enlarge it, **Freeze**, **Close entries**, and
-**Who joined** to release a name that the wrong person took (`knotly_release()`, `knotly_restore()`).
+On your screen: **Send to R** (the result appears as `knotly_result` in your workspace), **Freeze**, **Close
+entries**, the QR code (click it to enlarge), and behind the gear the layout, names and **Who joined** to release a name that the wrong person took (`knotly_release()`, `knotly_restore()`).
 
 ## Cognitive social structure
 

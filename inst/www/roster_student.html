@@ -120,7 +120,7 @@ function render() {
     const row = make("div", {className: "row"}, list);
     make("div", {className: "name", textContent: n}, row);
     const two = make("div", {className: "two"}, row);
-    ["out", "in"].forEach((dir, i) => {
+    ["out", "in"].slice(0, D.labels.length).forEach((dir, i) => {
       const key = JSON.stringify([n, dir, kind]);
       make("button", {textContent: D.labels[i], className: ties.has(key) ? "on" : "", disabled: off, onclick: () => {
         if (ties.has(key)) ties.delete(key); else ties.add(key);

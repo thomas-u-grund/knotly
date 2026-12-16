@@ -246,3 +246,29 @@ test_that("css: who is asked about, what is accepted, and consensus and accuracy
   expect_equal(igraph::ecount(r$perceived$Ana), 2)
   expect_error(suppressMessages(knotly_class("shared", css = "full", host = "127.0.0.1", browse = FALSE)), "roster")
 })
+
+test_that("one label: one direction only", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), labels = "I ask them", host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  call <- function(what, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what), rook.input = list(read = function(...) body)))$body
+  }
+  call("/join", sid = "aaaaaaaaaa", name = "Mia")
+  call("/report", sid = "aaaaaaaaaa", ties = list(list(other = "Ben", dir = "out", kind = 0), list(other = "Ben", dir = "in", kind = 0)))
+  e <- igraph::as_data_frame(knotly_collect(cl))
+  expect_equal(c(e$from, e$to), c("Mia", "Ben"))
+  expect_match(cl$app$call(list(REQUEST_METHOD = "GET", PATH_INFO = paste0("/c/", cl$code)))$body, '"labels":["I ask them"]', fixed = TRUE)
+})
+
+test_that("Send to R puts the result where the class was started", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_class("shared", roster = c("Mia", "Ben"), css = "full", result = "my_class", host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  path <- paste0(sub("^http://[^/]+", "", cl$teacher), "/send")
+  res <- suppressMessages(cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = path, rook.input = list(read = function(...) raw(0)))))
+  expect_true(jsonlite::fromJSON(res$body)$ok)
+  expect_true(igraph::is_igraph(my_class))
+  expect_named(my_class_css, c("perceived", "consensus", "accuracy"))
+})

@@ -27,6 +27,7 @@ knotly_class(
   show = NULL,
   css = FALSE,
   css_size = 8,
+  result = "knotly_result",
   browse = interactive(),
   poll = 1.5
 )
@@ -59,7 +60,7 @@ the ties a student draws are recorded as theirs (edge attribute \code{added_by})
 instead of drawing, students pick their name and mark their ties in a list. The network is directed.}
 
 \item{labels}{with a \code{roster}: the two buttons beside each classmate, for a tie from the student to the
-classmate and from the classmate to the student}
+classmate and from the classmate to the student; with one text only, students report just their own ties to others}
 
 \item{port}{the port; by default a free one}
 
@@ -91,6 +92,9 @@ class, instead of the list of own ties), \code{"random"} (\code{css_size} classm
 marked as tied to them); results with \code{knotly_css()}}
 
 \item{css_size}{the number of classmates with \code{css = "random"}}
+
+\item{result}{the name under which the button \code{Send to R} on your screen puts the result of
+\code{knotly_collect()} into your workspace (with \code{css}, also \code{<result>_css} from \code{knotly_css()})}
 
 \item{poll}{how often (seconds) the pages talk to the server}
 }
