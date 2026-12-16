@@ -70,8 +70,12 @@ roster_join <- function(cl, sid, name, code = NULL) {
   taken <- function() I(unname(vapply(cl$nodes[setdiff(names(cl$claimed), held_by(cl, sid))], function(v) v$name, "")))
   state <- function(id) {
     r <- cl$reports[[id]]
-    list(open = cl$open, roster = everyone, me = cl$nodes[[id]]$name, done = isTRUE(r$done),
-         ties = lapply(r$ties, function(t) list(other = cl$nodes[[t$other]]$name, dir = t$dir, kind = t$kind)))
+    nm <- function(i) cl$nodes[[i]]$name
+    list(open = cl$open, roster = everyone, me = nm(id), done = isTRUE(r$done),
+         ties = lapply(r$ties, function(t) list(other = nm(t$other), dir = t$dir, kind = t$kind)),
+         css = lapply(r$css, function(t) list(from = nm(t$from), to = nm(t$to), kind = t$kind)),
+         unsure = I(unname(vapply(r$unsure, nm, ""))),
+         subset = if (identical(cl$css, "random")) I(unname(vapply(css_subset(cl, id), nm, ""))))
   }
   if (!is.null(id)) return(state(id))                 # one phone, one name, until you release it
   if (is.null(name)) return(list(open = cl$open, roster = everyone, taken = taken()))
@@ -93,7 +97,7 @@ roster_join <- function(cl, sid, name, code = NULL) {
 }
 
 # a phone sends all its ties each time, so a lost or repeated request does no harm
-roster_report <- function(cl, sid, ties, done) {
+roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL) {
   id <- held_by(cl, sid)
   if (is.null(id)) return(list(open = cl$open, released = TRUE))
   if (!cl$open) return(list(open = FALSE))
@@ -105,7 +109,12 @@ roster_report <- function(cl, sid, ties, done) {
     if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
     list(other = other, dir = dir, kind = kind)
   })
-  cl$reports[[id]] <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done))
+  r <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done))
+  if (!is.null(cl$css)) {
+    r$css <- clean_css(cl, id, r$ties, css)
+    r$unsure <- unlist(lapply(utils::head(unsure, 2000), function(n) roster_id(cl, as.character(n))))
+  }
+  cl$reports[[id]] <- r
   list(open = cl$open)
 }
 

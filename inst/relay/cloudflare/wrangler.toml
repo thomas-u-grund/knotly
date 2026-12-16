@@ -1,5 +1,5 @@
 # knotly relay on Cloudflare: npx wrangler deploy (see ../README.md)
-name = "knotly-relay"
+name = "relay"
 main = "worker.js"
 compatibility_date = "2026-06-01"
 workers_dev = true

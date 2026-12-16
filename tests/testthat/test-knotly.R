@@ -209,3 +209,40 @@ test_that("behind a relay only sealed requests are read, and nothing readable co
   expect_null(knotly:::unseal(cl$key, openssl::base64_encode(b), "up"))     # changed on the way
   expect_null(knotly:::unseal(cl$key, e, "down"))                           # sent back to the sender
 })
+
+test_that("css: who is asked about, what is accepted, and consensus and accuracy", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  people <- c("Ana", "Ben", "Cem", "Dia")
+  start <- function(css, ...) suppressMessages(knotly_class("shared", roster = people, css = css, host = "127.0.0.1", browse = FALSE, ...))
+  call <- function(cl, what, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    jsonlite::fromJSON(cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what),
+                                        rook.input = list(read = function(...) body)))$body, simplifyVector = FALSE)
+  }
+  out <- function(x) list(other = x, dir = "out", kind = 0); arc <- function(a, b) list(from = a, to = b, kind = 0)
+
+  cl <- start("alters"); on.exit(knotly_stop(cl), add = TRUE)
+  for (i in 1:2) call(cl, "/join", sid = strrep(letters[i], 10), name = people[i])
+  # Ana names Ben and Cem; about others she may only say something on those two
+  call(cl, "/report", sid = strrep("a", 10), ties = list(out("Ben"), out("Cem")), final = TRUE,
+       css = list(arc("Ben", "Cem"), arc("Cem", "Ben"), arc("Dia", "Ben"), arc("Ana", "Ben")))
+  call(cl, "/report", sid = strrep("b", 10), ties = list(out("Cem")), final = TRUE)
+  r <- knotly_css(cl)
+  expect_equal(r$accuracy[r$accuracy$name == "Ana", c("pairs", "hits", "false_alarms", "misses")],
+               data.frame(pairs = 2L, hits = 1L, false_alarms = 1L, misses = 0L), ignore_attr = TRUE)
+  expect_equal(igraph::ecount(r$perceived$Ana), 4)
+  expect_equal(igraph::ecount(r$consensus), 2)
+
+  cl2 <- start("random", css_size = 2); on.exit(knotly_stop(cl2), add = TRUE)
+  j <- call(cl2, "/join", sid = strrep("a", 10), name = "Ana")
+  expect_length(j$subset, 2); expect_false("Ana" %in% unlist(j$subset))
+  expect_equal(call(cl2, "/join", sid = strrep("a", 10))$subset, j$subset)          # the same after a reload
+
+  cl3 <- start("full"); on.exit(knotly_stop(cl3), add = TRUE)
+  call(cl3, "/join", sid = strrep("a", 10), name = "Ana")
+  call(cl3, "/report", sid = strrep("a", 10), ties = list(out("Ben")), final = TRUE, css = list(arc("Cem", "Dia")), unsure = list("Ben"))
+  r <- knotly_css(cl3)
+  expect_equal(r$accuracy$pairs, 2L)                                                 # Cem and Dia only, both directions
+  expect_equal(igraph::ecount(r$perceived$Ana), 2)
+  expect_error(suppressMessages(knotly_class("shared", css = "full", host = "127.0.0.1", browse = FALSE)), "roster")
+})

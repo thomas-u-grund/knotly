@@ -14,9 +14,9 @@ for 60 seconds. All logic stays in R.
 
     cd cloudflare
     npx wrangler login
-    npx wrangler deploy                  # prints the address, https://knotly-relay.<you>.workers.dev
+    npx wrangler deploy                  # prints the address, https://relay.<you>.workers.dev
 
-    knotly_class("ego", relay = "https://knotly-relay.<you>.workers.dev")
+    knotly_class("ego", relay = "https://relay.<you>.workers.dev")
 
 Try it first on your own computer (no account needed): `npx wrangler dev --var JURISDICTION: --port 8787`.
 

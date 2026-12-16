@@ -48,6 +48,10 @@
 #' @param show shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such
 #'   as P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are
 #'   not sent to your screen, and positions do not follow the roster. Phones always show the names.
+#' @param css with a \code{roster}: students also draw ties among others, as they see them: \code{"full"} (the whole
+#'   class, instead of the list of own ties), \code{"random"} (\code{css_size} classmates) or \code{"alters"} (those they
+#'   marked as tied to them); results with \code{knotly_css()}
+#' @param css_size the number of classmates with \code{css = "random"}
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
@@ -65,7 +69,8 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
                          sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL,
                          directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
                          roster = NULL, labels = c("I support", "supports me"), port = NULL, host = NULL,
-                         url = NULL, relay = NULL, pin = FALSE, codes = FALSE, show = NULL, browse = interactive(), poll = 1.5) {
+                         url = NULL, relay = NULL, pin = FALSE, codes = FALSE, show = NULL,
+                         css = FALSE, css_size = 8, browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (!is.null(show)) {
@@ -75,6 +80,10 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   } else show <- "names"
   if (is.null(title)) title <- if (mode == "ego") "Draw your network" else "Draw our network"
   list_mode <- mode == "shared" && !is.null(roster)
+  if (isFALSE(css)) css <- NULL else {
+    css <- match.arg(css, c("full", "random", "alters"))
+    if (!list_mode) stop("css needs a roster", call. = FALSE)
+  }
   if (list_mode) { directed <- TRUE; if (length(labels) != 2) stop("labels needs two texts", call. = FALSE) }
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors)
   code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
@@ -112,6 +121,9 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$attrs <- as.character(data$attrs)
   cl$claimed <- list()              # node id -> student id (identify)
   cl$list_mode <- list_mode
+  cl$css <- css
+  cl$css_size <- max(2L, as.integer(css_size))
+  cl$subset <- list()                # css random: by node id, whom the student is asked about
   cl$key <- key
   cl$show <- show
   cl$alias <- character(0)           # by node id
@@ -129,7 +141,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     page <- www_file("roster_student.html")
     i <- grep("/*ROSTER_DATA*/", page, fixed = TRUE)
     page[grep("/*SEAL_JS*/", page, fixed = TRUE)] <- paste(www_file("seal.js"), collapse = "\n")
-    page[i] <- paste0("const D = ", script_json(list(code = code, sealed = !is.null(key), title = title, poll = round(poll * 1000),
+    page[i] <- paste0("const D = ", script_json(list(code = code, sealed = !is.null(key), title = title, css = css, poll = round(poll * 1000),
                                                      labels = I(as.character(labels)), kinds = I(cl$kinds))), ";")
     student_page <- paste(page, collapse = "\n")
   } else student_page <- fill_template(data)
@@ -241,7 +253,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (list_mode && m == "POST" && p %in% paste0(sp, c("/join", "/report"))) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
-      return(json(if (endsWith(p, "/join")) roster_join(cl, b$sid, b$name, b$code) else roster_report(cl, b$sid, b$ties, b$final)))
+      return(json(if (endsWith(p, "/join")) roster_join(cl, b$sid, b$name, b$code) else roster_report(cl, b$sid, b$ties, b$final, b$css, b$unsure)))
     }
     if (list_mode && m == "POST" && p %in% paste0(tp, c("/release", "/restore"))) {      # your screen only
       ok <- tryCatch({
@@ -329,7 +341,7 @@ anonymise <- function(cl, g) {
 }
 
 # the public relay (inst/relay/cloudflare)
-RELAY <- "https://knotly-relay.thomas-u-grund.workers.dev"
+RELAY <- "https://relay.knotly.workers.dev"
 
 # at most 30 wrong PINs or codes a minute, so that they cannot be tried one after another
 too_many <- function(cl) { cl$wrong <- cl$wrong[cl$wrong > as.numeric(Sys.time()) - 60]; length(cl$wrong) >= 30 }

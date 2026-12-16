@@ -25,6 +25,8 @@ knotly_class(
   pin = FALSE,
   codes = FALSE,
   show = NULL,
+  css = FALSE,
+  css_size = 8,
   browse = interactive(),
   poll = 1.5
 )
@@ -83,6 +85,12 @@ personal code to take their name; see \code{knotly_codes()}}
 \item{show}{shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such as
 P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are not sent
 to your screen, and positions do not follow the roster. Phones always show the names.}
+
+\item{css}{with a \code{roster}: students also draw ties among others, as they see them: \code{"full"} (the whole
+class, instead of the list of own ties), \code{"random"} (\code{css_size} classmates) or \code{"alters"} (those they
+marked as tied to them); results with \code{knotly_css()}}
+
+\item{css_size}{the number of classmates with \code{css = "random"}}
 
 \item{poll}{how often (seconds) the pages talk to the server}
 }
