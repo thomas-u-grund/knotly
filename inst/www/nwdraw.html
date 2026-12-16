@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>nwdraw</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 13.5px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; }
+  #app { display: flex; height: 100%; }
+  #canvaswrap { flex: 1; position: relative; min-width: 0; }
+  svg { width: 100%; height: 100%; display: block; background: #fff; touch-action: none; cursor: crosshair; user-select: none; }
+  #side { width: 290px; border-left: 1px solid #d5dbe1; background: #f6f8fa; display: flex; flex-direction: column; }
+  #scroll { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  #bottom { padding: 10px 14px; border-top: 1px solid #d5dbe1; display: flex; flex-direction: column; gap: 6px; }
+  h1 { font-size: 16px; margin: 0; }
+  h2 { font-size: 12px; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .05em; color: #5b6876; }
+  section { border-top: 1px solid #d5dbe1; padding-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+  .help { color: #5b6876; font-size: 12.5px; line-height: 1.5; margin: 0; }
+  label { display: block; font-size: 12px; color: #5b6876; margin-bottom: 2px; }
+  label.tick { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13.5px; color: #1d2733; }
+  input[type=text] { width: 100%; padding: 5px 7px; border: 1px solid #c3ccd5; border-radius: 5px; font: inherit; }
+  button { padding: 6px 10px; border: 1px solid #c3ccd5; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; padding: 9px; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .add { display: flex; gap: 6px; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .sw.on { border-color: #1d2733; }
+  .shape, .kind { padding: 3px 8px; }
+  .shape.on, .kind.on { border-color: #1d2733; box-shadow: 0 0 0 1px #1d2733; }
+  .dot { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  #status { font-size: 12.5px; color: #5b6876; }
+  .node { cursor: move; }
+  .node text { font-size: 12px; fill: #1d2733; pointer-events: none; }
+  .handle { fill: #fff; stroke: #1f6feb; stroke-width: 2; cursor: crosshair; }
+  .hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
+  .guide { fill: none; stroke: #d3dae1; }
+  .guidetext { fill: #8a96a3; font-size: 13px; }
+  .ringtext { fill: #a3adb8; font-size: 11.5px; }
+  #zoom { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 4px; }
+  #zoom button { min-width: 34px; }
+  #classbar { display: none; font-size: 13px; padding: 8px 10px; background: #eef4ff; border-radius: 6px; line-height: 1.45; }
+  body.classmode #classbar { display: block; }
+  body.classmode .teacheronly { display: none !important; }
+  @media (max-width: 760px) {
+    #app { flex-direction: column; }
+    #canvaswrap { flex: none; height: 60vh; }
+    #side { width: 100%; flex: 1; min-height: 0; border-left: none; border-top: 1px solid #d5dbe1; }
+    .handle { r: 8; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="canvaswrap">
+    <svg id="svg">
+      <defs id="defs"></defs>
+      <g id="view">
+        <g id="guides"></g><g id="ties"></g><g id="nodes"></g>
+        <line id="rubber" stroke="#7b8794" stroke-dasharray="5 4" style="display:none; pointer-events:none"/>
+      </g>
+    </svg>
+    <div id="zoom"><button id="zin" title="zoom in">+</button><button id="zout" title="zoom out">&minus;</button><button id="zfit" title="show everything">Fit</button></div>
+  </div>
+  <div id="side">
+    <div id="scroll">
+      <h1 id="title">Draw a network</h1>
+      <div id="classbar"></div>
+      <p class="help"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node.
+        <b>Move:</b> drag a node. <b>Delete:</b> select it, press Delete.
+        <b>Zoom:</b> pinch. <b>Look around:</b> drag empty space or scroll with two fingers.</p>
+      <label class="tick teacheronly"><input type="checkbox" id="directed"> Ties have a direction</label>
+      <section id="selection"><h2>Selected</h2><div id="panel"></div></section>
+      <section>
+        <h2>Kinds of ties</h2>
+        <div class="row" id="kinds"></div>
+        <div class="add teacheronly"><input type="text" id="newkind" placeholder="e.g. support, conflict"><button id="addkind">Add</button></div>
+      </section>
+      <section class="teacheronly">
+        <h2>Attributes of nodes</h2>
+        <div class="add"><input type="text" id="newattr" placeholder="e.g. age"><button id="addattr">Add</button></div>
+      </section>
+      <section class="teacheronly">
+        <h2>Interview map</h2>
+        <label class="tick"><input type="checkbox" id="map"> Network map around "you"</label>
+        <div id="mapfields">
+          <label for="rings">Rings, from the inside out</label><input type="text" id="rings">
+          <label for="sectors" style="margin-top:6px">Sectors</label><input type="text" id="sectors">
+        </div>
+      </section>
+    </div>
+    <div id="bottom">
+      <div id="status"></div>
+      <button class="primary" id="send">Send to R</button>
+      <div style="display:flex; gap:6px"><button id="savejpg" style="flex:1">Save as JPEG</button><button id="saveeps" style="flex:1">Save as EPS</button></div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const DATA = /*NWDRAW_DATA*/{"directed":0,"map":0,"rings":["1","2","3"],"sectors":["family","friends","work","others"],"kinds":[],"attrs":[],"nodes":[],"ties":[]}/*END*/;
+// nwplot's colours (p1 to p6 of the graph scheme); these are those of s2color
+const COLORS = DATA.colors || ["#1a476f", "#90353b", "#55752f", "#e37e00", "#6e8e84", "#c10534"];
+const KINDCOLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"];
+const SHAPES = ["circle", "square", "triangle", "diamond"];
+const PLAIN = "#7b8794";
+const R = 14;
+const svg = document.getElementById("svg");
+const NS = "http://www.w3.org/2000/svg";
+const rid = () => Math.random().toString(36).slice(2, 10);
+// called after every change of the drawing; class mode replaces it
+let touch = () => {};
+let nodes = DATA.nodes.map(n => ({id: n.id || rid(), name: n.name, group: n.group || 1, shape: n.shape || 1, ego: !!n.ego, x: n.x, y: n.y, attrs: n.attrs || {}}));
+let ties = DATA.ties.map(t => ({id: rid(), a: nodes[t[0] - 1], b: nodes[t[1] - 1], value: t[2], kind: t[3] || 0}));
+let kinds = DATA.kinds.slice(), current = kinds.length ? 1 : 0;
+let attrs = DATA.attrs.slice();
+let directed = !!DATA.directed, isMap = !!DATA.map;
+let rings = DATA.rings.slice(), sectors = DATA.sectors.slice();
+let sel = null, drag = null, was = null;
+document.getElementById("directed").checked = directed;
+document.getElementById("map").checked = isMap;
+document.getElementById("rings").value = rings.join(", ");
+document.getElementById("sectors").value = sectors.join(", ");
+
+function el(tag, a, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function html(tag, props, parent) {
+  const e = Object.assign(document.createElement(tag), props);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+[PLAIN].concat(KINDCOLORS).forEach((c, i) => {
+  const m = el("marker", {id: "arrow" + i, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto"}, document.getElementById("defs"));
+  el("path", {d: "M0,0 L10,5 L0,10 z", fill: c}, m);
+});
+const colorOf = k => k ? KINDCOLORS[k - 1] : PLAIN;
+function size() { return {w: svg.clientWidth || 900, h: svg.clientHeight || 700}; }
+function centre() { const s = size(); return {x: s.w / 2, y: s.h / 2, r: Math.max(60, Math.min(s.w, s.h) / 2 - 30)}; }
+
+// nodes without a position: on a circle, then a short spring layout
+function place() {
+  if (isMap) {
+    const c = centre();
+    nodes.forEach(v => { if (v.x != null && v.y != null) { const x = v.x, y = 800 - v.y; v.x = c.x + x / 100 * c.r; v.y = c.y - y / 100 * c.r; } });
+  }
+  if (!nodes.some(v => v.x == null || v.y == null)) return;
+  const c = centre(), n = nodes.length;
+  nodes.forEach((v, i) => { v.x = c.x + c.r * 0.7 * Math.cos(2 * Math.PI * i / n); v.y = c.y + c.r * 0.7 * Math.sin(2 * Math.PI * i / n); });
+  const k = c.r * 1.4 / Math.sqrt(n);
+  for (let it = 0; it < 250; it++) {
+    const t = c.r / 10 * (1 - it / 250);
+    const d = nodes.map(() => [0, 0]);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y, l = Math.hypot(dx, dy) || 0.01;
+      const f = k * k / l;
+      d[i][0] += dx / l * f; d[i][1] += dy / l * f; d[j][0] -= dx / l * f; d[j][1] -= dy / l * f;
+    }
+    ties.forEach(e => {
+      const i = nodes.indexOf(e.a), j = nodes.indexOf(e.b);
+      let dx = e.a.x - e.b.x, dy = e.a.y - e.b.y, l = Math.hypot(dx, dy) || 0.01;
+      const f = l * l / k;
+      d[i][0] -= dx / l * f; d[i][1] -= dy / l * f; d[j][0] += dx / l * f; d[j][1] += dy / l * f;
+    });
+    nodes.forEach((v, i) => {
+      d[i][0] += (c.x - v.x) * 0.3; d[i][1] += (c.y - v.y) * 0.3;
+      const l = Math.hypot(d[i][0], d[i][1]) || 0.01;
+      v.x += d[i][0] / l * Math.min(l, t); v.y += d[i][1] / l * Math.min(l, t);
+    });
+  }
+}
+
+// network map: ring 1 is the innermost; sectors are counted clockwise from 12 o'clock
+function ringOf(v) {
+  const c = centre(), d = Math.hypot(v.x - c.x, v.y - c.y);
+  return Math.min(rings.length + 1, Math.floor(d / (c.r / rings.length)) + 1);
+}
+function sectorOf(v) {
+  const s = sectors.length;
+  if (!s) return "";
+  const c = centre();
+  let a = Math.atan2(v.x - c.x, c.y - v.y);
+  if (a < 0) a += 2 * Math.PI;
+  return sectors[Math.floor(a / (2 * Math.PI / s)) % s];
+}
+function guides() {
+  const g = document.getElementById("guides");
+  g.textContent = "";
+  document.getElementById("mapfields").style.display = isMap ? "" : "none";
+  if (!isMap) return;
+  const c = centre(), s = sectors.length, k = rings.length;
+  for (let i = k; i >= 1; i--) el("circle", {class: "guide", cx: c.x, cy: c.y, r: c.r * i / k, fill: i % 2 ? "#f3f6f9" : "#fff", style: "fill:" + (i % 2 ? "#f3f6f9" : "#fff")}, g);
+  for (let i = 0; i < s; i++) {
+    const a = 2 * Math.PI * i / s, m = 2 * Math.PI * (i + 0.5) / s;
+    if (s > 1) el("line", {class: "guide", x1: c.x, y1: c.y, x2: c.x + c.r * Math.sin(a), y2: c.y - c.r * Math.cos(a)}, g);
+    el("text", {class: "guidetext", x: c.x + (c.r - 26) * Math.sin(m), y: c.y - (c.r - 26) * Math.cos(m), "text-anchor": "middle"}, g).textContent = sectors[i];
+  }
+  rings.forEach((name, i) => {
+    el("text", {class: "ringtext", x: c.x + 4, y: c.y - c.r * (i + 1) / k + 13}, g).textContent = name;
+  });
+  el("circle", {cx: c.x, cy: c.y, r: 9, fill: "#1d2733"}, g);
+  el("text", {class: "guidetext", x: c.x, y: c.y + 24, "text-anchor": "middle"}, g).textContent = "you";
+}
+
+function shapeEl(v, parent) {
+  const a = {fill: COLORS[v.group - 1], stroke: sel === v ? "#1f6feb" : COLORS[v.group - 1], "stroke-width": sel === v ? 4 : 1};
+  const x = v.x, y = v.y;
+  if (v.shape === 2) return el("rect", Object.assign(a, {x: x - 12, y: y - 12, width: 24, height: 24, rx: 2}), parent);
+  if (v.shape === 3) return el("polygon", Object.assign(a, {points: `${x},${y - 16} ${x + 15},${y + 11} ${x - 15},${y + 11}`}), parent);
+  if (v.shape === 4) return el("polygon", Object.assign(a, {points: `${x},${y - 17} ${x + 17},${y} ${x},${y + 17} ${x - 17},${y}`}), parent);
+  return el("circle", Object.assign(a, {cx: x, cy: y, r: R}), parent);
+}
+const pairKey = t => { const i = nodes.indexOf(t.a), j = nodes.indexOf(t.b); return i < j ? i + "_" + j : j + "_" + i; };
+
+function draw() {
+  const gt = document.getElementById("ties"), gn = document.getElementById("nodes");
+  gt.textContent = ""; gn.textContent = "";
+  if (isMap) {
+    const c = centre();
+    nodes.filter(v => v.ego).forEach(v => el("line", {x1: c.x, y1: c.y, x2: v.x, y2: v.y, stroke: "#1d2733", "stroke-width": 1, "stroke-dasharray": "2 3"}, gt));
+  }
+  const pairs = {};
+  ties.forEach(t => (pairs[pairKey(t)] = pairs[pairKey(t)] || []).push(t));
+  Object.values(pairs).forEach(list => list.forEach((t, i) => {
+    // several ties between two nodes are drawn side by side
+    const first = nodes.indexOf(t.a) < nodes.indexOf(t.b) ? t.a : t.b, second = first === t.a ? t.b : t.a;
+    let dx = second.x - first.x, dy = second.y - first.y, l = Math.hypot(dx, dy) || 1;
+    const nx = -dy / l, ny = dx / l, off = (i - (list.length - 1) / 2) * 7;
+    let ux = t.b.x - t.a.x, uy = t.b.y - t.a.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    const p = {x1: t.a.x + ux * R + nx * off, y1: t.a.y + uy * R + ny * off, x2: t.b.x - ux * R + nx * off, y2: t.b.y - uy * R + ny * off};
+    const line = el("line", Object.assign({stroke: sel === t ? "#1f6feb" : colorOf(t.kind), "stroke-width": (sel === t ? 2 : 0) + Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)))}, p), gt);
+    if (directed) line.setAttribute("marker-end", "url(#arrow" + t.kind + ")");
+    el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = t; draw(); panel(); });
+  }));
+  nodes.forEach(v => {
+    const g = el("g", {class: "node"}, gn);
+    shapeEl(v, g);
+    el("text", {x: v.x, y: v.y + R + 14, "text-anchor": "middle"}, g).textContent = v.name;
+    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
+    const h = el("circle", {class: "handle", cx: v.x + R, cy: v.y - R, r: 5}, gn);
+    h.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: v}; });
+  });
+  document.getElementById("status").textContent = nodes.length + " nodes, " + ties.length + " ties";
+}
+
+function field(parent, label, value, onchange) {
+  const d = html("div", {}, parent);
+  html("label", {textContent: label}, d);
+  const i = html("input", {type: "text", value: value == null ? "" : value}, d);
+  i.addEventListener("input", () => onchange(i.value));
+  return i;
+}
+function kindButtons(parent, chosen, choose) {
+  kinds.forEach((k, i) => {
+    const b = html("button", {className: "kind" + (chosen === i + 1 ? " on" : "")}, parent);
+    html("span", {className: "dot"}, b).style.background = KINDCOLORS[i];
+    b.append(k);
+    b.addEventListener("click", () => choose(i + 1));
+  });
+}
+function kindList() {
+  const k = document.getElementById("kinds");
+  k.textContent = "";
+  if (!kinds.length) { html("p", {className: "help", textContent: "One kind of tie. Add names to distinguish several."}, k); return; }
+  kindButtons(k, current, i => { current = i; kindList(); });
+  html("p", {className: "help", textContent: "New ties get the marked kind."}, k);
+}
+function panel() {
+  const p = document.getElementById("panel");
+  p.textContent = "";
+  p.style.cssText = "display:flex;flex-direction:column;gap:8px";
+  if (!sel) { html("p", {className: "help", textContent: "Click a node or a tie to edit it."}, p); return; }
+  if (sel.a) {
+    html("b", {textContent: "Tie " + sel.a.name + (directed ? " → " : " – ") + sel.b.name}, p);
+    if (kinds.length) kindButtons(html("div", {className: "row"}, p), sel.kind, i => {
+      if (!ties.some(t => t !== sel && t.kind === i && pairSame(t, sel.a, sel.b))) { sel.kind = i; touch(sel); }
+      draw(); panel();
+    });
+    field(p, "Value (strength)", sel.value, v => { const x = Number(v.replace(",", ".")); if (v.trim() !== "" && isFinite(x) && x !== 0) { sel.value = x; touch(sel); draw(); } });
+  } else {
+    { const v = sel; field(p, "Name", v.name, x => { v.name = x; touch(v); draw(); }); }
+    const shapes = html("div", {className: "row"}, p);
+    SHAPES.forEach((s, i) => {
+      const b = html("button", {className: "shape" + (sel.shape === i + 1 ? " on" : ""), textContent: ["●", "■", "▲", "◆"][i], title: s}, shapes);
+      b.addEventListener("click", () => { sel.shape = i + 1; touch(sel); draw(); panel(); });
+    });
+    const row = html("div", {className: "row"}, p);
+    COLORS.forEach((c, i) => {
+      const s = html("div", {className: "sw" + (sel.group === i + 1 ? " on" : ""), title: "group " + (i + 1)}, row);
+      s.style.background = c;
+      s.addEventListener("click", () => { sel.group = i + 1; touch(sel); draw(); panel(); });
+    });
+    if (isMap) {
+      const l = html("label", {className: "tick"}, p);
+      const c = html("input", {type: "checkbox", checked: sel.ego}, l);
+      l.append(" Tied to you");
+      const v = sel;
+      c.addEventListener("change", () => { v.ego = c.checked; touch(v); draw(); });
+    }
+    const v = sel;
+    attrs.forEach(a => field(p, a, v.attrs[a], x => { v.attrs[a] = x; touch(v); }));
+  }
+  html("button", {textContent: "Delete"}, p).addEventListener("click", remove);
+}
+function remove() {
+  if (!sel) return;
+  touch({deleted: sel});
+  if (sel.a) ties = ties.filter(t => t !== sel);
+  else { ties = ties.filter(t => t.a !== sel && t.b !== sel); nodes = nodes.filter(v => v !== sel); }
+  sel = null; draw(); panel();
+}
+function freshName() {
+  let i = nodes.length + 1;
+  while (nodes.some(v => v.name === "n" + i)) i++;
+  return "n" + i;
+}
+// the view: drawing coordinates times k, shifted by (tx, ty), are screen coordinates
+let view = {k: 1, tx: 0, ty: 0};
+function screen(ev) { const r = svg.getBoundingClientRect(); return {x: ev.clientX - r.left, y: ev.clientY - r.top}; }
+function point(ev) { const q = screen(ev); return {x: (q.x - view.tx) / view.k, y: (q.y - view.ty) / view.k}; }
+function showView() { document.getElementById("view").setAttribute("transform", `translate(${view.tx},${view.ty}) scale(${view.k})`); }
+function zoomTo(k, q) {   // q: the point of the screen that stays where it is
+  k = Math.max(0.2, Math.min(6, k));
+  view.tx = q.x - (q.x - view.tx) * k / view.k; view.ty = q.y - (q.y - view.ty) * k / view.k; view.k = k;
+  showView();
+}
+function fit() {
+  const s = size();
+  let pts = nodes.map(v => [v.x, v.y]);
+  if (isMap) { const c = centre(); pts = pts.concat([[c.x - c.r, c.y - c.r], [c.x + c.r, c.y + c.r]]); }
+  view = {k: 1, tx: 0, ty: 0};
+  if (pts.length) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), pad = 45;
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    view.k = Math.max(0.2, Math.min(1, (s.w - 2 * pad) / Math.max(1, x1 - x0), (s.h - 2 * pad) / Math.max(1, y1 - y0)));
+    view.tx = s.w / 2 - view.k * (x0 + x1) / 2; view.ty = s.h / 2 - view.k * (y0 + y1) / 2;
+  }
+  showView();
+}
+const middle = () => ({x: size().w / 2, y: size().h / 2});
+document.getElementById("zin").addEventListener("click", () => zoomTo(view.k * 1.25, middle()));
+document.getElementById("zout").addEventListener("click", () => zoomTo(view.k / 1.25, middle()));
+document.getElementById("zfit").addEventListener("click", fit);
+// trackpad: pinch arrives as a gesture (macOS) or as a wheel event with Ctrl (Windows, Linux, Chrome)
+let gesture = null;
+svg.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  if (ev.ctrlKey || ev.metaKey) { if (!gesture) zoomTo(view.k * Math.exp(-ev.deltaY * 0.01), screen(ev)); }
+  else { view.tx -= ev.deltaX; view.ty -= ev.deltaY; showView(); }
+}, {passive: false});
+svg.addEventListener("gesturestart", ev => { ev.preventDefault(); gesture = {k: view.k}; });
+svg.addEventListener("gesturechange", ev => { ev.preventDefault(); if (gesture) zoomTo(gesture.k * ev.scale, screen(ev)); });
+svg.addEventListener("gestureend", ev => { ev.preventDefault(); gesture = null; });
+// touch screen: two fingers
+const fingers = new Map();
+let pinch = null;
+function two() {
+  const [a, b] = [...fingers.values()];
+  return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+}
+svg.addEventListener("pointerdown", ev => {
+  if (ev.pointerType !== "touch") return;
+  fingers.set(ev.pointerId, screen(ev));
+  if (fingers.size === 2) { drag = null; pinch = two(); ev.stopPropagation(); }
+}, true);
+window.addEventListener("pointermove", ev => {
+  if (!fingers.has(ev.pointerId)) return;
+  fingers.set(ev.pointerId, screen(ev));
+  if (fingers.size === 2 && pinch) {
+    const now = two();
+    view.tx += now.x - pinch.x; view.ty += now.y - pinch.y;
+    zoomTo(view.k * now.d / pinch.d, now);
+    pinch = now;
+  }
+});
+["pointerup", "pointercancel"].forEach(t => window.addEventListener(t, ev => { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; }));
+function nodeAt(p) { return nodes.find(v => Math.hypot(v.x - p.x, v.y - p.y) <= R + 4); }
+function pairSame(t, a, b) { return (t.a === a && t.b === b) || (!directed && t.a === b && t.b === a); }
+function addTie(a, b) {
+  if (a === b) return;
+  const old = ties.find(t => t.kind === current && pairSame(t, a, b));
+  if (old) { sel = old; return; }
+  const t = {id: rid(), a: a, b: b, value: 1, kind: current};
+  ties.push(t); touch(t);
+}
+
+svg.addEventListener("pointerdown", ev => {
+  ev.preventDefault();                      // keep the cursor in the name field that opens
+  if (fingers.size > 1) return;
+  drag = {pan: true, start: screen(ev), tx: view.tx, ty: view.ty, moved: false, at: point(ev)};
+});
+function addNode(p) {
+  const v = {id: rid(), name: freshName(), group: 1, shape: 1, ego: false, x: p.x, y: p.y, attrs: {}};
+  nodes.push(v); sel = v; touch(v); draw(); panel();
+  const name = document.querySelector("#panel input[type=text]");
+  if (name) { name.focus(); name.select(); }
+}
+window.addEventListener("pointermove", ev => {
+  if (!drag || pinch) return;
+  const p = point(ev);
+  if (drag.pan) {
+    const q = screen(ev), dx = q.x - drag.start.x, dy = q.y - drag.start.y;
+    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (drag.moved) { view.tx = drag.tx + dx; view.ty = drag.ty + dy; showView(); }
+  } else if (drag.node) {
+    drag.node.x = p.x + drag.dx; drag.node.y = p.y + drag.dy; draw();
+  } else {
+    const rb = document.getElementById("rubber");
+    rb.style.display = ""; rb.setAttribute("x1", drag.from.x); rb.setAttribute("y1", drag.from.y); rb.setAttribute("x2", p.x); rb.setAttribute("y2", p.y);
+  }
+});
+window.addEventListener("pointerup", ev => {
+  if (drag && drag.pan && !drag.moved) addNode(drag.at);
+  if (drag && drag.node) touch(drag.node);
+  if (drag && drag.from) {
+    const p = point(ev), v = nodeAt(p), c = centre();
+    if (v) addTie(drag.from, v);
+    else if (isMap && Math.hypot(p.x - c.x, p.y - c.y) <= 16) { drag.from.ego = true; touch(drag.from); }   // dragged onto "you"
+    document.getElementById("rubber").style.display = "none";
+    draw(); panel();
+  }
+  drag = null;
+});
+window.addEventListener("keydown", ev => {
+  if ((ev.key === "Delete" || ev.key === "Backspace") && ev.target.type !== "text") { ev.preventDefault(); remove(); }
+  if (ev.key === "Enter" && ev.target.id === "newattr") addAttr();
+  if (ev.key === "Enter" && ev.target.id === "newkind") addKind();
+  if (ev.key === "Enter" && ev.target.closest("#panel")) ev.target.blur();
+  if (ev.key === "Escape") { sel = null; draw(); panel(); }
+});
+document.getElementById("directed").addEventListener("change", ev => {
+  directed = ev.target.checked;
+  if (!directed) {   // one tie of each kind for each pair
+    const seen = [];
+    ties = ties.filter(t => { if (seen.some(u => u.kind === t.kind && u.a === t.b && u.b === t.a)) return false; seen.push(t); return true; });
+  }
+  sel = null; draw(); panel();
+});
+const safe = (s, len) => s.trim().replace(/[^A-Za-z0-9_]/g, "_").replace(/^(\d)/, "_$1").slice(0, len);
+function addKind() {
+  const i = document.getElementById("newkind");
+  i.value.split(",").map(s => safe(s, 16)).filter(s => s).forEach(k => {
+    if (kinds.includes(k) || kinds.length >= KINDCOLORS.length) return;
+    kinds.push(k);
+    if (kinds.length === 1) ties.forEach(t => { t.kind = 1; });   // ties drawn before get the first kind
+    current = kinds.length;
+  });
+  i.value = ""; kindList(); draw(); panel();
+}
+function addAttr() {
+  const i = document.getElementById("newattr");
+  const a = safe(i.value, 32);
+  if (!a || attrs.includes(a)) return;
+  attrs.push(a); i.value = "";
+  if (!sel || sel.a) sel = nodes[0] || null;
+  draw(); panel();
+}
+document.getElementById("addattr").addEventListener("click", addAttr);
+document.getElementById("addkind").addEventListener("click", addKind);
+document.getElementById("map").addEventListener("change", ev => {
+  isMap = ev.target.checked; was = centre(); guides(); draw(); panel();
+});
+const list = s => s.split(",").map(x => x.trim()).filter(x => x);
+document.getElementById("rings").addEventListener("input", ev => { const l = list(ev.target.value).slice(0, 6); if (l.length) { rings = l; guides(); draw(); } });
+document.getElementById("sectors").addEventListener("input", ev => { sectors = list(ev.target.value).slice(0, 12); guides(); draw(); });
+window.addEventListener("resize", () => {
+  if (isMap) {   // people stay where they are on the map
+    const c = centre();
+    nodes.forEach(v => { v.x = c.x + (v.x - was.x) / was.r * c.r; v.y = c.y + (v.y - was.y) / was.r * c.r; });
+  }
+  was = centre(); guides(); draw();
+});
+
+// ------------------------------------------------------------------ back to R: a tab-separated text (the same format as nwdraw of nwcommands for Stata)
+const clean = s => String(s == null ? "" : s).replace(/[\t\r\n]+/g, " ").trim();
+function serialize() {
+  const c = centre();
+  const px = v => (isMap ? (v.x - c.x) / c.r * 100 : v.x).toFixed(1);
+  const py = v => (isMap ? (c.y - v.y) / c.r * 100 : 800 - v.y).toFixed(1);
+  const out = [["nwdraw", 1, directed ? 1 : 0, isMap ? 1 : 0].join("\t"), ["A"].concat(attrs).join("\t"),
+    ["K"].concat(kinds).join("\t"), ["R"].concat(rings.map(clean)).join("\t")];
+  nodes.forEach(v => out.push(["N", clean(v.name), v.group, px(v), py(v), isMap ? ringOf(v) : "", isMap ? clean(sectorOf(v)) : "",
+    v.shape, isMap ? (v.ego ? 1 : 0) : ""].concat(attrs.map(a => clean(v.attrs[a]))).join("\t")));
+  ties.forEach(t => out.push(["T", nodes.indexOf(t.a) + 1, nodes.indexOf(t.b) + 1, t.value, t.kind].join("\t")));
+  return out.join("\n") + "\n";
+}
+// R: the page was opened by nwdraw() of the R package, which listens at DATA.endpoint (same origin, with a token)
+let sent = false;
+function send() {
+  const status = document.getElementById("status");
+  if (!nodes.length) { status.textContent = "Draw at least one node first."; return; }
+  const names = nodes.map(v => clean(v.name));
+  if (names.some(n => !n) || new Set(names).size !== names.length) { status.textContent = "Every node needs its own name."; return; }
+  const text = serialize();
+  if (DATA.endpoint) {
+    status.textContent = "Sending…";
+    fetch(DATA.endpoint + "/send?token=" + encodeURIComponent(DATA.token), {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: text})
+      .then(r => { if (!r.ok) throw new Error(r.status); sent = true; status.textContent = "Sent to R. You can close this window."; document.getElementById("send").disabled = true; })
+      .catch(() => { status.textContent = "R did not answer (was nwdraw() stopped?). Saving the drawing as a file instead."; download(text); });
+    return;
+  }
+  download(text);
+}
+function download(text) {
+  const b64 = btoa(unescape(encodeURIComponent(text)));
+  html("a", {href: "data:text/plain;base64," + b64, download: "drawing.nwdraw"}, document.body).click();
+  document.getElementById("status").textContent = "Saved as drawing.nwdraw in your downloads. In R: read_nwdraw(\"…/drawing.nwdraw\")";
+}
+// closing the window without sending cancels nwdraw() in R
+window.addEventListener("pagehide", () => {
+  if (DATA.endpoint && !sent) navigator.sendBeacon(DATA.endpoint + "/closed?token=" + encodeURIComponent(DATA.token), "");
+});
+
+// ------------------------------------------------------------------ a picture of the drawing: JPEG or EPS
+// The same shapes as on screen, without handles, selection or zoom, cut to the drawing (the whole map on a map).
+function picture() {
+  const P = [], c = centre();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const box = (x, y, m) => { x0 = Math.min(x0, x - m); y0 = Math.min(y0, y - m); x1 = Math.max(x1, x + m); y1 = Math.max(y1, y + m); };
+  if (isMap) {
+    const k = rings.length, n = sectors.length;
+    for (let i = k; i >= 1; i--) P.push({t: "circle", x: c.x, y: c.y, r: c.r * i / k, fill: i % 2 ? "#f3f6f9" : "#ffffff", stroke: "#d3dae1", w: 1});
+    for (let i = 0; i < n; i++) {
+      const a = 2 * Math.PI * i / n, m = 2 * Math.PI * (i + 0.5) / n;
+      if (n > 1) P.push({t: "line", x1: c.x, y1: c.y, x2: c.x + c.r * Math.sin(a), y2: c.y - c.r * Math.cos(a), color: "#d3dae1", w: 1});
+      P.push({t: "text", x: c.x + (c.r - 26) * Math.sin(m), y: c.y - (c.r - 26) * Math.cos(m), s: sectors[i], size: 13, color: "#8a96a3", anchor: "middle"});
+    }
+    rings.forEach((name, i) => P.push({t: "text", x: c.x + 4, y: c.y - c.r * (i + 1) / k + 13, s: name, size: 11.5, color: "#a3adb8", anchor: "start"}));
+    P.push({t: "circle", x: c.x, y: c.y, r: 9, fill: "#1d2733"});
+    P.push({t: "text", x: c.x, y: c.y + 24, s: "you", size: 13, color: "#8a96a3", anchor: "middle"});
+    nodes.filter(v => v.ego).forEach(v => P.push({t: "line", x1: c.x, y1: c.y, x2: v.x, y2: v.y, color: "#1d2733", w: 1, dash: [2, 3]}));
+    box(c.x, c.y, c.r + 2);
+  }
+  const pairs = {};
+  ties.forEach(t => (pairs[pairKey(t)] = pairs[pairKey(t)] || []).push(t));
+  Object.values(pairs).forEach(list => list.forEach((t, i) => {
+    const first = nodes.indexOf(t.a) < nodes.indexOf(t.b) ? t.a : t.b, second = first === t.a ? t.b : t.a;
+    const dx = second.x - first.x, dy = second.y - first.y, l = Math.hypot(dx, dy) || 1;
+    const nx = -dy / l, ny = dx / l, off = (i - (list.length - 1) / 2) * 7;
+    let ux = t.b.x - t.a.x, uy = t.b.y - t.a.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    const xa = t.a.x + ux * R + nx * off, ya = t.a.y + uy * R + ny * off, xb = t.b.x - ux * R + nx * off, yb = t.b.y - uy * R + ny * off;
+    const col = colorOf(t.kind);
+    if (directed) {
+      // the arrow head of the screen: 9 long, 9 wide, its tip at the end of the line
+      const bx = xb - ux * 9, by = yb - uy * 9;
+      P.push({t: "line", x1: xa, y1: ya, x2: bx + ux * 1, y2: by + uy * 1, color: col, w: Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)))});
+      P.push({t: "poly", pts: [[xb, yb], [bx - uy * 4.5, by + ux * 4.5], [bx + uy * 4.5, by - ux * 4.5]], fill: col});
+    }
+    else P.push({t: "line", x1: xa, y1: ya, x2: xb, y2: yb, color: col, w: Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)))});
+  }));
+  nodes.forEach(v => {
+    const col = COLORS[v.group - 1], x = v.x, y = v.y;
+    if (v.shape === 2) P.push({t: "poly", pts: [[x - 12, y - 12], [x + 12, y - 12], [x + 12, y + 12], [x - 12, y + 12]], fill: col, stroke: col, w: 1});
+    else if (v.shape === 3) P.push({t: "poly", pts: [[x, y - 16], [x + 15, y + 11], [x - 15, y + 11]], fill: col, stroke: col, w: 1});
+    else if (v.shape === 4) P.push({t: "poly", pts: [[x, y - 17], [x + 17, y], [x, y + 17], [x - 17, y]], fill: col, stroke: col, w: 1});
+    else P.push({t: "circle", x: x, y: y, r: R, fill: col, stroke: col, w: 1});
+    P.push({t: "text", x: x, y: y + R + 14, s: v.name, size: 12, color: "#1d2733", anchor: "middle"});
+    box(x, y, 18);
+    box(x, y + R + 18, 4 + 3.5 * String(v.name).length);
+  });
+  if (x0 === Infinity) { x0 = 0; y0 = 0; x1 = 100; y1 = 100; }
+  const m = 16;
+  return {P: P, x0: x0 - m, y0: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m};
+}
+
+function toJPEG() {
+  const pic = picture(), scale = 2;
+  const cv = document.createElement("canvas");
+  cv.width = Math.ceil(pic.w * scale); cv.height = Math.ceil(pic.h * scale);
+  const g = cv.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
+  g.scale(scale, scale); g.translate(-pic.x0, -pic.y0);
+  g.lineCap = "butt"; g.lineJoin = "miter";
+  pic.P.forEach(q => {
+    g.setLineDash(q.dash || []);
+    if (q.t === "line") { g.strokeStyle = q.color; g.lineWidth = q.w; g.beginPath(); g.moveTo(q.x1, q.y1); g.lineTo(q.x2, q.y2); g.stroke(); }
+    else if (q.t === "circle" || q.t === "poly") {
+      g.beginPath();
+      if (q.t === "circle") g.arc(q.x, q.y, q.r, 0, 2 * Math.PI);
+      else { g.moveTo(q.pts[0][0], q.pts[0][1]); q.pts.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.closePath(); }
+      if (q.fill) { g.fillStyle = q.fill; g.fill(); }
+      if (q.stroke) { g.strokeStyle = q.stroke; g.lineWidth = q.w; g.stroke(); }
+    }
+    else if (q.t === "text") {
+      g.fillStyle = q.color; g.font = q.size + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+      g.textAlign = q.anchor === "middle" ? "center" : "left"; g.textBaseline = "alphabetic"; g.fillText(q.s, q.x, q.y);
+    }
+  });
+  return cv.toDataURL("image/jpeg", 0.95).split(",")[1];
+}
+
+// EPS: PostScript level 2, 1 pixel of the screen = 0.75 points; text in Helvetica (Latin-1)
+function toEPS() {
+  const pic = picture(), k = 0.75, W = Math.ceil(pic.w * k), H = Math.ceil(pic.h * k);
+  const f = v => (Math.round(v * 100) / 100).toString();
+  const X = x => f((x - pic.x0) * k), Y = y => f((pic.y0 + pic.h - y) * k);
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => f(c / 255)).join(" ") + " setrgbcolor"; };
+  const str = s => "(" + Array.from(String(s)).map(ch => {
+    const c = ch.charCodeAt(0);
+    if (ch === "(" || ch === ")" || ch === "\\") return "\\" + ch;
+    if (c >= 32 && c < 127) return ch;
+    return c < 256 ? "\\" + c.toString(8).padStart(3, "0") : "?";
+  }).join("") + ")";
+  const o = ["%!PS-Adobe-3.0 EPSF-3.0", "%%BoundingBox: 0 0 " + W + " " + H, "%%HiResBoundingBox: 0 0 " + f(pic.w * k) + " " + f(pic.h * k),
+    "%%Creator: nwdraw (nwcommands)", "%%Title: network drawing", "%%LanguageLevel: 2", "%%Pages: 1", "%%EndComments",
+    "/F { /Helvetica findfont dup length dict begin { 1 index /FID ne { def } { pop pop } ifelse } forall",
+    "  /Encoding ISOLatin1Encoding def currentdict end /HelvL exch definefont pop } bind def F",
+    "/ctr { dup stringwidth pop 2 div neg 0 rmoveto show } bind def",
+    "gsave 1 setgray 0 0 " + W + " " + H + " rectfill grestore", "0 setlinecap 0 setlinejoin"];
+  pic.P.forEach(q => {
+    o.push((q.dash ? "[" + q.dash.map(d => f(d * k)).join(" ") + "] 0" : "[] 0") + " setdash");
+    if (q.t === "line") o.push(rgb(q.color) + " " + f(q.w * k) + " setlinewidth newpath " + X(q.x1) + " " + Y(q.y1) + " moveto " + X(q.x2) + " " + Y(q.y2) + " lineto stroke");
+    else if (q.t === "circle" || q.t === "poly") {
+      const path = q.t === "circle" ? "newpath " + X(q.x) + " " + Y(q.y) + " " + f(q.r * k) + " 0 360 arc closepath"
+        : "newpath " + q.pts.map((p, i) => X(p[0]) + " " + Y(p[1]) + (i ? " lineto" : " moveto")).join(" ") + " closepath";
+      if (q.fill) o.push(rgb(q.fill) + " " + path + " fill");
+      if (q.stroke) o.push(rgb(q.stroke) + " " + f(q.w * k) + " setlinewidth " + path + " stroke");
+    }
+    else if (q.t === "text") o.push(rgb(q.color) + " /HelvL findfont " + f(q.size * k) + " scalefont setfont " + X(q.x) + " " + Y(q.y) + " moveto " + str(q.s) + (q.anchor === "middle" ? " ctr" : " show"));
+  });
+  o.push("showpage", "%%EOF");
+  return btoa(o.join("\n") + "\n");
+}
+
+// a download in the browser
+function saveFile(filename, b64, mime) {
+  const status = document.getElementById("status");
+  html("a", {href: "data:" + mime + ";base64," + b64, download: filename}, document.body).click();
+  status.textContent = "Saved as " + filename + " in your downloads.";
+}
+document.getElementById("savejpg").addEventListener("click", () => saveFile("network.jpg", toJPEG(), "image/jpeg"));
+document.getElementById("saveeps").addEventListener("click", () => saveFile("network.eps", toEPS(), "application/postscript"));
+document.getElementById("send").addEventListener("click", send);
+
+// ------------------------------------------------------------------ class mode (nwdraw_class() of the R package)
+/*NWDRAW_CLASS*/
+place(); was = centre(); guides(); kindList(); draw(); panel();
+if (DATA.classmode) startClass();
+if (nodes.length) fit();
+if (DATA.autosend) setTimeout(send, 300);   // used by the tests
+</script>
+</body>
+</html>

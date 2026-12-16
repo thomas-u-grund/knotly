@@ -1,0 +1,98 @@
+fx <- function(f) test_path("fixtures", f)
+
+test_that("a drawing made by Stata's nwdraw is read", {
+  g <- read_nwdraw(fx("map_example.nwdraw"))
+  expect_s3_class(g, "igraph")
+  expect_equal(igraph::vcount(g), 7)
+  expect_false(igraph::is_directed(g))
+  expect_true(igraph::graph_attr(g, "nwdraw_map"))
+  expect_equal(igraph::graph_attr(g, "nwdraw_kinds"), c("support", "conflict"))
+  expect_equal(igraph::graph_attr(g, "nwdraw_rings"), c("close", "medium", "distant"))
+  expect_equal(igraph::V(g)$name[1:3], c("You", "Anna", "Ben"))
+  expect_equal(igraph::V(g)$sector[2], "others")
+  expect_equal(igraph::V(g)$ring[7], 3L)
+  expect_equal(igraph::V(g)$shape[4], "circle")
+  expect_true(all(c("support", "conflict") %in% igraph::E(g)$kind))
+  s <- nwdraw_kind(g, "support")
+  expect_true(all(igraph::E(s)$kind == "support"))
+  expect_equal(igraph::vcount(s), 7)
+  d <- read_nwdraw(fx("drawing_example.nwdraw"))
+  expect_s3_class(d, "igraph")
+  expect_gt(igraph::ecount(d), 0)
+})
+
+test_that("bad files are refused", {
+  f <- tempfile(fileext = ".nwdraw")
+  writeLines(c("hello", "world"), f)
+  expect_error(read_nwdraw(f), "not a drawing")
+  writeLines(c("nwdraw\t1\t0\t0", "A", "K", "R"), f)
+  expect_error(read_nwdraw(f), "no node")
+})
+
+test_that("attributes, values and positions are parsed", {
+  txt <- c("nwdraw\t1\t1\t0", "A\tage\tjob", "K", "R\t1\t2\t3",
+           "N\tA\t2\t10.5\t20\t\t\t3\t\t31\tbaker",
+           "N\tB\t1\t50\t60\t\t\t1\t\t\tcook",
+           "T\t1\t2\t2.5\t0", "T\t2\t1\t1\t0", "T\t1\t1\t1\t0", "T\t1\t9\t1\t0")
+  g <- nwdraw:::parse_nwdraw(txt)
+  expect_true(igraph::is_directed(g))
+  expect_equal(igraph::ecount(g), 2)                      # the loop and the unknown node are dropped
+  expect_equal(igraph::V(g)$age, c(31, NA))
+  expect_equal(igraph::V(g)$job, c("baker", "cook"))
+  expect_equal(igraph::V(g)$shape, c("triangle", "circle"))
+  expect_equal(igraph::V(g)$x, c(10.5, 50))
+  expect_equal(igraph::E(g)$weight, c(2.5, 1))
+  expect_true(all(is.na(igraph::E(g)$kind)))
+})
+
+test_that("the page carries the network", {
+  g <- read_nwdraw(fx("map_example.nwdraw"))
+  d <- nwdraw:::page_data(g, map = TRUE, rings = igraph::graph_attr(g, "nwdraw_rings"))
+  expect_equal(length(d$nodes), 7)
+  expect_equal(as.character(d$kinds), c("support", "conflict"))
+  expect_equal(d$nodes[[2]]$x, -60)
+  expect_equal(d$nodes[[2]]$y, 800 - 40)
+  # plain canvas: the positions of a map are not used
+  expect_null(nwdraw:::page_data(g, map = FALSE)$nodes[[2]]$x)
+  f <- tempfile(fileext = ".html")
+  nwdraw_page(f, g, map = TRUE)
+  h <- paste(readLines(f), collapse = "\n")
+  expect_match(h, "const DATA = {\"directed\":0,\"map\":1", fixed = TRUE)
+  expect_false(grepl("/*NWDRAW_DATA*/", h, fixed = TRUE))
+  # names cannot close the script
+  g2 <- igraph::make_graph(~ a - b)
+  igraph::V(g2)$name <- c("</script>", "b")
+  h2 <- nwdraw:::fill_template(nwdraw:::page_data(g2))
+  expect_false(grepl("</script>\",", h2, fixed = TRUE))
+  expect_error(nwdraw:::page_data(igraph::make_full_graph(301)), "300 nodes")
+})
+
+chrome <- Sys.which(c("google-chrome", "chromium-browser", "chromium"))
+chrome <- chrome[nzchar(chrome)][1]
+
+test_that("a round trip through a real browser gives the same network", {
+  skip_if(is.na(chrome), "no headless browser")
+  skip_on_cran()
+  g <- read_nwdraw(fx("map_example.nwdraw"))
+  igraph::V(g)$age <- seq_len(igraph::vcount(g)) * 10
+  profile <- tempfile("chrome")
+  open_headless <- function(url) {
+    system2(chrome, c("--headless=new", "--no-sandbox", "--disable-gpu", paste0("--user-data-dir=", profile),
+                      "--window-size=1200,900", "--virtual-time-budget=4000", "--dump-dom", shQuote(url)),
+            stdout = FALSE, stderr = FALSE, wait = FALSE)
+  }
+  h <- suppressMessages(nwdraw(g, map = TRUE, rings = igraph::graph_attr(g, "nwdraw_rings"), attributes = "age",
+                               browse = open_headless, timeout = 60, .autosend = TRUE))
+  expect_s3_class(h, "igraph")
+  expect_equal(igraph::V(h)$name, igraph::V(g)$name)
+  expect_equal(igraph::V(h)$age, igraph::V(g)$age)
+  # the page sets ring and sector from where a node is (the example file was typed by hand, so compute them)
+  x <- igraph::V(g)$x; y <- igraph::V(g)$y; k <- 3; sec <- c("family", "friends", "work", "others")
+  expect_equal(igraph::V(h)$ring, as.integer(pmin(k + 1, floor(sqrt(x^2 + y^2) / (100 / k)) + 1)))
+  a <- atan2(x, y) %% (2 * pi)
+  expect_equal(igraph::V(h)$sector, sec[floor(a / (2 * pi / 4)) %% 4 + 1])
+  expect_equal(igraph::V(h)$x, igraph::V(g)$x, tolerance = 0.2)
+  expect_equal(igraph::V(h)$y, igraph::V(g)$y, tolerance = 0.2)
+  key <- function(x) sort(apply(cbind(igraph::as_edgelist(x), igraph::E(x)$kind), 1, function(r) paste(sort(r[1:2]), r[3], collapse = " ")))
+  expect_equal(key(h), key(g))
+})

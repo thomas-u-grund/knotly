@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nwdraw class</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; font: 15px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #f4f6f8; }
+  header { display: flex; gap: 28px; align-items: center; padding: 18px 26px; background: #fff; border-bottom: 1px solid #d5dbe1; }
+  #qr { width: 190px; height: 190px; flex: none; background: #fff; }
+  #qr svg { width: 100%; height: 100%; display: block; }
+  #intro { flex: 1; min-width: 0; }
+  h1 { margin: 0 0 6px; font-size: 30px; }
+  #url { font-size: 24px; font-weight: 600; color: #1f6feb; word-break: break-all; }
+  #mode { margin-top: 6px; color: #5b6876; }
+  #counts { text-align: right; font-size: 18px; line-height: 1.6; flex: none; }
+  #counts b { font-size: 34px; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 26px; background: #fff; border-bottom: 1px solid #d5dbe1; }
+  button { padding: 7px 13px; border: 1px solid #c3ccd5; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+  button.on { background: #1d2733; border-color: #1d2733; color: #fff; }
+  button.warn.on { background: #c53030; border-color: #c53030; }
+  #stats { margin-left: auto; color: #3c4a58; font-size: 15px; }
+  #stats b { color: #1d2733; }
+  #wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 18px 26px; }
+  .tile { background: #fff; border: 2px solid #d5dbe1; border-radius: 10px; padding: 6px; cursor: zoom-in; position: relative; }
+  .tile.sent { border-color: #2f855a; }
+  .tile svg { width: 100%; aspect-ratio: 1; display: block; }
+  .tile .no { position: absolute; left: 9px; top: 6px; font-size: 13px; color: #5b6876; }
+  .tile .ok { position: absolute; right: 9px; top: 5px; font-size: 14px; color: #2f855a; font-weight: 700; }
+  #big { padding: 18px 26px; }
+  #big svg { width: 100%; height: calc(100vh - 330px); min-height: 380px; background: #fff; border: 1px solid #d5dbe1; border-radius: 10px; display: block; }
+  #hidden { display: none; padding: 80px 26px; text-align: center; color: #5b6876; font-size: 22px; }
+  body.hide #wall, body.hide #big { display: none; }
+  body.hide #hidden { display: block; }
+  #frozen { display: none; color: #b7791f; font-weight: 600; }
+  body.freeze #frozen { display: inline; }
+  #modal { position: fixed; inset: 0; background: rgba(20, 28, 38, .55); display: none; align-items: center; justify-content: center; }
+  #modal.open { display: flex; }
+  #modal .box { background: #fff; border-radius: 12px; padding: 14px; width: min(88vh, 92vw); }
+  #modal svg { width: 100%; aspect-ratio: 1; display: block; }
+  #modal .cap { display: flex; justify-content: space-between; color: #5b6876; margin-bottom: 6px; }
+  .empty { color: #8a96a3; font-size: 18px; padding: 30px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div id="qr"></div>
+  <div id="intro">
+    <h1 id="title"></h1>
+    <div>Scan the code, or open <span id="url"></span></div>
+    <div id="mode"></div>
+  </div>
+  <div id="counts"></div>
+</header>
+<div id="bar">
+  <button id="hide" title="hide the drawings; the code and the counts stay">Hide live view</button>
+  <button id="freeze" title="hold the picture while you talk about it; drawing goes on">Freeze</button>
+  <button id="names" title="show the names people typed">Names</button>
+  <button id="close" class="warn" title="nobody can change anything any more">Close entries</button>
+  <span id="frozen">frozen</span>
+  <span id="stats"></span>
+</div>
+<div id="wall"></div>
+<div id="big"></div>
+<div id="hidden">The live view is hidden. Drawing goes on.</div>
+<div id="modal"><div class="box"><div class="cap"><span id="mcap"></span><button id="mclose">Close</button></div><div id="msvg"></div></div></div>
+<script>
+"use strict";
+const T = /*TEACHER_DATA*/{}/*END*/;
+const NS = "http://www.w3.org/2000/svg";
+const KINDCOLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"], PLAIN = "#7b8794";
+let snap = null, names = !!T.names, frozen = false, hidden = false, last = null, open = true, zoomed = null;
+document.getElementById("title").textContent = T.title;
+document.getElementById("url").textContent = T.url.replace(/^https?:\/\//, "");
+document.getElementById("qr").innerHTML = T.qr;          // made by R from the address, not from viewers' data
+document.getElementById("mode").textContent = T.mode === "ego"
+  ? "Everyone draws their own network" + (T.map ? " map" : "") + ". Drawings are shown small" + (T.names ? "." : ", without names.")
+  : "Everyone draws one network together.";
+function el(tag, a, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+// a drawing: positions upwards; a map from -100 to 100 around "you"
+function picture(view, big) {
+  const s = el("svg", {});
+  const P = view.nodes.map(n => ({x: n[0], y: -n[1]}));
+  let x0, y0, w, h;
+  if (view.map) {
+    // people placed outside the map are shown too
+    const e = Math.max(108, ...P.map(p => Math.max(Math.abs(p.x), Math.abs(p.y)) + 10));
+    x0 = -e; y0 = -e; w = 2 * e; h = 2 * e;
+  }
+  else if (P.length) {
+    const xs = P.map(p => p.x), ys = P.map(p => p.y);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+    const side = Math.max(b - a, d - c, 120) * 1.18;
+    x0 = (a + b) / 2 - side / 2; y0 = (c + d) / 2 - side / 2; w = side; h = side;
+  } else { x0 = -100; y0 = -100; w = 200; h = 200; }
+  s.setAttribute("viewBox", `${x0} ${y0} ${w} ${h}`);
+  const u = view.map ? 1 : w / 216;                         // one unit of a map tile
+  const r = (big ? 5.5 : 5.2) * u, lw = (big ? 1.2 : 1.3) * u;
+  if (view.map) {
+    const k = Math.max(1, view.rings), n = view.sectors.length;
+    for (let i = k; i >= 1; i--) el("circle", {cx: 0, cy: 0, r: 100 * i / k, fill: i % 2 ? "#f3f6f9" : "#fff", stroke: "#d3dae1", "stroke-width": 0.6 * u}, s);
+    for (let i = 0; i < n && n > 1; i++) {
+      const a = 2 * Math.PI * i / n;
+      el("line", {x1: 0, y1: 0, x2: 100 * Math.sin(a), y2: -100 * Math.cos(a), stroke: "#d3dae1", "stroke-width": 0.6 * u}, s);
+    }
+    if (big) view.sectors.forEach((name, i) => {
+      const m = 2 * Math.PI * (i + 0.5) / n;
+      const t = el("text", {x: 88 * Math.sin(m), y: -88 * Math.cos(m), "text-anchor": "middle", "font-size": 5.5 * u, fill: "#8a96a3"}, s);
+      t.textContent = name;
+    });
+    view.nodes.forEach((nd, i) => { if (nd[4]) el("line", {x1: 0, y1: 0, x2: P[i].x, y2: P[i].y, stroke: "#1d2733", "stroke-width": 0.5 * u, "stroke-dasharray": `${1.5 * u} ${2 * u}`}, s); });
+    el("circle", {cx: 0, cy: 0, r: 4 * u, fill: "#1d2733"}, s);
+  }
+  view.ties.forEach(t => {
+    const a = P[t[0]], b = P[t[1]];
+    if (!a || !b) return;
+    el("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: t[2] ? KINDCOLORS[t[2] - 1] : PLAIN, "stroke-width": lw}, s);
+  });
+  view.nodes.forEach((nd, i) => {
+    const p = P[i], col = T.colors[(nd[2] || 1) - 1] || T.colors[0], sh = nd[3];
+    if (sh === 2) el("rect", {x: p.x - r * .85, y: p.y - r * .85, width: r * 1.7, height: r * 1.7, fill: col}, s);
+    else if (sh === 3) el("polygon", {points: `${p.x},${p.y - r * 1.1} ${p.x + r},${p.y + r * .75} ${p.x - r},${p.y + r * .75}`, fill: col}, s);
+    else if (sh === 4) el("polygon", {points: `${p.x},${p.y - r * 1.2} ${p.x + r * 1.2},${p.y} ${p.x},${p.y + r * 1.2} ${p.x - r * 1.2},${p.y}`, fill: col}, s);
+    else el("circle", {cx: p.x, cy: p.y, r: r, fill: col}, s);
+    if (names && nd[5]) {
+      const t = el("text", {x: p.x, y: p.y + r + (big ? 6 : 7) * u, "text-anchor": "middle", "font-size": (big ? 6.5 : 7) * u, fill: "#1d2733"}, s);
+      t.textContent = nd[5];
+    }
+  });
+  return s;
+}
+
+// ------------------------------------------------------------------ numbers for the class
+function egoStats(list) {
+  const drawn = list.filter(d => d.view && d.view.nodes.length);
+  if (!drawn.length) return "";
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const size = drawn.map(d => d.view.nodes.length);
+  const dens = drawn.filter(d => d.view.nodes.length > 1).map(d => {
+    const n = d.view.nodes.length, m = d.view.ties.length;
+    return m / (d.view.directed ? n * (n - 1) : n * (n - 1) / 2);
+  });
+  let out = `People per drawing <b>${mean(size).toFixed(1)}</b> (${Math.min(...size)}–${Math.max(...size)})`;
+  if (dens.length) out += ` · density <b>${mean(dens).toFixed(2)}</b>`;
+  if (drawn[0].view.map) {
+    const inner = drawn.map(d => { const k = Math.max(1, d.view.rings); return d.view.nodes.filter(n => Math.hypot(n[0], n[1]) < 100 / k).length / d.view.nodes.length; });
+    out += ` · in the inner ring <b>${Math.round(100 * mean(inner))}%</b>`;
+  }
+  return out;
+}
+function sharedStats(v) {
+  const n = v.nodes.length, m = v.ties.length;
+  if (!n) return "";
+  const parent = v.nodes.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  const deg = v.nodes.map(() => 0);
+  v.ties.forEach(t => { parent[find(t[0])] = find(t[1]); deg[t[0]]++; deg[t[1]]++; });
+  const comps = new Set(v.nodes.map((_, i) => find(i))).size;
+  const dens = n > 1 ? m / (v.directed ? n * (n - 1) : n * (n - 1) / 2) : 0;
+  return `<b>${n}</b> nodes · <b>${m}</b> ties · density <b>${dens.toFixed(3)}</b> · components <b>${comps}</b> · isolates <b>${deg.filter(d => !d).length}</b>`;
+}
+
+function render() {
+  if (!last) return;
+  const st = last;
+  open = st.open;
+  const c = document.getElementById("counts");
+  if (T.mode === "ego") {
+    const sent = st.students.filter(s => s.final).length;
+    c.innerHTML = `<b>${st.students.length}</b> drawing<br><b>${sent}</b> sent ✓`;
+  } else c.innerHTML = `<b>${st.students.length}</b> drawing`;
+  document.getElementById("close").textContent = open ? "Close entries" : "Entries closed — reopen";
+  document.getElementById("close").classList.toggle("on", !open);
+  return show(frozen ? snap : st);
+}
+// the drawings: the latest state, or the one held by Freeze
+function show(st) {
+  if (T.mode === "ego") {
+    document.getElementById("stats").innerHTML = egoStats(st.students);
+    const wall = document.getElementById("wall");
+    wall.textContent = "";
+    if (!st.students.length) wall.innerHTML = '<div class="empty">Waiting for the first drawing…</div>';
+    st.students.forEach(s => {
+      const t = document.createElement("div");
+      t.className = "tile" + (s.final ? " sent" : "");
+      t.appendChild(picture(s.view || {map: T.map, rings: 3, sectors: [], nodes: [], ties: []}, false));
+      t.insertAdjacentHTML("beforeend", `<span class="no">#${s.number}</span>` + (s.final ? '<span class="ok">✓</span>' : ""));
+      t.addEventListener("click", () => { zoomed = s.number; showZoom(); });
+      wall.appendChild(t);
+    });
+    if (zoomed) showZoom();
+  } else {
+    const v = {map: 0, directed: T.directed, nodes: st.shared.nodes.map(n => [n.x, 800 - n.y, n.group, n.shape, 0, n.name]), ties: []};
+    const at = new Map(st.shared.nodes.map((n, i) => [n.id, i]));
+    v.ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
+    document.getElementById("stats").innerHTML = sharedStats(v);
+    const big = document.getElementById("big");
+    big.textContent = "";
+    big.appendChild(picture(v, true));
+  }
+}
+function showZoom() {
+  const st = frozen ? snap : last;
+  const s = st && st.students.find(x => x.number === zoomed);
+  if (!s) return;
+  document.getElementById("mcap").textContent = "#" + s.number + (s.final ? " · sent ✓" : " · still drawing");
+  const m = document.getElementById("msvg");
+  m.textContent = "";
+  m.appendChild(picture(s.view || {map: T.map, rings: 3, sectors: [], nodes: [], ties: []}, true));
+  document.getElementById("modal").classList.add("open");
+}
+document.getElementById("mclose").addEventListener("click", () => { zoomed = null; document.getElementById("modal").classList.remove("open"); });
+document.getElementById("modal").addEventListener("click", ev => { if (ev.target.id === "modal") document.getElementById("mclose").click(); });
+
+const toggle = (id, on) => document.getElementById(id).classList.toggle("on", on);
+document.getElementById("hide").addEventListener("click", () => { hidden = !hidden; document.body.classList.toggle("hide", hidden); toggle("hide", hidden); });
+document.getElementById("freeze").addEventListener("click", () => { frozen = !frozen; snap = last; document.body.classList.toggle("freeze", frozen); toggle("freeze", frozen); render(); });
+document.getElementById("names").addEventListener("click", () => { names = !names; toggle("names", names); render(); });
+toggle("names", names);
+document.getElementById("close").addEventListener("click", () => {
+  if (open && !confirm("Close entries? Nobody can change their drawing any more (you can reopen).")) return;
+  fetch(T.base + (open ? "/close" : "/open"), {method: "POST"}).then(poll);
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") document.getElementById("mclose").click(); });
+
+let busy = false;
+function poll() {
+  if (busy) return;
+  busy = true;
+  fetch(T.base + "/state", {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
+    .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the class stopped?)"; })
+    .finally(() => { busy = false; });
+}
+setInterval(poll, 1500);
+poll();
+</script>
+</body>
+</html>
