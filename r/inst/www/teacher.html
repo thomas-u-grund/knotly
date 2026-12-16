@@ -236,7 +236,7 @@ function picture(view, big) {
     const px = Math.max(w / view.box[0], h / view.box[1]), size = Math.min(24, Math.max(4, 105 / Math.sqrt(P.length || 1)));
     r = size * px; lw = Math.min(3, Math.max(.7, size / 6)) * px; font = Math.min(19, Math.max(9, 5 + size * .65)) * px;
   }
-  r *= sizes.node; font *= sizes.label;
+  r *= sizes.node * (view.box ? .65 : 1); font *= sizes.label;   // the live network: smaller nodes to begin with
   if (view.map) {
     const k = Math.max(1, view.rings), n = view.sectors.length;
     for (let i = k; i >= 1; i--) el("circle", {cx: 0, cy: 0, r: 100 * i / k, fill: i % 2 ? "#f3f6f9" : "#fff", stroke: "#d3dae1", "stroke-width": 0.6 * u}, s);
