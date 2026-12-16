@@ -7,7 +7,7 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify RELay(string) NOBrowse DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
@@ -125,7 +125,7 @@ program define nwknotly, rclass
 		local k = strtrim(cond(`p', substr(`"`a'"', 1, `p' - 1), `"`a'"'))
 		local ch = strtrim(cond(`p', substr(`"`a'"', `p' + 1, .), ""))
 		confirm name `k'
-		if inlist("`k'", "name", "x", "y", "answered", "done") | substr("`k'", 1, 4) == "nwd_" | substr("`k'", 1, 3) == "_nw" | `: list k in aboutnames' {
+		if inlist("`k'", "name", "x", "y", "answered", "done", "code", "consented_at", "joined_at", "answered_at") | substr("`k'", 1, 4) == "nwd_" | substr("`k'", 1, 3) == "_nw" | `: list k in aboutnames' {
 			di as err "about(): `k' cannot be used as the name of a question"
 			exit 198
 		}
@@ -168,6 +168,11 @@ program define nwknotly, rclass
 			exit 198
 		}
 		mata: _nwk_colors[`i'] = st_local("c")
+	}
+	// consent("text" "next line" ...): students agree before anything is recorded
+	mata: _nwk_consent = ""
+	foreach x of local consent {
+		mata: _nwk_consent = _nwk_consent + (_nwk_consent == "" ? "" : char(10)) + st_local("x")
 	}
 	if `"`title'"' == "" local title = cond("`mode'" == "ego", "Draw your network", "Draw our network")
 	if `"`relay'"' == "" local relay "https://relay.knotly.workers.dev"
@@ -215,7 +220,7 @@ program define nwknotly, rclass
 	return local page `"`page'"'
 	return local id `id'
 	return local pin `pincode'
-	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_labels _nwk_colors
+	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_labels _nwk_colors _nwk_consent
 end
 
 // loads what the class screen saved
@@ -364,6 +369,15 @@ string scalar _nwk_q(string scalar s)
 	t = subinstr(t, char(13), " ")
 	return(char(34) + t + char(34))
 }
+// as _nwk_q, but line breaks stay
+string scalar _nwk_qlines(string scalar s)
+{
+	string scalar t
+
+	t = subinstr(subinstr(s, "\", "\\"), char(34), "\" + char(34))
+	t = subinstr(subinstr(t, "<", "\u003c"), char(10), "\n")
+	return(char(34) + subinstr(subinstr(t, char(9), " "), char(13), " ") + char(34))
+}
 string scalar _nwk_arr(string colvector x)
 {
 	string scalar s
@@ -390,6 +404,7 @@ string scalar _nwk_obj(string rowvector p)
 void _nwk_page(string scalar tmpl, string scalar page)
 {
 	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_labels, _nwk_colors
+	external string scalar _nwk_consent
 	string scalar mode, title, question, css, cssq, show, about, kinds, labels, tc, colors, data, student, screen, codes, cfg, html, marker, chunk, x
 	real scalar list, identify, isdir, i, fh
 
@@ -438,7 +453,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 		codes = "{" + codes + "}"
 		_nwk_codes_frame(_nwk_roster, code)
 	}
-	cfg = _nwk_obj(("id", _nwk_q(st_local("id")), "client", _nwk_q("stata"), "relay", _nwk_q(st_local("relay")), "mode", _nwk_q(mode),
+	cfg = _nwk_obj(("consent", (_nwk_consent == "" ? "null" : _nwk_qlines(_nwk_consent)), "id", _nwk_q(st_local("id")), "client", _nwk_q("stata"), "relay", _nwk_q(st_local("relay")), "mode", _nwk_q(mode),
 		"roster", _nwk_arr(_nwk_roster), "labels", labels, "kinds", kinds, "directed", _nwk_bool(isdir), "attrs", "[]", "about", about,
 		"css", _nwk_opt(css), "cssSize", strofreal(max((2, strtoreal(st_local("csssize"))))), "pin", _nwk_opt(st_local("pincode")),
 		"codes", codes, "show", _nwk_q(show), "identify", _nwk_bool(identify), "page", data, "student", student, "screen", screen))

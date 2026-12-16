@@ -44,6 +44,7 @@
 {synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
 {synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
 {synopt:{opt noid:entify}}common canvas: students draw without giving a name{p_end}
+{synopt:{opt con:sent("text" ...)}}consent text; students agree before anything is recorded{p_end}
 {syntab:Questions (with a roster)}
 {synopt:{opt ques:tion(text)}}what students are asked{p_end}
 {synopt:{opt lab:els(texts)}}one or two buttons beside each classmate; default {cmd:"I support" "supports me"}{p_end}
@@ -101,7 +102,7 @@ layout and colours, export the network, replay how it grew, and release a name t
 {cmd:nwknotly get} reads the newest file that your screen saved in the downloads folder and makes the network
 {cmd:knotly} (or {opt name()}), as {helpb nwdraw} does: with several kinds of tie also one network for each,
 {it:name_kind}. Node variables: the answers of {opt about()}, {cmd:answered} and {cmd:done} (roster),
-{cmd:added_by} (canvas), and {cmd:nwd_x}, {cmd:nwd_y}, the positions on your screen.
+{cmd:consented_at}, {cmd:joined_at} and {cmd:answered_at} (roster; UTC), {cmd:added_by} (canvas), and {cmd:nwd_x}, {cmd:nwd_y}, the positions on your screen.
 
 {pstd}
 With a roster the frame {cmd:knotly_ties} says for each tie whether the sender and the receiver reported it
@@ -112,6 +113,19 @@ who judged a pair believe in.
 {pstd}
 An ego class gives one file per student in the folder {opt saving()} (default {cmd:knotly-ego}); open one with
 {cmd:nwdraw using}.
+
+
+{title:For research}
+
+{pstd}
+With {opt consent()} students see your text first, and nothing about them is recorded before they agree. With
+{opt codes} each needs a personal code, and the list of names is shown only after a valid one. The times of
+consent, joining and answering arrive as variables. The class is held in your browser until you send or export
+it: on the screen, behind the gear, {bf:Research: everything, as a backup} saves everything.
+
+{pstd}
+For a network question inside LimeSurvey, Qualtrics or another survey tool, use knotly web ({it:survey.html}),
+which also turns the exported answers into a file for {cmd:nwknotly using}.
 
 
 {marker privacy}{...}

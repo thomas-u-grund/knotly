@@ -11,7 +11,8 @@ nwplot knotly, label(_nwnode)
 nwknotly stop
 ```
 
-See `help nwknotly`.
+See `help nwknotly`. For research: `consent()` and `codes`. A network question for survey tools is made by
+knotly web (`survey.html`), which also turns the exported answers into a file for `nwknotly using`.
 
 The class page (`nwknotly_page.html`) is the one of the R package knotly; after changing it there, run
 `tools/update_page.sh`. Test: `do cscripts/test_nwknotly.do` with the core and this folder on the ado-path.

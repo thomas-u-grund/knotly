@@ -27,7 +27,7 @@ capture noisily nwknotly shared, roster(A B) about("name: a b")
 assert _rc == 198
 
 * the class page is written with the settings (nothing is opened)
-nwknotly shared, roster(Anna Ben) about("gender: f m") codes pin nobrowse
+nwknotly shared, roster(Anna Ben) about("gender: f m") codes pin consent("A study." "Do you agree?") nobrowse
 confirm file "`r(page)'"
 frame knotly_codes: assert _N == 2
 assert strlen("`r(pin)'") == 4
