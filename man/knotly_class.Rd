@@ -28,6 +28,15 @@ knotly_class(
   css = FALSE,
   css_size = 8,
   result = "knotly_result",
+  question = NULL,
+  css_question = NULL,
+  rounds = NULL,
+  about = NULL,
+  autosave = getOption("knotly.autosave", TRUE),
+  tie_colors = NULL,
+  color_by = NULL,
+  shape_by = NULL,
+  size_by = NULL,
   browse = interactive(),
   poll = 1.5
 )
@@ -95,6 +104,30 @@ marked as tied to them); results with \code{knotly_css()}}
 
 \item{result}{the name under which the button \code{Send to R} on your screen puts the result of
 \code{knotly_collect()} into your workspace (with \code{css}, also \code{<result>_css} from \code{knotly_css()})}
+
+\item{question}{what students are asked, shown on their phones}
+
+\item{css_question}{with \code{css}: the question of the drawing step}
+
+\item{rounds}{with a \code{roster}: several questions in turn, a named character vector such as
+\code{c(advice = "Who do you ask for advice?", friends = "Who are your friends?")}; the names become the kinds of tie}
+
+\item{about}{with a \code{roster}: questions about the student, a named list; a vector of choices or \code{""} for
+free text, such as \code{list(gender = c("female", "male", "other"), hometown = "")}; they become node attributes}
+
+\item{autosave}{save what is entered to a file while the class runs: \code{TRUE} (a file \code{knotly-<date>-<code>.rds}
+in the working directory), a file name, or \code{FALSE}; open it with \code{knotly_load()}}
+
+\item{tie_colors}{the colours of the ties, one for each kind of tie (the first also for ties without a kind); those not given stay
+as they are: grey first, then quiet colours}
+
+\item{color_by}{what the node colours on your screen show at the start: a question in \code{about}, or \code{"groups"}; the colours
+are \code{colors}, in the order of the choices. You can change it on your screen}
+
+\item{shape_by}{the same for the shapes (circle, square, triangle, diamond): a question in \code{about}}
+
+\item{size_by}{the same for the node sizes: a question in \code{about} (numbers, or the choices from small to large), or
+\code{"chosen"} for how often somebody was chosen}
 
 \item{poll}{how often (seconds) the pages talk to the server}
 }

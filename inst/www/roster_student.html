@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #f4f6f8; }
-  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #d5dbe1; padding: 10px 14px; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #d5dbe1; padding: 10px 14px; }
   h1 { font-size: 18px; margin: 0 0 4px; }
   #note { font-size: 14px; color: #5b6876; }
   input { width: 100%; font: inherit; padding: 9px; margin-top: 8px; border: 1px solid #c3ccd5; border-radius: 8px; }
@@ -24,6 +24,9 @@
   footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #d5dbe1; padding: 10px 14px; display: none; }
   #done { width: 100%; }
   footer .two { display: flex; gap: 8px; }
+  .about { background: #eef4ff; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+  .about label { display: block; font-size: 14px; margin: 6px 0 2px; }
+  .about select, .about input { width: 100%; font: inherit; padding: 7px; margin: 0; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; }
   #draw { padding: 0 0 90px; overflow: auto; }
   #draw svg { display: block; margin: 0 auto; background: #fff; touch-action: pan-x pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
   #draw .node { cursor: pointer; touch-action: none; }
@@ -32,13 +35,14 @@
 <body>
 <header>
   <h1 id="title"></h1>
+  <div id="q" style="font-weight:600; margin-bottom:2px"></div>
   <div id="note"></div>
   <div id="kinds"></div>
   <input id="search" type="search" placeholder="Search a name" autocomplete="off">
 </header>
 <div id="list"></div>
 <div id="draw"></div>
-<footer><div class="two"><button id="step" style="display:none"></button><button id="unsure" style="display:none">Can't judge…</button><button id="done" class="on">I'm done</button></div></footer>
+<footer><div class="two"><button id="prev" style="display:none">Back</button><button id="next" class="on" style="display:none; flex:1">Next question</button><button id="step" style="display:none"></button><button id="unsure" style="display:none">Can't judge…</button><button id="done" class="on">I'm done</button></div></footer>
 <script>
 "use strict";
 /*SEAL_JS*/
@@ -57,6 +61,7 @@ let ties = new Set(), kind = D.kinds.length ? 1 : 0;       // a tie: JSON [other
 // css: ties among others, drawn. A tie: JSON [from, to, kind]; with "full" everybody, me included, is in the drawing
 let among = new Set(), unsure = new Set(), subset = [], drawing = D.css === "full", picked = null, marking = false;
 const places = {};
+let about = {};
 let changes = 0, sentAt = 0, sending = false, timer = null, failed = 0, message = "";
 
 function make(tag, props, parent) { const e = Object.assign(document.createElement(tag), props); if (parent) parent.appendChild(e); return e; }
@@ -88,11 +93,15 @@ function note() {
   if (changes !== sentAt && !drawing) return "You are " + me + ". Saving…";
   if (done && changes === sentAt) return "You are " + me + ". Sent ✓ — you can still change it.";
   if (drawing) return marking ? "Tap the people whose ties you cannot judge." :
-    "You are " + me + ". Who supports whom, as you see it? Tap a person, then the person they support. Tap the same two again to remove. Drag to arrange.";
+    "You are " + me + ". To draw a tie, tap who it comes from, then who it goes to. Tap the same two again to remove. Drag to arrange.";
   return "You are " + me + ". Tap what applies to each person.";
 }
 function render() {
   $("note").textContent = note();
+  $("q").textContent = !me ? (D.question || "") : drawing ? D.cssQuestion || "As you see it: " + D.rounds[kind - 1] : D.rounds ? kind + "/" + D.rounds.length + ": " + D.rounds[kind - 1] : (D.question || "");
+  const last = !D.rounds || drawing || kind === D.rounds.length;
+  $("prev").style.display = me && D.rounds && !drawing && kind > 1 ? "" : "none";
+  $("next").style.display = me && !last ? "" : "none";
   const list = $("list"), q = $("search").value.trim().toLowerCase(), off = !open || gone;
   list.textContent = "";
   $("kinds").textContent = "";
@@ -101,9 +110,9 @@ function render() {
   $("search").style.display = me && drawing ? "none" : "";
   $("draw").style.display = me && drawing ? "block" : "none";
   list.style.display = me && drawing ? "none" : "block";
-  $("step").style.display = me && D.css && D.css !== "full" ? "" : "none";
+  $("step").style.display = me && D.css && D.css !== "full" && last ? "" : "none";
   $("step").textContent = drawing ? "Back to my ties" : "Next: the others";
-  $("done").style.display = D.css && !drawing ? "none" : "";         // not before the drawing was seen
+  $("done").style.display = (D.css && !drawing) || !last ? "none" : "";         // not before the drawing was seen
   $("step").style.flex = drawing ? "" : "1";
   $("unsure").style.display = me && drawing ? "" : "none";
   $("unsure").className = marking ? "on" : "";
@@ -114,8 +123,9 @@ function render() {
     });
     return;
   }
-  D.kinds.forEach((k, i) => make("button", {textContent: k, className: kind === i + 1 ? "on" : "", onclick: () => { kind = i + 1; render(); }}, $("kinds")));
+  if (!D.rounds || drawing) D.kinds.forEach((k, i) => make("button", {textContent: k, className: kind === i + 1 ? "on" : "", onclick: () => { kind = i + 1; render(); }}, $("kinds")));
   if (drawing) { draw(); return; }
+  if (D.about.length && !q && kind <= 1) questions(list);
   names.forEach(n => {
     const row = make("div", {className: "row"}, list);
     make("div", {className: "name", textContent: n}, row);
@@ -149,7 +159,7 @@ function toggle(a, b) {
   if (set.has(key)) set.delete(key); else set.add(key);
   done = false; changed(3 * D.poll);
 }
-const NS = "http://www.w3.org/2000/svg", COLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"];
+const NS = "http://www.w3.org/2000/svg", COLORS = D.tieColors;
 function svgel(tag, a, parent) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.appendChild(e); return e; }
 function draw() {
   const who = members(), box = $("draw");
@@ -161,11 +171,15 @@ function draw() {
   const all = arrows().filter(t => who.includes(t[0]) && who.includes(t[1]));
   all.forEach(t => {
     const a = places[t[0]], b = places[t[1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
-    const side = all.some(u => u[0] === t[1] && u[1] === t[0]) ? 4 : 0;       // both directions: side by side
-    const x1 = a[0] - uy * side, y1 = a[1] + ux * side, x2 = b[0] - uy * side - ux * 17, y2 = b[1] + ux * side - uy * 17;
-    const col = t[2] ? COLORS[(t[2] - 1) % 6] : "#4a5568";
-    svgel("line", {x1: x1, y1: y1, x2: x2, y2: y2, stroke: col, "stroke-width": 2}, s);
-    svgel("polygon", {points: `${x2 + ux * 4},${y2 + uy * 4} ${x2 - ux * 7 - uy * 5},${y2 - uy * 7 + ux * 5} ${x2 - ux * 7 + uy * 5},${y2 - uy * 7 - ux * 5}`, fill: col}, s);
+    // several types or both directions between two people: side by side, never on top of each other
+    const same = all.filter(u => (u[0] === t[0] && u[1] === t[1]) || (u[0] === t[1] && u[1] === t[0]))
+      .sort((u, v) => String(u).localeCompare(String(v)));
+    const flip = t[0] < t[1] ? 1 : -1, side = (same.indexOf(t) - (same.length - 1) / 2) * 12 * flip;
+    const at = d => [a[0] + ux * d - uy * side, a[1] + uy * d + ux * side];
+    const tip = at(Math.max(17, len - 17)), end = at(Math.max(17, len - 29));      // the line ends where the head begins
+    const col = COLORS[t[2] ? (t[2] - 1) % 6 : 0];
+    svgel("line", {x1: at(17)[0], y1: at(17)[1], x2: end[0], y2: end[1], stroke: col, "stroke-width": 2}, s);
+    svgel("polygon", {points: `${tip} ${end[0] - uy * 5.5},${end[1] + ux * 5.5} ${end[0] + uy * 5.5},${end[1] - ux * 5.5}`, fill: col}, s);
   });
   who.forEach(n => {
     const p = places[n], g = svgel("g", {class: "node", "data-name": n}, s);
@@ -199,13 +213,26 @@ function tap(n) {
   render();
 }
 
+// questions about the student
+function questions(list) {
+  const box = make("div", {className: "about"}, list);
+  make("div", {textContent: "About you", style: "font-weight:600"}, box);
+  D.about.forEach(a => {
+    make("label", {textContent: a.name}, box);
+    const f = make(a.choices.length ? "select" : "input", {disabled: !open || gone}, box);
+    if (a.choices.length) [""].concat(a.choices).forEach(c => make("option", {value: c, textContent: c || "…"}, f));
+    f.value = about[a.name] || "";
+    f.addEventListener("change", () => { about[a.name] = f.value; done = false; changes++; schedule(3 * D.poll); $("note").textContent = note(); });
+  });
+}
+
 function take(r) {
   open = r.open;
   if (r.taken) taken = r.taken;
   if (r.roster) roster = r.roster;
   message = r.error || "";
-  if (r.me) { me = r.me; done = r.done; ties = new Set(r.ties.map(t => JSON.stringify([t.other, t.dir, t.kind]))); $("search").value = "";
-    among = new Set((r.css || []).map(t => JSON.stringify([t.from, t.to, t.kind]))); unsure = new Set(r.unsure || []); subset = r.subset || []; }
+  if (r.me) { if (!me) window.scrollTo(0, 0); me = r.me; done = r.done; ties = new Set(r.ties.map(t => JSON.stringify([t.other, t.dir, t.kind]))); $("search").value = "";
+    among = new Set((r.css || []).map(t => JSON.stringify([t.from, t.to, t.kind]))); unsure = new Set(r.unsure || []); subset = r.subset || []; about = r.about || {}; }
 }
 function join(name, code) {
   post("/join", name ? {sid: sid, name: name, code: code} : {sid: sid})
@@ -227,7 +254,7 @@ function send() {
   sending = true;
   const now = changes;
   post("/report", {sid: sid, ties: Array.from(ties, k => { const t = JSON.parse(k); return {other: t[0], dir: t[1], kind: t[2]}; }), final: done,
-    css: Array.from(among, k => { const t = JSON.parse(k); return {from: t[0], to: t[1], kind: t[2]}; }), unsure: Array.from(unsure)})
+    css: Array.from(among, k => { const t = JSON.parse(k); return {from: t[0], to: t[1], kind: t[2]}; }), unsure: Array.from(unsure), about: about})
     .then(r => {
       failed = 0; sentAt = now; open = r.open;
       if (r.released) { me = null; ties = new Set(); among = new Set(); unsure = new Set(); drawing = D.css === "full"; done = false; message = "Your name was released. Who are you?"; join(); }
@@ -240,6 +267,8 @@ $("title").textContent = D.title;
 $("search").addEventListener("input", render);
 $("done").addEventListener("click", () => { done = true; changed(0); });
 $("step").addEventListener("click", () => { drawing = !drawing; marking = false; picked = null; done = false; render(); window.scrollTo(0, 0); });
+$("next").addEventListener("click", () => { kind++; done = false; render(); window.scrollTo(0, 0); });
+$("prev").addEventListener("click", () => { kind--; render(); window.scrollTo(0, 0); });
 $("unsure").addEventListener("click", () => { marking = !marking; picked = null; render(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) send(); });
 render();

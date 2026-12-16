@@ -104,9 +104,9 @@
 const DATA = /*NWDRAW_DATA*/{"directed":0,"map":0,"rings":["1","2","3"],"sectors":["family","friends","work","others"],"kinds":[],"attrs":[],"nodes":[],"ties":[]}/*END*/;
 // nwplot's colours (p1 to p6 of the graph scheme); these are those of s2color
 const COLORS = DATA.colors || ["#ff0000", "#0000ff", "#008000", "#ff7f00", "#00ffff", "#ff00ff"];
-const KINDCOLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"];
+const KINDCOLORS = DATA.tieColors || ["#7b8794", "#4f9a9f", "#9a84bd", "#c29a55", "#7d9c6a", "#b87d86"];
 const SHAPES = ["circle", "square", "triangle", "diamond"];
-const PLAIN = "#7b8794";
+const PLAIN = KINDCOLORS[0];
 const R = 14;
 const svg = document.getElementById("svg");
 const NS = "http://www.w3.org/2000/svg";
@@ -136,10 +136,14 @@ function html(tag, props, parent) {
   if (parent) parent.appendChild(e);
   return e;
 }
-[PLAIN].concat(KINDCOLORS).forEach((c, i) => {
-  const m = el("marker", {id: "arrow" + i, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto"}, document.getElementById("defs"));
-  el("path", {d: "M0,0 L10,5 L0,10 z", fill: c}, m);
-});
+// where a tie is drawn: short of both nodes, and ending where the arrow head begins
+function span(x1, y1, x2, y2, width) {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+  const free = Math.max(0, len - 2 * (R + 4)), long = directed ? Math.min(free, Math.max(10, width * 2.5)) : 0, wide = long * .48;
+  const start = [x1 + ux * (R + 4), y1 + uy * (R + 4)], tip = [start[0] + ux * free, start[1] + uy * free];
+  const end = [tip[0] - ux * long, tip[1] - uy * long];
+  return {start: start, end: end, head: [tip, [end[0] - uy * wide, end[1] + ux * wide], [end[0] + uy * wide, end[1] - ux * wide]]};
+}
 const colorOf = k => k ? KINDCOLORS[k - 1] : PLAIN;
 function size() { return {w: svg.clientWidth || 900, h: svg.clientHeight || 700}; }
 function centre() { const s = size(); return {x: s.w / 2, y: s.h / 2, r: Math.max(60, Math.min(s.w, s.h) / 2 - 30)}; }
@@ -231,11 +235,13 @@ function draw() {
     // several ties between two nodes are drawn side by side
     const first = nodes.indexOf(t.a) < nodes.indexOf(t.b) ? t.a : t.b, second = first === t.a ? t.b : t.a;
     let dx = second.x - first.x, dy = second.y - first.y, l = Math.hypot(dx, dy) || 1;
-    const nx = -dy / l, ny = dx / l, off = (i - (list.length - 1) / 2) * 7;
+    const nx = -dy / l, ny = dx / l, off = (i - (list.length - 1) / 2) * 12;
     let ux = t.b.x - t.a.x, uy = t.b.y - t.a.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
-    const p = {x1: t.a.x + ux * R + nx * off, y1: t.a.y + uy * R + ny * off, x2: t.b.x - ux * R + nx * off, y2: t.b.y - uy * R + ny * off};
-    const line = el("line", Object.assign({stroke: sel === t ? "#1f6feb" : colorOf(t.kind), "stroke-width": (sel === t ? 2 : 0) + Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)))}, p), gt);
-    if (directed) line.setAttribute("marker-end", "url(#arrow" + t.kind + ")");
+    const width = (sel === t ? 2 : 0) + Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value))), col = sel === t ? "#1f6feb" : colorOf(t.kind);
+    const d = span(t.a.x + nx * off, t.a.y + ny * off, t.b.x + nx * off, t.b.y + ny * off, width);
+    const p = {x1: d.start[0], y1: d.start[1], x2: d.end[0], y2: d.end[1]};
+    el("line", Object.assign({stroke: col, "stroke-width": width}, p), gt);
+    if (directed) el("polygon", {points: d.head.join(" "), fill: col}, gt);
     el("line", Object.assign({class: "hit"}, p), gt).addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = t; draw(); panel(); });
   }));
   nodes.forEach(v => {
@@ -542,17 +548,11 @@ function picture() {
   Object.values(pairs).forEach(list => list.forEach((t, i) => {
     const first = nodes.indexOf(t.a) < nodes.indexOf(t.b) ? t.a : t.b, second = first === t.a ? t.b : t.a;
     const dx = second.x - first.x, dy = second.y - first.y, l = Math.hypot(dx, dy) || 1;
-    const nx = -dy / l, ny = dx / l, off = (i - (list.length - 1) / 2) * 7;
-    let ux = t.b.x - t.a.x, uy = t.b.y - t.a.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
-    const xa = t.a.x + ux * R + nx * off, ya = t.a.y + uy * R + ny * off, xb = t.b.x - ux * R + nx * off, yb = t.b.y - uy * R + ny * off;
-    const col = colorOf(t.kind);
-    if (directed) {
-      // the arrow head of the screen: 9 long, 9 wide, its tip at the end of the line
-      const bx = xb - ux * 9, by = yb - uy * 9;
-      P.push({t: "line", x1: xa, y1: ya, x2: bx + ux * 1, y2: by + uy * 1, color: col, w: Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)))});
-      P.push({t: "poly", pts: [[xb, yb], [bx - uy * 4.5, by + ux * 4.5], [bx + uy * 4.5, by - ux * 4.5]], fill: col});
-    }
-    else P.push({t: "line", x1: xa, y1: ya, x2: xb, y2: yb, color: col, w: Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)))});
+    const nx = -dy / l, ny = dx / l, off = (i - (list.length - 1) / 2) * 12;
+    const col = colorOf(t.kind), width = Math.min(8, 1.8 * Math.max(0.5, Math.abs(t.value)));
+    const d = span(t.a.x + nx * off, t.a.y + ny * off, t.b.x + nx * off, t.b.y + ny * off, width);
+    P.push({t: "line", x1: d.start[0], y1: d.start[1], x2: d.end[0], y2: d.end[1], color: col, w: width});
+    if (directed) P.push({t: "poly", pts: d.head, fill: col});
   }));
   nodes.forEach(v => {
     const col = COLORS[v.group - 1], x = v.x, y = v.y;

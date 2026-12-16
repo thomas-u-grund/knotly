@@ -13,6 +13,7 @@ knotly(
   kinds = NULL,
   attributes = NULL,
   colors = NULL,
+  tie_colors = NULL,
   browse = interactive(),
   timeout = Inf,
   .autosend = FALSE
@@ -34,6 +35,8 @@ knotly(
 \item{attributes}{node attributes of \code{g} to show and change on the page}
 
 \item{colors}{the 6 colours of the node groups}
+
+\item{tie_colors}{the colours of the ties, one for each kind; grey first by default}
 
 \item{browse}{open the page in the browser; with \code{FALSE} the address is only printed; a function
 is called with the address (for example to open it in a particular browser)}

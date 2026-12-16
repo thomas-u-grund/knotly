@@ -13,7 +13,8 @@ knotly_page(
   sectors = c("family", "friends", "work", "others"),
   kinds = NULL,
   attributes = NULL,
-  colors = NULL
+  colors = NULL,
+  tie_colors = NULL
 )
 }
 \arguments{
@@ -34,6 +35,8 @@ knotly_page(
 \item{attributes}{node attributes of \code{g} to show and change on the page}
 
 \item{colors}{the 6 colours of the node groups}
+
+\item{tie_colors}{the colours of the ties, one for each kind; grey first by default}
 }
 \description{
 Writes the page without starting R's listener. Open it in any browser; "Send to R" then saves

@@ -15,6 +15,7 @@
 #' @param kinds names of several kinds of ties, for example \code{c("support", "conflict")}
 #' @param attributes node attributes of \code{g} to show and change on the page
 #' @param colors the 6 colours of the node groups
+#' @param tie_colors the colours of the ties, one for each kind; grey first by default
 #' @param browse open the page in the browser; with \code{FALSE} the address is only printed; a function
 #'   is called with the address (for example to open it in a particular browser)
 #' @param timeout seconds to wait for the drawing; \code{Inf} waits until it is sent or the page is closed
@@ -35,8 +36,8 @@
 #' }
 #' @export
 knotly <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),
-                   kinds = NULL, attributes = NULL, colors = NULL, browse = interactive(), timeout = Inf, .autosend = FALSE) {
-  data <- page_data(g, directed, map, rings, sectors, kinds, attributes, colors)
+                   kinds = NULL, attributes = NULL, colors = NULL, tie_colors = NULL, browse = interactive(), timeout = Inf, .autosend = FALSE) {
+  data <- page_data(g, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
   token <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
   port <- httpuv::randomPort(host = "127.0.0.1")
   base <- paste0("http://127.0.0.1:", port)

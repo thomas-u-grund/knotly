@@ -1,3 +1,4 @@
+options(knotly.autosave = FALSE)
 fx <- function(f) test_path("fixtures", f)
 
 test_that("a drawing made by Stata's nwdraw is read", {
@@ -271,4 +272,39 @@ test_that("Send to R puts the result where the class was started", {
   expect_true(jsonlite::fromJSON(res$body)$ok)
   expect_true(igraph::is_igraph(my_class))
   expect_named(my_class_css, c("perceived", "consensus", "accuracy"))
+})
+
+test_that("questions about people, rounds, groups, consensus, replay order and autosave", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  file <- tempfile(fileext = ".rds")
+  cl <- suppressMessages(knotly_class("shared", roster = c("Ana", "Ben", "Cem"), css = "full", autosave = file,
+                                      rounds = c(advice = "Whom do you ask?", friends = "Who are your friends?"),
+                                      about = list(gender = c("f", "m"), town = ""), host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  expect_equal(cl$kinds, c("advice", "friends"))
+  call <- function(path, q = "", ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    jsonlite::fromJSON(cl$app$call(list(REQUEST_METHOD = if (length(list(...))) "POST" else "GET", PATH_INFO = path,
+      QUERY_STRING = q, rook.input = list(read = function(...) body)))$body, simplifyVector = FALSE)
+  }
+  sp <- paste0("/c/", cl$code); tp <- sub("^http://[^/]+", "", cl$teacher)
+  call(paste0(sp, "/join"), sid = "aaaaaaaaaa", name = "Ana")
+  call(paste0(sp, "/report"), sid = "aaaaaaaaaa", final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 2)),
+       css = list(list(from = "Ben", to = "Cem", kind = 1)), about = list(gender = "f", town = "Bonn", other = "x"))
+  call(paste0(sp, "/report"), sid = "aaaaaaaaaa", final = TRUE,
+       ties = list(list(other = "Ben", dir = "out", kind = 2), list(other = "Cem", dir = "out", kind = 1)),
+       css = list(list(from = "Ben", to = "Cem", kind = 1)), about = list(gender = "nonsense", town = "Bonn"))
+  g <- knotly_collect(cl)
+  expect_equal(igraph::V(g)$town[1], "Bonn")
+  expect_true(is.na(igraph::V(g)$gender[1]))
+  st <- call(paste0(tp, "/state"), "?groups=1")$shared
+  expect_equal(sort(vapply(st$ties, function(t) as.numeric(t$t), 1)), c(1, 2))
+  expect_equal(st$nodes[[1]]$grp, 1)
+  co <- call(paste0(tp, "/state"), "?view=consensus")$shared$ties
+  expect_equal(length(co), 1); expect_equal(co[[1]]$kind, 4)
+  Sys.sleep(1.2); while (later::run_now()) {}
+  expect_true(file.exists(file))
+  again <- knotly_load(file)
+  expect_equal(igraph::ecount(knotly_collect(again)), 2)
+  expect_false(again$open)
 })

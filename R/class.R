@@ -54,6 +54,21 @@
 #' @param css_size the number of classmates with \code{css = "random"}
 #' @param result the name under which the button \code{Send to R} on your screen puts the result of
 #'   \code{knotly_collect()} into your workspace (with \code{css}, also \code{<result>_css} from \code{knotly_css()})
+#' @param question what students are asked, shown on their phones
+#' @param css_question with \code{css}: the question of the drawing step
+#' @param rounds with a \code{roster}: several questions in turn, a named character vector such as
+#'   \code{c(advice = "Who do you ask for advice?", friends = "Who are your friends?")}; the names become the kinds of tie
+#' @param about with a \code{roster}: questions about the student, a named list; a vector of choices or \code{""} for
+#'   free text, such as \code{list(gender = c("female", "male", "other"), hometown = "")}; they become node attributes
+#' @param autosave save what is entered to a file while the class runs: \code{TRUE} (a file \code{knotly-<date>-<code>.rds}
+#'   in the working directory), a file name, or \code{FALSE}; open it with \code{knotly_load()}
+#' @param tie_colors the colours of the ties, one for each kind of tie (the first also for ties without a kind); those not given stay
+#'   as they are: grey first, then quiet colours
+#' @param color_by what the node colours on your screen show at the start: a question in \code{about}, or \code{"groups"}; the colours
+#'   are \code{colors}, in the order of the choices. You can change it on your screen
+#' @param shape_by the same for the shapes (circle, square, triangle, diamond): a question in \code{about}
+#' @param size_by the same for the node sizes: a question in \code{about} (numbers, or the choices from small to large), or
+#'   \code{"chosen"} for how often somebody was chosen
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
@@ -72,7 +87,10 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
                          directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
                          roster = NULL, labels = c("I support", "supports me"), port = NULL, host = NULL,
                          url = NULL, relay = NULL, pin = FALSE, codes = FALSE, show = NULL,
-                         css = FALSE, css_size = 8, result = "knotly_result", browse = interactive(), poll = 1.5) {
+                         css = FALSE, css_size = 8, result = "knotly_result",
+                         question = NULL, css_question = NULL, rounds = NULL, about = NULL,
+                         autosave = getOption("knotly.autosave", TRUE),
+                         tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL, browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
   if (!is.null(show)) {
@@ -80,6 +98,18 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (mode != "shared") stop("show is for shared mode", call. = FALSE)
     names <- show != "none"
   } else show <- "names"
+  about <- check_about(about)
+  if (!is.null(rounds)) {
+    if (is.null(names(rounds)) || any(!nzchar(names(rounds)))) stop("rounds needs a name for every question", call. = FALSE)
+    if (!is.null(kinds)) stop("give rounds or kinds, not both", call. = FALSE)
+    kinds <- names(rounds)
+  }
+  if ((!is.null(rounds) || length(about)) && (mode != "shared" || is.null(roster))) stop("rounds and about need a roster", call. = FALSE)
+  one_of <- function(value, more, what) {
+    if (!is.null(value) && !(length(value) == 1 && value %in% c(names(about), more)))
+      stop(what, " must be one of: ", paste(c(names(about), more), collapse = ", "), call. = FALSE)
+  }
+  one_of(color_by, "groups", "color_by"); one_of(shape_by, NULL, "shape_by"); one_of(size_by, "chosen", "size_by")
   if (is.null(title)) title <- if (mode == "ego") "Draw your network" else "Draw our network"
   list_mode <- mode == "shared" && !is.null(roster)
   if (isFALSE(css)) css <- NULL else {
@@ -87,7 +117,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (!list_mode) stop("css needs a roster", call. = FALSE)
   }
   if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
-  data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors)
+  data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
   code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
   tt <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
   if (is.null(relay)) relay <- if (is.null(host) && is.null(url)) getOption("knotly.relay", RELAY) else FALSE
@@ -113,7 +143,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
   }
-  data$classmode <- list(mode = mode, code = code, sealed = !is.null(key), poll = round(poll * 1000), names = isTRUE(names),
+  data$classmode <- list(mode = mode, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
   cl$result <- result
@@ -125,6 +155,10 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$attrs <- as.character(data$attrs)
   cl$claimed <- list()              # node id -> student id (identify)
   cl$list_mode <- list_mode
+  cl$about <- about
+  cl$first <- list()                  # tie -> the order in which it appeared
+  cl$file <- if (isFALSE(autosave)) NULL else if (is.character(autosave)) autosave else
+    file.path(getwd(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
@@ -146,7 +180,11 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     page <- www_file("roster_student.html")
     i <- grep("/*ROSTER_DATA*/", page, fixed = TRUE)
     page[grep("/*SEAL_JS*/", page, fixed = TRUE)] <- paste(www_file("seal.js"), collapse = "\n")
-    page[i] <- paste0("const D = ", script_json(list(code = code, sealed = !is.null(key), title = title, css = css, poll = round(poll * 1000),
+    page[i] <- paste0("const D = ", script_json(list(code = code, sealed = !is.null(key), title = title, css = css, poll = round(poll * 1000), question = question,
+                                                     tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (identical(as.character(labels), c("I support", "supports me")))
+                                                       "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),
+                                                     rounds = if (!is.null(rounds)) I(unname(as.character(rounds))),
+                                                     about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
                                                      labels = I(as.character(labels)), kinds = I(cl$kinds))), ";")
     student_page <- paste(page, collapse = "\n")
   } else student_page <- fill_template(data)
@@ -154,7 +192,10 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   teacher <- www_file("teacher.html")
   i <- grep("/*TEACHER_DATA*/", teacher, fixed = TRUE)
   td <- list(mode = mode, title = title, url = url, base = paste0("/t/", tt), map = as.integer(isTRUE(map)),
-             names = isTRUE(names), identify = identify, roster = list_mode, show = show, directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
+             names = isTRUE(names), identify = identify, roster = list_mode, show = show, css = !is.null(css), kinds = I(cl$kinds),
+             about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
+             colorBy = if (identical(color_by, "groups")) "grp" else color_by %||% "", shapeBy = shape_by %||% "", sizeBy = size_by %||% "",
+             tieColors = data$tieColors, directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
   teacher[i] <- paste0("const T = ", script_json(td), ";")
   teacher_page <- paste(teacher, collapse = "\n")
 
@@ -258,7 +299,7 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     if (list_mode && m == "POST" && p %in% paste0(sp, c("/join", "/report"))) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
-      return(json(if (endsWith(p, "/join")) roster_join(cl, b$sid, b$name, b$code) else roster_report(cl, b$sid, b$ties, b$final, b$css, b$unsure)))
+      return(json(if (endsWith(p, "/join")) roster_join(cl, b$sid, b$name, b$code) else roster_report(cl, b$sid, b$ties, b$final, b$css, b$unsure, b$about)))
     }
     if (list_mode && m == "POST" && p %in% paste0(tp, c("/release", "/restore"))) {      # your screen only
       ok <- tryCatch({
@@ -291,6 +332,8 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       st <- lapply(unname(cl$students), function(s) list(number = s$number, final = s$final, view = s$view))
       shared <- if (list_mode) list(nodes = shared_state()$nodes, ties = roster_ties(cl)) else shared_state()
       q <- as.character(req$QUERY_STRING %||% "")
+      if (!is.null(cl$css) && grepl("view=consensus", q)) shared$ties <- consensus_ties(cl)
+      if (mode == "shared") shared <- decorate(cl, shared, groups = grepl("groups=1", q))
       if (cl$show == "none" || (cl$show == "alias" && !grepl("real=1", q))) shared <- masked(cl, shared)
       out <- list(open = cl$open, students = st, shared = shared)
       if (list_mode && (cl$show == "names" || grepl("people=1", q))) out$roster <- roster_status(cl)
@@ -302,6 +345,14 @@ knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       return(json(list(open = cl$open)))
     }
     reply(404L, "{}")
+  })
+  app <- local({                        # after what students send: note the new ties, and save
+    inner <- app$call
+    list(call = function(req) {
+      res <- inner(req)
+      if (req$REQUEST_METHOD == "POST") { if (mode == "shared") stamp(cl); if (!endsWith(req$PATH_INFO, "/join") || list_mode) save_soon(cl) }
+      res
+    })
   })
   app <- sealed(cl, app, paste0("/c/", code, "/"))
   cl$app <- app
@@ -341,8 +392,13 @@ masked <- function(cl, shared) {
   ids <- vapply(shared$nodes, function(v) v$id, "")
   a <- aliases(cl, ids)
   label <- if (cl$show == "none") rep("", length(a)) else a
-  nodes <- lapply(order(a), function(i) c(list(id = a[i], name = label[i]), shared$nodes[[i]][c("group", "shape", "x", "y", "student")]))
-  ties <- lapply(shared$ties, function(t) { t$a <- a[match(t$a, ids)]; t$b <- a[match(t$b, ids)]; t[c("a", "b", "kind")] })
+  open <- names(cl$about)[lengths(cl$about) == 0]                       # free text could give names away
+  nodes <- lapply(order(a), function(i) {
+    v <- shared$nodes[[i]]
+    v$about <- v$about[setdiff(names(v$about), open)]
+    c(list(id = a[i], name = label[i]), v[intersect(c("group", "shape", "x", "y", "student", "about", "grp"), names(v))])
+  })
+  ties <- lapply(shared$ties, function(t) { t$a <- a[match(t$a, ids)]; t$b <- a[match(t$b, ids)]; t[intersect(c("a", "b", "kind", "t"), names(t))] })
   list(nodes = nodes, ties = ties)
 }
 # an export without names: aliases for names, in the order of the aliases, without positions
@@ -355,7 +411,7 @@ anonymise <- function(cl, g) {
   if ("added_by" %in% names(e)) e$added_by <- a[match(e$added_by, real)]
   e$from <- a[match(e$from, real)]; e$to <- a[match(e$to, real)]
   v$name <- a
-  v <- v[order(a), setdiff(names(v), c("x", "y")), drop = FALSE]
+  v <- v[order(a), setdiff(names(v), c("x", "y", names(cl$about)[lengths(cl$about) == 0])), drop = FALSE]
   igraph::graph_from_data_frame(e, directed = igraph::is_directed(g), vertices = v)
 }
 
@@ -452,7 +508,10 @@ knotly_reopen <- function(cl) { cl$open <- TRUE; invisible(cl) }
 #' @rdname knotly_collect
 #' @export
 knotly_stop <- function(cl) {
-  if (!is.null(cl$server)) { httpuv::stopServer(cl$server); cl$server <- NULL }
+  if (!is.null(cl$server)) {
+    httpuv::stopServer(cl$server); cl$server <- NULL
+    if (length(cl$students)) { save_now(cl); if (!is.null(cl$file)) message("Saved: ", cl$file, " (open with knotly_load())") }
+  }
   if (!is.null(cl$tunnel)) relay_close(cl$tunnel)
   invisible(cl)
 }

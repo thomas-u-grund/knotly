@@ -39,6 +39,13 @@
   #menu { display: none; position: absolute; left: 0; top: 42px; z-index: 5; min-width: 270px; flex-direction: column; gap: 6px; padding: 10px; background: #fff; border: 1px solid #c3ccd5; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
   #menu.open { display: flex; }
   #menu button, #menu select { text-align: left; font: inherit; padding: 7px 10px; }
+  #tiecolours, #nodecodes { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  #nodecodes label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #menu #nodecodes select { padding: 1px 4px; }
+  #menu { max-height: calc(100vh - 80px); overflow-y: auto; }
+  #menu > * { flex: none; }
+  #tiecolours label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #tiecolours input { width: 44px; height: 24px; padding: 0; border: none; background: none; }
   #said { color: #2f855a; font-weight: 600; }
   #frozen { display: none; color: #b7791f; font-weight: 600; }
   body.freeze #frozen { display: inline; }
@@ -93,6 +100,14 @@
         <option value="grid">Layout: grid</option>
         <option value="placed">Layout: as placed</option>
       </select>
+      <select id="colour" style="display:none" title="what the colours show"><option value="">Colour: all the same</option><option value="grp">Colour: groups in the network</option></select>
+      <select id="which" style="display:none" title="which question"></select>
+      <select id="view" style="display:none" title="whose picture of the network"><option value="">Ties: as people report them</option><option value="consensus">Ties: as others see them (consensus)</option></select>
+      <select id="shape" style="display:none" title="what the shapes show"><option value="">Shape: all the same</option></select>
+      <select id="size" style="display:none" title="what the sizes show"><option value="">Size: all the same</option><option value="chosen">Size: times chosen</option></select>
+      <div id="tiecolours" style="display:none"></div>
+      <div id="nodecodes"></div>
+      <button id="replay" style="display:none" title="show how the network grew">Replay</button>
       <button id="names" title="show the names on the picture">Names</button>
       <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
       <button id="people" style="display:none" title="who has joined; release a name">Who joined</button>
@@ -115,7 +130,9 @@
 "use strict";
 const T = /*TEACHER_DATA*/{}/*END*/;
 const NS = "http://www.w3.org/2000/svg";
-const KINDCOLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"], PLAIN = "#7b8794";
+const KINDCOLORS = T.tieColors.slice();
+let PLAIN = KINDCOLORS[0];
+const BELIEVED = ["#7b8794", "", "", "#c29a55"];       // consensus view: also reported, only believed
 let snap = null, names = !!T.names, frozen = false, hidden = false, last = null, open = true, zoomed = null;
 document.getElementById("title").textContent = T.title;
 if (T.url.includes("#")) {                             // the key makes the address too long to type
@@ -191,19 +208,40 @@ function picture(view, big) {
     view.nodes.forEach((nd, i) => { if (nd[4]) el("line", {x1: 0, y1: 0, x2: P[i].x, y2: P[i].y, stroke: "#1d2733", "stroke-width": 0.5 * u, "stroke-dasharray": `${1.5 * u} ${2 * u}`}, s); });
     el("circle", {cx: 0, cy: 0, r: 4 * u, fill: "#1d2733"}, s);
   }
+  // one line for each pair and kind, with a head at every end somebody points to; the line ends where the head
+  // begins, and both stop a little short of the node
+  const lines = new Map(), pairs = new Map();
   view.ties.forEach(t => {
-    const a = P[t[0]], b = P[t[1]];
-    if (!a || !b) return;
-    if (view.directed) {                                   // an arrowhead just before the target
-      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
-      const x = b.x - ux * r * 1.6, y = b.y - uy * r * 1.6;
-      el("polygon", {points: `${x},${y} ${x - ux * r - uy * r * .5},${y - uy * r + ux * r * .5} ${x - ux * r + uy * r * .5},${y - uy * r - ux * r * .5}`,
-        fill: t[2] ? KINDCOLORS[t[2] - 1] : PLAIN}, s);
+    if (!P[t[0]] || !P[t[1]] || t[0] === t[1]) return;
+    const i = Math.min(t[0], t[1]), j = Math.max(t[0], t[1]), pair = i + " " + j, key = pair + " " + t[2];
+    if (!lines.has(key)) {
+      if (!pairs.has(pair)) pairs.set(pair, []);
+      pairs.get(pair).push(key);
+      lines.set(key, {i: i, j: j, kind: t[2], pair: pair, toI: false, toJ: false});
     }
-    el("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: t[2] ? KINDCOLORS[t[2] - 1] : PLAIN, "stroke-width": lw}, s);
+    if (view.directed) lines.get(key)[t[1] === j ? "toJ" : "toI"] = true;
+  });
+  const head = Math.max(r * .95, lw * 4), gap = Math.max(lw * 1.5, r * .3);
+  const edge = k => { const nd = view.nodes[k]; return r * (nd[7] || 1) * (nd[6] ? 1.55 : 1) + gap; };
+  lines.forEach((l, key) => {
+    const a = P[l.i], b = P[l.j], len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+    const all = pairs.get(l.pair), off = (all.indexOf(key) - (all.length - 1) / 2) * Math.max(lw * 3, head * 1.15);
+    let from = edge(l.i), to = len - edge(l.j);
+    if (to <= from) return;
+    const at = d => [a.x + ux * d - uy * off, a.y + uy * d + ux * off];
+    const colour = !l.kind ? PLAIN : view.consensus ? BELIEVED[l.kind - 1] : KINDCOLORS[l.kind - 1];
+    const long = Math.min(head, (to - from) / (l.toI && l.toJ ? 2 : 1)), wide = long * .48;
+    const arrow = (tip, dir) => {
+      const q = at(tip), c = at(tip - dir * long);
+      el("polygon", {points: `${q} ${c[0] - uy * wide},${c[1] + ux * wide} ${c[0] + uy * wide},${c[1] - ux * wide}`, fill: colour}, s);
+    };
+    if (l.toJ) { arrow(to, 1); to -= long; }
+    if (l.toI) { arrow(from, -1); from += long; }
+    if (to > from) el("line", {x1: at(from)[0], y1: at(from)[1], x2: at(to)[0], y2: at(to)[1], stroke: colour, "stroke-width": lw}, s);
   });
   view.nodes.forEach((nd, i) => {
-    const p = P[i], col = T.colors[(nd[2] || 1) - 1] || T.colors[0], sh = nd[3];
+    const p = P[i], col = typeof nd[2] === "string" ? nd[2] : nd[2] === 0 ? "#a0aec0" : T.colors[((nd[2] || 1) - 1) % T.colors.length], sh = nd[3];
+    const r0 = r; r = r0 * (nd[7] || 1);
     if (sh === 2) el("rect", {x: p.x - r * .85, y: p.y - r * .85, width: r * 1.7, height: r * 1.7, fill: col}, s);
     else if (sh === 3) el("polygon", {points: `${p.x},${p.y - r * 1.1} ${p.x + r},${p.y + r * .75} ${p.x - r},${p.y + r * .75}`, fill: col}, s);
     else if (sh === 4) el("polygon", {points: `${p.x},${p.y - r * 1.2} ${p.x + r * 1.2},${p.y} ${p.x},${p.y + r * 1.2} ${p.x - r * 1.2},${p.y}`, fill: col}, s);
@@ -213,6 +251,7 @@ function picture(view, big) {
       const t = el("text", {x: p.x, y: p.y + r * (nd[6] ? 1.55 : 1) + font * .95, "text-anchor": "middle", "font-size": font, fill: "#1d2733"}, s);
       t.textContent = nd[5];
     }
+    r = r0;
   });
   return s;
 }
@@ -246,8 +285,24 @@ function sharedStats(v) {
   return `<b>${n}</b> nodes · <b>${m}</b> ties · density <b>${dens.toFixed(3)}</b> · components <b>${comps}</b> · isolates <b>${deg.filter(d => !d).length}</b>`;
 }
 
+// ---- replay: the ties one after the other, in the order in which they appeared
+let replaying = 0;
+function replay() {
+  const st = frozen ? snap : last;
+  if (!st) return;
+  clearInterval(replaying);
+  const all = st.shared.ties.slice().sort((a, b) => a.t - b.t), step = Math.max(1, Math.ceil(all.length / 40));
+  let k = 0;
+  const next = () => {
+    show({open: st.open, students: st.students, shared: {nodes: st.shared.nodes, ties: all.slice(0, k)}});
+    if (k >= all.length) { clearInterval(replaying); replaying = 0; return; }
+    k = Math.min(all.length, k + step);
+  };
+  replaying = setInterval(next, 400);
+  next();
+}
 function render() {
-  if (!last) return;
+  if (!last || replaying) return;
   const st = last;
   open = st.open;
   const c = document.getElementById("counts");
@@ -351,10 +406,91 @@ function spring(nodes, ties, W, H, set) {
   apart(out, W, top, held);
   out.forEach((p, k) => set(linked[k], p));
 }
+// ---- what the colours and sizes show
+const pick = {colour: T.colorBy || "", shape: T.shapeBy || "", size: T.sizeBy || "", which: 0, view: ""};
+let legend = "";
+const SHAPES = ["●", "■", "▲", "◆"];
+// the choices in the order given to R; for free text, what was answered, sorted
+function levels(key, values) {
+  const a = (T.about || []).find(x => x.name === key);
+  if (a && a.choices.length) return a.choices;
+  return Array.from(new Set(values.filter(x => x !== ""))).sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
+}
+// colours and shapes chosen on this screen, for each question and answer
+const chosenColour = {}, chosenShape = {};
+const colourOf = (key, x, i) => chosenColour[key + "|" + x] || T.colors[i % T.colors.length];
+const shapeOf = (key, x, i) => chosenShape[key + "|" + x] || i % 4 + 1;
+let codesShown = "";
+function codes(colourKey, colourLevels, shapeKey, shapeLevels) {
+  const box = document.getElementById("nodecodes"), sig = JSON.stringify([colourKey, colourLevels, shapeKey, shapeLevels]);
+  if (sig === codesShown) return;                            // rebuilding would close an open picker
+  codesShown = sig;
+  box.textContent = "";
+  const row = text => { const l = box.appendChild(document.createElement("label")); l.textContent = text; return l; };
+  colourLevels.slice(0, 8).forEach((x, i) => {
+    const input = row(colourKey === "" ? "Colour of the nodes" : "Colour: " + (colourKey === "grp" ? "group " : "") + x).appendChild(document.createElement("input"));
+    input.type = "color"; input.value = colourKey === "" ? chosenColour["|"] || T.colors[0] : colourOf(colourKey, x, i);
+    input.addEventListener("input", () => { chosenColour[colourKey + "|" + x] = input.value; render(); });
+    input.addEventListener("change", ev => ev.stopPropagation());
+  });
+  shapeLevels.slice(0, 8).forEach((x, i) => {
+    const menu = row(shapeKey === "" ? "Shape of the nodes" : "Shape: " + x).appendChild(document.createElement("select"));
+    ["● circle", "■ square", "▲ triangle", "◆ diamond"].forEach((t, k) => menu.add(new Option(t, k + 1)));
+    menu.value = shapeKey === "" ? chosenShape["|"] || 1 : shapeOf(shapeKey, x, i);
+    menu.addEventListener("change", ev => { ev.stopPropagation(); chosenShape[shapeKey + "|" + x] = +menu.value; render(); });
+  });
+}
+function looks(nodes, ties) {
+  const answers = key => nodes.map(v => (v.about || {})[key] || "");
+  legend = "";
+  if ((T.kinds || []).length > 1 && !pick.view)          // what the colours of the lines stand for
+    legend = T.kinds.map((k, i) => !pick.which || pick.which === i + 1 ? ` · <span style="color:${KINDCOLORS[i]}">▬</span> ${esc(k)}` : "").join("");
+  const key = pick.colour;
+  let colour = nodes.map(v => chosenColour["|"] || v.group), shape = nodes.map(v => chosenShape["|"] || v.shape), size = nodes.map(() => 1);
+  let colourLevels = [""], shapeLevels = [""];
+  if (key === "grp") {
+    colourLevels = Array.from(new Set(nodes.map(v => v.grp || 0).filter(g => g))).sort((x, y) => x - y).map(String);
+    colour = nodes.map(v => v.grp ? colourOf(key, String(v.grp), v.grp - 1) : 0);
+  } else if (key) {
+    const value = answers(key), all = colourLevels = levels(key, value);
+    colour = value.map(x => all.indexOf(x) < 0 ? 0 : colourOf(key, x, all.indexOf(x)));
+    legend += all.slice(0, 8).map((x, i) => ` · <span style="color:${colourOf(key, x, i)}">●</span> ${esc(x)}`).join("");
+    const known = ties.filter(t => value[t[0]] && value[t[1]]);
+    if (known.length && all.length > 1 && all.length <= 8) {           // homophily, and what chance would give
+      const n = value.filter(x => x).length, chance = all.reduce((s, x) => { const k = value.filter(y => y === x).length; return s + k * (k - 1); }, 0) / Math.max(1, n * (n - 1));
+      legend += ` · ties within the same ${esc(key)}: <b>${Math.round(100 * known.filter(t => value[t[0]] === value[t[1]]).length / known.length)}%</b> (by chance ${Math.round(100 * chance)}%)`;
+    }
+  }
+  if (pick.shape) {
+    const value = answers(pick.shape), all = shapeLevels = levels(pick.shape, value);
+    shape = value.map(x => all.indexOf(x) < 0 ? 1 : shapeOf(pick.shape, x, all.indexOf(x)));
+    legend += all.slice(0, 4).map((x, i) => ` · ${SHAPES[shapeOf(pick.shape, x, i) - 1]} ${esc(x)}`).join("");
+  }
+  codes(key, colourLevels, pick.shape, shapeLevels);
+  if (pick.size === "chosen") {
+    const chosen = nodes.map(() => 0); ties.forEach(t => chosen[t[1]]++);
+    size = chosen.map(k => Math.min(2.2, .65 + .35 * Math.sqrt(k)));
+  } else if (pick.size) {
+    const value = answers(pick.size), numbers = value.filter(x => x !== "").map(x => Number(x.replace(",", ".")));
+    let at;
+    if (numbers.length && numbers.every(isFinite)) {
+      const lo = Math.min(...numbers), hi = Math.max(...numbers);
+      at = value.map(x => x === "" ? null : hi > lo ? (Number(x.replace(",", ".")) - lo) / (hi - lo) : .5);
+      legend += ` · size: ${esc(pick.size)} ${lo}–${hi}`;
+    } else {
+      const all = levels(pick.size, value);
+      at = value.map(x => x === "" ? null : all.length > 1 ? all.indexOf(x) / (all.length - 1) : .5);
+      legend += ` · size: ${esc(pick.size)} (${esc(all[0] || "")} → ${esc(all[all.length - 1] || "")})`;
+    }
+    size = at.map(x => x === null ? 1 : .7 + 1.1 * x);
+  }
+  return {colour: colour, shape: shape, size: size};
+}
 function network(st) {
   const nodes = st.shared.nodes, big = document.getElementById("big");
   const at = new Map(nodes.map((v, i) => [v.id, i]));
-  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
+  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
+  const look = looks(nodes, ties);
   const height = Math.max(380, window.innerHeight - big.getBoundingClientRect().top - window.scrollY - 20);
   const beside = document.body.classList.contains("noqr") ? 0 : 250;         // room for the code
   const aspect = Math.max(.6, (big.clientWidth - 16 - beside) / height);
@@ -363,9 +499,9 @@ function network(st) {
   cancelAnimationFrame(moving);
   const goal = nodes.map(v => pos.get(v.id));
   const from = nodes.map((v, i) => dragging === v.id || !onScreen.has(v.id) ? goal[i] : onScreen.get(v.id));
-  const view = {map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
+  const view = {consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
   const paint = at => {
-    view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], v.group, v.shape, 0, v.name, v.student ? 1 : 0]);
+    view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], look.colour[i], look.shape[i], 0, v.name, v.student ? 1 : 0, look.size[i]]);
     nodes.forEach((v, i) => onScreen.set(v.id, at[i]));
     const svg = picture(view, true);
     svg.style.height = height + "px"; svg.style.touchAction = "none";
@@ -416,7 +552,8 @@ function show(st) {
     });
     if (zoomed) showZoom();
   } else {
-    document.getElementById("stats").innerHTML = sharedStats(network(st));
+    const shown = sharedStats(network(st));
+    document.getElementById("stats").innerHTML = shown + legend;
   }
 }
 function showZoom() {
@@ -464,6 +601,39 @@ document.getElementById("people").addEventListener("click", () => {
   }
   p.style.display = p.style.display === "none" ? "" : "none";
 });
+if (T.mode !== "ego") {
+  const reveal = id => { document.getElementById(id).style.display = ""; return document.getElementById(id); };
+  const colour = reveal("colour"), shape = reveal("shape"), size = reveal("size"), which = document.getElementById("which");
+  (T.about || []).filter(a => a.choices.length || T.show === "names").forEach(a => {
+    colour.add(new Option("Colour: " + a.name, a.name));
+    shape.add(new Option("Shape: " + a.name, a.name));
+    size.add(new Option("Size: " + a.name, a.name));
+  });
+  [["colour", colour], ["shape", shape], ["size", size]].forEach(([what, menu]) => {
+    menu.value = pick[what]; pick[what] = menu.value;                   // an answer hidden on this screen is not used
+    menu.addEventListener("change", () => { pick[what] = menu.value; poll(); render(); });
+  });
+  if (!(T.about || []).length) shape.style.display = "none";
+  const box = reveal("tiecolours"); box.style.display = "flex";         // the colour of each kind of tie
+  ((T.kinds || []).length ? T.kinds : [""]).forEach((k, i) => {
+    const row = box.appendChild(document.createElement("label"));
+    row.textContent = k ? "Ties: " + k : "Colour of the ties";
+    const input = row.appendChild(document.createElement("input"));
+    input.type = "color"; input.value = KINDCOLORS[i];
+    input.addEventListener("input", () => { KINDCOLORS[i] = input.value; if (!i) PLAIN = input.value; render(); });
+    input.addEventListener("change", ev => ev.stopPropagation());        // the menu stays open
+  });
+  if ((T.kinds || []).length > 1) {
+    reveal("which").add(new Option("Question: all", 0));
+    T.kinds.forEach((k, i) => which.add(new Option("Question: " + k, i + 1)));
+    which.addEventListener("change", () => { pick.which = +which.value; render(); });
+  }
+  if (T.css) reveal("view").addEventListener("change", ev => {
+    pick.view = ev.target.value; poll();
+    document.getElementById("said").textContent = pick.view ? "grey: also reported · gold: only believed" : "";
+  });
+  reveal("replay").addEventListener("click", replay);
+}
 // the settings menu closes after a choice or a click elsewhere
 const menu = document.getElementById("menu");
 document.getElementById("gear").addEventListener("click", ev => { ev.stopPropagation(); menu.classList.toggle("open"); });
@@ -502,7 +672,7 @@ let busy = false;
 function poll() {
   if (busy) return;
   busy = true;
-  fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
+  fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0) + "&view=" + pick.view + "&groups=" + (pick.colour === "grp" ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
     .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the class stopped?)"; })
     .finally(() => { busy = false; });
 }

@@ -71,7 +71,7 @@ roster_join <- function(cl, sid, name, code = NULL) {
   state <- function(id) {
     r <- cl$reports[[id]]
     nm <- function(i) cl$nodes[[i]]$name
-    list(open = cl$open, roster = everyone, me = nm(id), done = isTRUE(r$done),
+    list(open = cl$open, roster = everyone, me = nm(id), done = isTRUE(r$done), about = r$about,
          ties = lapply(r$ties, function(t) list(other = nm(t$other), dir = t$dir, kind = t$kind)),
          css = lapply(r$css, function(t) list(from = nm(t$from), to = nm(t$to), kind = t$kind)),
          unsure = I(unname(vapply(r$unsure, nm, ""))),
@@ -97,7 +97,7 @@ roster_join <- function(cl, sid, name, code = NULL) {
 }
 
 # a phone sends all its ties each time, so a lost or repeated request does no harm
-roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL) {
+roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about = NULL) {
   id <- held_by(cl, sid)
   if (is.null(id)) return(list(open = cl$open, released = TRUE))
   if (!cl$open) return(list(open = FALSE))
@@ -116,6 +116,7 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL) {
     r$css <- clean_css(cl, id, r$ties, css)
     r$unsure <- unlist(lapply(utils::head(unsure, 2000), function(n) roster_id(cl, as.character(n))))
   }
+  if (length(cl$about)) r$about <- clean_about(cl, about)
   cl$reports[[id]] <- r
   list(open = cl$open)
 }
@@ -139,6 +140,7 @@ knotly_release <- function(cl, name, keep = FALSE) {
   id <- roster_id(cl, name)
   if (is.null(id)) stop(name, " is not on the roster", call. = FALSE)
   cl$claimed[[id]] <- NULL
+  on.exit(save_soon(cl))
   if (!keep && !is.null(cl$reports[[id]])) {
     cl$aside[[name]] <- c(cl$aside[[name]], list(cl$reports[[id]]))
     cl$reports[[id]] <- NULL
@@ -156,6 +158,7 @@ knotly_restore <- function(cl, name) {
   back <- cl$aside[[name]][[n]]
   cl$aside[[name]] <- c(cl$aside[[name]][-n], if (!is.null(cl$reports[[id]])) list(cl$reports[[id]]))
   cl$reports[[id]] <- back
+  save_soon(cl)
   invisible(cl)
 }
 
@@ -165,6 +168,7 @@ roster_collect <- function(cl) {
                      x = unname(vapply(cl$nodes, function(v) v$x, 1)), y = unname(800 - vapply(cl$nodes, function(v) v$y, 1)),
                      answered = names(cl$nodes) %in% names(cl$reports),
                      done = unname(vapply(names(cl$nodes), function(i) isTRUE(cl$reports[[i]]$done), TRUE)))
+  for (k in names(cl$about)) vert[[k]] <- unname(vapply(names(cl$nodes), function(i) cl$reports[[i]]$about[[k]] %||% NA_character_, ""))
   td <- roster_ties(cl)
   ed <- data.frame(from = unname(nm[vapply(td, function(t) t$a, "")]), to = unname(nm[vapply(td, function(t) t$b, "")]),
                    kind = vapply(td, function(t) if (t$kind > 0) cl$kinds[t$kind] else NA_character_, ""),

@@ -1,7 +1,7 @@
 # The drawing page: the template of the package with the network and the settings filled in.
 
 page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),
-                      kinds = NULL, attributes = NULL, colors = NULL) {
+                      kinds = NULL, attributes = NULL, colors = NULL, tie_colors = NULL) {
   if (is.numeric(rings) && length(rings) == 1) {
     if (rings < 1 || rings > 6 || rings != round(rings)) stop("rings must be 1 to 6, or one name for each ring", call. = FALSE)
     rings <- as.character(seq_len(rings))
@@ -68,8 +68,13 @@ page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sector
   }
   kinds <- as.character(kinds)
   if (length(kinds) > 6) stop("at most 6 kinds of ties", call. = FALSE)
+  tc <- c("#7b8794", "#4f9a9f", "#9a84bd", "#c29a55", "#7d9c6a", "#b87d86")
+  if (length(tie_colors)) {
+    if (length(tie_colors) > 6) stop("tie_colors: at most 6 colours", call. = FALSE)
+    tc[seq_along(tie_colors)] <- vapply(tie_colors, function(c) { v <- grDevices::col2rgb(c); sprintf("#%02x%02x%02x", v[1], v[2], v[3]) }, "")
+  }
   list(directed = as.integer(directed), map = as.integer(map), rings = I(rings), sectors = I(sectors), colors = I(colors),
-       kinds = I(kinds), attrs = I(attrs), nodes = nodes, ties = ties)
+       kinds = I(kinds), attrs = I(attrs), nodes = nodes, ties = ties, tieColors = I(tc))
 }
 
 www_file <- function(f) {
@@ -100,7 +105,7 @@ fill_template <- function(data) {
 #' @inheritParams knotly
 #' @export
 knotly_page <- function(file, g = NULL, directed = FALSE, map = FALSE, rings = 3,
-                        sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL, colors = NULL) {
-  writeLines(fill_template(page_data(g, directed, map, rings, sectors, kinds, attributes, colors)), file, useBytes = TRUE)
+                        sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL, colors = NULL, tie_colors = NULL) {
+  writeLines(fill_template(page_data(g, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)), file, useBytes = TRUE)
   invisible(file)
 }

@@ -49,7 +49,7 @@ function startClass() {
     if (gone) { bar.innerHTML = who + "<b>This class has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the teacher's computer; trying again…"; return; }
-    bar.innerHTML = who + HOW + "<br>" + (C.mode === "ego"
+    bar.innerHTML = (C.question ? "<b style=\"font-size:15px\">" + esc(C.question) + "</b><br>" : "") + who + HOW + "<br>" + (C.mode === "ego"
       ? "The teacher's screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the teacher turns names on)" : "") + ". Press <b>Send</b> when you are done; you can still change it."
       : "Everyone draws <b>one network together</b>; what you add appears on all screens.");
   }

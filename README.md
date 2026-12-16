@@ -44,7 +44,10 @@ knotly_stop(cl)
 | `knotly_class("shared")` | one network drawn together on a canvas |
 | `knotly_class("shared", roster = names)` | everybody on the list marks ties to and from classmates |
 
+`question = "Whom do you ask for advice?"` puts your own question on the phones (all class types).
+
 Options for a roster class:
+
 
 - `labels = c("I ask for advice", "asks me for advice")`: your own relation; one text, `labels = "I ask them"`,
   gives one button and one direction
@@ -52,10 +55,30 @@ Options for a roster class:
 - `pin = TRUE`: a PIN, printed in your R console only, to say aloud
 - `codes = TRUE`: a personal code per student (`knotly_codes(cl)`)
 - `show = "alias"` or `"none"`: no real names on your screen; `knotly_collect(cl, anonymous = TRUE)`
+- `rounds = c(advice = "Whom do you ask?", friends = "Who are your friends?")`: several questions in turn
+- `about = list(gender = c("female", "male", "other"), hometown = "")`: questions about the student; they become
+  node attributes, and your screen can colour by them and shows how many ties stay within a category
+- `color_by = "gender"`, `shape_by = "year"`, `size_by = "chosen"`: what colours, shapes and sizes show at the start
+  (`color_by` also `"groups"`); change it behind the gear
+- `tie_colors = c("grey50", "orange")`: the colours of the ties, one for each kind
 - `css = "full"`, `"random"` or `"alters"`: see below
 
 On your screen: **Send to R** (the result appears as `knotly_result` in your workspace), **Freeze**, **Close
 entries**, the QR code (click it to enlarge), and behind the gear the layout, names and **Who joined** to release a name that the wrong person took (`knotly_release()`, `knotly_restore()`).
+
+Behind the gear you also find: colour by an answer or by the groups in the network, size by how often somebody
+was chosen, one question only, **Replay** (how the network grew), and with `css` the consensus picture.
+
+## If something goes wrong
+
+While a class runs it is saved to `knotly-<date>-<code>.rds` in your working directory:
+
+```r
+cl <- knotly_load("knotly-20261216-1426-ABCDEF.rds")
+g <- knotly_collect(cl)
+```
+
+The file contains names and answers: store or delete it like any research data. `autosave = FALSE` turns it off.
 
 ## Cognitive social structure
 
@@ -75,8 +98,7 @@ Only students who pressed "I'm done" are counted.
 
 ## What is stored, and what others can see
 
-- **Your computer:** R holds names and answers in memory until you close R. Nothing is written to disk unless you
-  save it.
+- **Your computer:** R holds names and answers in memory, and by default saves them to the file described above.
 - **Phones:** a random id (and the PIN, if used) in the browser's storage.
 - **The relay** (`https://relay.knotly.workers.dev`, a Cloudflare Worker): passes messages between phones and R. What
   they say is encrypted with a key that is in the QR code and never reaches the relay. It stores the class's own
