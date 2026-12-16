@@ -148,6 +148,71 @@ $("file").addEventListener("change", async ev => {
   $("roster").value = rosterFromCsv(await file.text()).join("\n"); count();
 });
 
+// ---- setups: the settings and the class list, without any answers, in this browser or in a file
+const SETUPS = "knotly-setups";
+const fields = () => Array.from(document.querySelectorAll("#form input[id], #form select[id], #form textarea[id]"))
+  .filter(e => e.type !== "file" && !e.id.startsWith("setup"));
+const setups = () => { try { return JSON.parse(localStorage.getItem(SETUPS)) || {}; } catch (e) { return {}; } };
+const said = text => { $("setupsaid").textContent = text; };
+const setupNow = () => {
+  const values = {type: type()};
+  fields().forEach(e => { values[e.id] = e.type === "checkbox" ? e.checked : e.value; });
+  return values;
+};
+function use(values) {
+  const kind = document.querySelector('input[name=type][value="' + String(values.type).replace(/\W/g, "") + '"]');
+  if (kind) kind.checked = true;
+  fields().forEach(e => {
+    if (!(e.id in values)) return;
+    if (e.type === "checkbox") e.checked = !!values[e.id]; else e.value = String(values[e.id]);
+  });
+  shown(); count();
+}
+function listSetups(chosen) {
+  const menu = $("setups"), names = Object.keys(setups()).sort((a, b) => a.localeCompare(b));
+  menu.textContent = "";
+  menu.add(new Option(names.length ? "Choose a saved setup…" : "None saved yet", ""));
+  names.forEach(n => menu.add(new Option(n, n)));
+  menu.value = chosen || ""; menu.disabled = !names.length; $("setupdelete").disabled = !menu.value;
+}
+function keep(all) {
+  try { localStorage.setItem(SETUPS, JSON.stringify(all)); return true; }
+  catch (e) { said("This browser does not let the page keep it: save it as a file."); return false; }
+}
+$("setups").addEventListener("change", () => {
+  const name = $("setups").value, all = setups();
+  $("setupdelete").disabled = !name;
+  if (!name) return;
+  use(all[name]); $("setupname").value = name; said("Loaded.");
+});
+$("setupsave").addEventListener("click", () => {
+  const name = $("setupname").value.trim() || $("title").value.trim(), all = setups();
+  if (!name) return said("Give the setup a name first.");
+  all[name] = setupNow();
+  if (keep(all)) { listSetups(name); $("setupname").value = name; said("Saved."); }
+});
+$("setupdelete").addEventListener("click", () => {
+  const name = $("setups").value, all = setups();
+  if (!name || !confirm('Delete the saved setup "' + name + '"?')) return;
+  delete all[name];
+  if (keep(all)) { listSetups(); $("setupname").value = ""; said("Deleted."); }
+});
+$("setupexport").addEventListener("click", () => {
+  const a = document.createElement("a"), name = $("setupname").value.trim() || "setup";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({knotlySetup: 1, name: name, values: setupNow()}, null, 1)], {type: "application/json"}));
+  a.download = "knotly-" + name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + ".json"; a.click();
+});
+$("setupfile").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  let f;
+  try { f = JSON.parse(await file.text()); } catch (e) { f = null; }
+  ev.target.value = "";
+  if (!f || f.knotlySetup !== 1 || !f.values) return said("This is not a saved setup.");
+  use(f.values); $("setupname").value = String(f.name || ""); said("Loaded. Press Save this setup to keep it here.");
+});
+listSetups();
+
 $("form").addEventListener("submit", ev => {
   ev.preventDefault();
   const v = id => $(id).value;

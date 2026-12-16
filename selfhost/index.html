@@ -14,6 +14,8 @@ button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px soli
 button.main, #secrets button:last-child { background: #ff8f00; border-color: #ff8f00; color: #fff; font-weight: 600; }
 #error { color: #b3261e; margin-top: 10px; } #again { background: #fff4e3; border-radius: 10px; padding: 12px 14px; margin-top: 16px; }
 td { padding: 2px 16px 2px 0; } summary { cursor: pointer; margin-top: 22px; font-weight: 600; }
+.saved { display: flex; gap: 8px; margin: 6px 0; } .saved select, .saved input { flex: 1; min-width: 0; margin: 0; } .saved button { font: inherit; padding: 6px 14px; white-space: nowrap; cursor: pointer; }
+.link { background: none; border: 0; padding: 0; font: inherit; color: #1f6feb; text-decoration: underline; cursor: pointer; display: inline; margin: 0; }
 </style></head>
 <body>
 <div id="setup">
@@ -23,6 +25,10 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <div id="again" style="display:none">A class is saved in this browser: <b id="again-title"></b><br>
 <button id="resume" type="button">Continue it</button><button id="forget" type="button">Delete it</button></div>
 <form id="form">
+<h2>Saved setups</h2>
+<div class="saved"><select id="setups" aria-label="Saved setups"></select><button type="button" id="setupdelete">Delete</button></div>
+<div class="saved"><input type="text" id="setupname" placeholder="Name, e.g. Seminar Monday" aria-label="Name of this setup"><button type="button" id="setupsave">Save this setup</button></div>
+<small>Your settings and class list, kept in this browser until you delete them. <button type="button" class="link" id="setupexport">Save as a file</button> · <label class="link" for="setupfile">Load a file</label><input type="file" id="setupfile" accept=".json" hidden> <span id="setupsaid" role="status"></span></small>
 <h2>What kind of class?</h2>
 <label class="inline"><input type="radio" name="type" value="roster" checked> Students pick their name and mark their ties</label>
 <label class="inline"><input type="radio" name="type" value="canvas"> Everyone draws one network together</label>
@@ -74,7 +80,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <h2>Where the data are</h2>
 <small>This browser runs the class and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted
 with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could
-alter the page it delivers. Tell your students what you collect and why. Save results with Export, behind the gear.</small>
+alter the page it delivers. Tell your students what you collect and why. Save results with the Export button.</small>
 </form>
 <div id="secrets"></div>
 </div>
@@ -1056,6 +1062,71 @@ $("file").addEventListener("change", async ev => {
   if (!file) return;
   $("roster").value = rosterFromCsv(await file.text()).join("\n"); count();
 });
+
+// ---- setups: the settings and the class list, without any answers, in this browser or in a file
+const SETUPS = "knotly-setups";
+const fields = () => Array.from(document.querySelectorAll("#form input[id], #form select[id], #form textarea[id]"))
+  .filter(e => e.type !== "file" && !e.id.startsWith("setup"));
+const setups = () => { try { return JSON.parse(localStorage.getItem(SETUPS)) || {}; } catch (e) { return {}; } };
+const said = text => { $("setupsaid").textContent = text; };
+const setupNow = () => {
+  const values = {type: type()};
+  fields().forEach(e => { values[e.id] = e.type === "checkbox" ? e.checked : e.value; });
+  return values;
+};
+function use(values) {
+  const kind = document.querySelector('input[name=type][value="' + String(values.type).replace(/\W/g, "") + '"]');
+  if (kind) kind.checked = true;
+  fields().forEach(e => {
+    if (!(e.id in values)) return;
+    if (e.type === "checkbox") e.checked = !!values[e.id]; else e.value = String(values[e.id]);
+  });
+  shown(); count();
+}
+function listSetups(chosen) {
+  const menu = $("setups"), names = Object.keys(setups()).sort((a, b) => a.localeCompare(b));
+  menu.textContent = "";
+  menu.add(new Option(names.length ? "Choose a saved setup…" : "None saved yet", ""));
+  names.forEach(n => menu.add(new Option(n, n)));
+  menu.value = chosen || ""; menu.disabled = !names.length; $("setupdelete").disabled = !menu.value;
+}
+function keep(all) {
+  try { localStorage.setItem(SETUPS, JSON.stringify(all)); return true; }
+  catch (e) { said("This browser does not let the page keep it: save it as a file."); return false; }
+}
+$("setups").addEventListener("change", () => {
+  const name = $("setups").value, all = setups();
+  $("setupdelete").disabled = !name;
+  if (!name) return;
+  use(all[name]); $("setupname").value = name; said("Loaded.");
+});
+$("setupsave").addEventListener("click", () => {
+  const name = $("setupname").value.trim() || $("title").value.trim(), all = setups();
+  if (!name) return said("Give the setup a name first.");
+  all[name] = setupNow();
+  if (keep(all)) { listSetups(name); $("setupname").value = name; said("Saved."); }
+});
+$("setupdelete").addEventListener("click", () => {
+  const name = $("setups").value, all = setups();
+  if (!name || !confirm('Delete the saved setup "' + name + '"?')) return;
+  delete all[name];
+  if (keep(all)) { listSetups(); $("setupname").value = ""; said("Deleted."); }
+});
+$("setupexport").addEventListener("click", () => {
+  const a = document.createElement("a"), name = $("setupname").value.trim() || "setup";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({knotlySetup: 1, name: name, values: setupNow()}, null, 1)], {type: "application/json"}));
+  a.download = "knotly-" + name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + ".json"; a.click();
+});
+$("setupfile").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  let f;
+  try { f = JSON.parse(await file.text()); } catch (e) { f = null; }
+  ev.target.value = "";
+  if (!f || f.knotlySetup !== 1 || !f.values) return said("This is not a saved setup.");
+  use(f.values); $("setupname").value = String(f.name || ""); said("Loaded. Press Save this setup to keep it here.");
+});
+listSetups();
 
 $("form").addEventListener("submit", ev => {
   ev.preventDefault();

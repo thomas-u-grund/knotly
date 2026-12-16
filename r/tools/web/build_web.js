@@ -25,6 +25,8 @@ button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 1px soli
 button.main, #secrets button:last-child { background: #ff8f00; border-color: #ff8f00; color: #fff; font-weight: 600; }
 #error { color: #b3261e; margin-top: 10px; } #again { background: #fff4e3; border-radius: 10px; padding: 12px 14px; margin-top: 16px; }
 td { padding: 2px 16px 2px 0; } summary { cursor: pointer; margin-top: 22px; font-weight: 600; }
+.saved { display: flex; gap: 8px; margin: 6px 0; } .saved select, .saved input { flex: 1; min-width: 0; margin: 0; } .saved button { font: inherit; padding: 6px 14px; white-space: nowrap; cursor: pointer; }
+.link { background: none; border: 0; padding: 0; font: inherit; color: #1f6feb; text-decoration: underline; cursor: pointer; display: inline; margin: 0; }
 </style></head>
 <body>
 <div id="setup">
@@ -34,6 +36,10 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <div id="again" style="display:none">A class is saved in this browser: <b id="again-title"></b><br>
 <button id="resume" type="button">Continue it</button><button id="forget" type="button">Delete it</button></div>
 <form id="form">
+<h2>Saved setups</h2>
+<div class="saved"><select id="setups" aria-label="Saved setups"></select><button type="button" id="setupdelete">Delete</button></div>
+<div class="saved"><input type="text" id="setupname" placeholder="Name, e.g. Seminar Monday" aria-label="Name of this setup"><button type="button" id="setupsave">Save this setup</button></div>
+<small>Your settings and class list, kept in this browser until you delete them. <button type="button" class="link" id="setupexport">Save as a file</button> · <label class="link" for="setupfile">Load a file</label><input type="file" id="setupfile" accept=".json" hidden> <span id="setupsaid" role="status"></span></small>
 <h2>What kind of class?</h2>
 <label class="inline"><input type="radio" name="type" value="roster" checked> Students pick their name and mark their ties</label>
 <label class="inline"><input type="radio" name="type" value="canvas"> Everyone draws one network together</label>
@@ -85,7 +91,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <h2>Where the data are</h2>
 <small>This browser runs the class and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted
 with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could
-alter the page it delivers. Tell your students what you collect and why. Save results with Export, behind the gear.</small>
+alter the page it delivers. Tell your students what you collect and why. Save results with the Export button.</small>
 </form>
 <div id="secrets"></div>
 </div>
