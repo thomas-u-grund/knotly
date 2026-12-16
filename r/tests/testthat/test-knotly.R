@@ -404,3 +404,10 @@ test_that("only consenters, IDs instead of names, and removing a person", {
   expect_false("Ben" %in% knotly_codes(saved)$name)
   expect_false("Ben" %in% c(unlist(igraph::as_data_frame(knotly_collect(saved))), igraph::V(knotly_css(saved)$perceived$Mia)$name))
 })
+
+test_that("an ego class without drawings gives an empty list", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_class("ego", relay = FALSE, host = "127.0.0.1", browse = FALSE, autosave = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  expect_length(knotly_collect(cl), 0)
+})

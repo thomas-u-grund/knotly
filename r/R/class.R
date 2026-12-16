@@ -532,7 +532,7 @@ knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
       if (!is.null(g)) { igraph::graph_attr(g, "sent") <- isTRUE(z$final); igraph::graph_attr(g, "student") <- z$number }
       g
     })
-    names(out) <- paste0("#", vapply(s, function(z) z$number, 1L))
+    names(out) <- sprintf("#%d", vapply(s, function(z) z$number, 1L))
     return(Filter(Negate(is.null), out))
   }
   if (isTRUE(cl$list_mode)) return(if (anonymous) anonymise(cl, roster_collect(cl)) else roster_collect(cl))
