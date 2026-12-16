@@ -63,11 +63,11 @@ is open; closing the page, or pressing Esc / Ctrl-C in R, cancels.
 The page is served by R itself, on this computer only (127.0.0.1), and nothing leaves the computer.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 g <- knotly()
 plot(g)                                   # where you put the nodes
 g <- knotly(g, attributes = "age")        # change it
 m <- knotly(map = TRUE, sectors = c("family", "friends", "work"),
             rings = c("very close", "close", "known"))
-}
+\dontshow{\}) # examplesIf}
 }

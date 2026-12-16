@@ -27,14 +27,12 @@
 #'   \code{ego} (tied to "you"), and one attribute for each attribute added on the page (numeric if all its
 #'   values are numbers). Edge attributes: \code{weight}, and \code{kind} when there are kinds of ties (then
 #'   two nodes can have one edge of each kind; see \code{\link{knotly_kind}}).
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' g <- knotly()
 #' plot(g)                                   # where you put the nodes
 #' g <- knotly(g, attributes = "age")        # change it
 #' m <- knotly(map = TRUE, sectors = c("family", "friends", "work"),
 #'             rings = c("very close", "close", "known"))
-#' }
 #' @export
 knotly <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),
                    kinds = NULL, attributes = NULL, colors = NULL, tie_colors = NULL, browse = interactive(), timeout = Inf, .autosend = FALSE) {

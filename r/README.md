@@ -99,10 +99,11 @@ relay only.
 
 ## If something goes wrong
 
-While a session runs it is saved to `knotly-<date>-<code>.rds` in your working directory:
+While a session runs it is saved to a file in R's temporary folder (`print(cl)` shows where). That folder is deleted
+when you quit R, so for data you want to keep, name a file of your own: `knotly_session(..., autosave = "seminar.rds")`.
 
 ```r
-cl <- knotly_load("knotly-20261216-1426-ABCDEF.rds")
+cl <- knotly_load("seminar.rds")
 g <- knotly_collect(cl)
 ```
 

@@ -263,7 +263,8 @@ always show the names. In a small session people may still be recognised from th
 ## What is stored, and who can see it
 
 * **Your computer** holds names and answers. By default they are also saved to
-  `knotly-<date>-<code>.rds` in your working directory. Treat that file like any research data.
+  a file in R's temporary folder, which is deleted when you quit R. To keep it, name your own file with
+  `autosave = "seminar.rds"`, and treat that file like any research data.
 * **Phones** store a random id, and the PIN if used.
 * **The relay** passes messages between phones and your computer. The content is encrypted with a key that is in
   the QR code and never reaches the relay. The relay can see session codes, IP addresses, times and message

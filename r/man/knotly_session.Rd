@@ -117,7 +117,8 @@ marked as tied to them); results with \code{knotly_css()}}
 free text, such as \code{list(gender = c("female", "male", "other"), hometown = "")}; they become node attributes}
 
 \item{autosave}{save what is entered to a file while the session runs: \code{TRUE} (a file \code{knotly-<date>-<code>.rds}
-in the working directory), a file name, or \code{FALSE}; open it with \code{knotly_load()}}
+in R's temporary folder, which is deleted when you quit R), a file name (use one for data you want to keep), or
+\code{FALSE}; open it with \code{knotly_load()}}
 
 \item{tie_colors}{the colours of the ties, one for each kind of tie (the first also for ties without a kind); those not given stay
 as they are: grey first, then quiet colours}
@@ -173,7 +174,7 @@ With \code{run_in = "r"} R answers the phones: R stays usable, but keep it idle 
 \code{run_in = "browser"} your browser runs the session and R is free.
 }
 \examples{
-\dontrun{
+\dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 cl <- knotly_session("shared", roster = c("Anna", "Ben", "Carla"))
 g <- knotly_collect(cl)
 knotly_stop(cl)
@@ -185,5 +186,5 @@ knotly_stop(cl)
 
 cl <- knotly_session("shared", title = "Who knows whom in this session?")
 g <- knotly_collect(cl)                  # one igraph object; node attribute added_by
-}
+\dontshow{\}) # examplesIf}
 }

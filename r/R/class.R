@@ -62,7 +62,8 @@
 #' @param about with a \code{roster}: questions about the participant, a named list; a vector of choices or \code{""} for
 #'   free text, such as \code{list(gender = c("female", "male", "other"), hometown = "")}; they become node attributes
 #' @param autosave save what is entered to a file while the session runs: \code{TRUE} (a file \code{knotly-<date>-<code>.rds}
-#'   in the working directory), a file name, or \code{FALSE}; open it with \code{knotly_load()}
+#'   in R's temporary folder, which is deleted when you quit R), a file name (use one for data you want to keep), or
+#'   \code{FALSE}; open it with \code{knotly_load()}
 #' @param tie_colors the colours of the ties, one for each kind of tie (the first also for ties without a kind); those not given stay
 #'   as they are: grey first, then quiet colours
 #' @param color_by what the node colours on your screen show at the start: a question in \code{about}, or \code{"groups"}; the colours
@@ -80,8 +81,7 @@
 #'   \code{FALSE}: do not ask
 #' @param poll how often (seconds) the pages talk to the server
 #' @return an object of session \code{knotly_session}; print it for the addresses and counts
-#' @examples
-#' \dontrun{
+#' @examplesIf interactive()
 #' cl <- knotly_session("shared", roster = c("Anna", "Ben", "Carla"))
 #' g <- knotly_collect(cl)
 #' knotly_stop(cl)
@@ -93,7 +93,6 @@
 #'
 #' cl <- knotly_session("shared", title = "Who knows whom in this session?")
 #' g <- knotly_collect(cl)                  # one igraph object; node attribute added_by
-#' }
 #' @export
 knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
                          sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL,
@@ -218,7 +217,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$about <- about
   cl$first <- list()                  # tie -> the order in which it appeared
   cl$file <- if (isFALSE(autosave)) NULL else if (is.character(autosave)) autosave else
-    file.path(getwd(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
+    file.path(tempdir(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
@@ -505,6 +504,7 @@ print.knotly_session <- function(x, ...) {
   cat("knotly session (", x$mode, "), ", if (x$open) "open" else "closed", "\n", sep = "")
   cat("  participants open:   ", x$url, "\n", sep = "")
   cat("  your screen:     ", x$teacher, "\n", sep = "")
+  if (x$open && !is.null(x$file)) cat("  saved to:        ", x$file, "\n", sep = "")
   if (!is.null(x$pin)) cat("  PIN (say it):    ", x$pin, "\n", sep = "")
   if (!is.null(x$codes)) cat("  personal codes:  knotly_codes()\n")
   if (!is.null(x$relay)) cat("  through the relay ", x$relay, "; keep R idle while participants draw\n", sep = "")
