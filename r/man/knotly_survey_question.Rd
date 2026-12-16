@@ -8,7 +8,7 @@
 knotly_survey_question(
   roster = NULL,
   questions = NULL,
-  tool = c("limesurvey", "qualtrics", "html"),
+  tool = c("limesurvey", "qualtrics", "sosci", "html"),
   labels = "Select",
   ask_who = TRUE,
   consent = NULL,
@@ -26,7 +26,8 @@ personal networks)}
 become the kinds of tie}
 
 \item{tool}{\code{"limesurvey"} (question type "Long free text", paste into the source of the question text),
-\code{"qualtrics"} (question type "Text entry", paste into its JavaScript) or \code{"html"} (any tool that lets
+\code{"qualtrics"} (question type "Text entry", paste into its JavaScript), \code{"sosci"} (SoSci Survey:
+an "Internal variables" item stores the answer; not yet tried on a real installation) or \code{"html"} (any tool that lets
 you add HTML; give \code{field})}
 
 \item{labels}{one or two buttons beside each name; a second one records the other direction}
@@ -35,7 +36,8 @@ you add HTML; give \code{field})}
 
 \item{consent}{a consent text shown before the question, if the survey does not ask elsewhere}
 
-\item{field}{with \code{tool = "html"}: the id of the text field whose value the survey stores}
+\item{field}{with \code{tool = "html"} or \code{"sosci"}: the id of the field whose value the survey stores; for
+SoSci Survey the item ID of the internal variable, by default \code{AB01_01}}
 
 \item{file}{write the code to this file}
 

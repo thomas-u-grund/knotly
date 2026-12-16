@@ -125,16 +125,17 @@ function save(name, text) {
 const HOW = {
   limesurvey: "LimeSurvey: add a question of type “Long free text”. Open the source view of the question text and paste. Your account needs the right to use scripts.",
   qualtrics: "Qualtrics: add a “Text entry” question (essay box), choose “JavaScript” in the question menu, replace what is there with this.",
-  html: "Other tools (formr, SoSci Survey, your own page): add an HTML element with this code, and give the id of the text field whose value the tool stores."};
+  sosci: "SoSci Survey (not yet tried on a real installation): create an “Internal variables” element with one item, put it on the page, and paste this code into a text element on the same page. Give the item ID below. Switch off the back button there.",
+  html: "Other tools (formr, your own page): add an HTML element with this code, and give the id of the text field whose value the tool stores."};
 function build() {
   const f = {roster: $("roster").value, questions: $("questions").value, label1: $("label1").value, label2: $("label2").value, askWho: $("askwho").checked, consent: $("consent").value};
   let cfg;
   try { cfg = surveyConfig(f); $("error").textContent = ""; }
   catch (e) { $("error").textContent = e.message; return; }
   const tool = $("tool").value;
-  $("field").parentElement.style.display = tool === "html" ? "" : "none";
+  $("field").parentElement.style.display = tool === "html" || tool === "sosci" ? "" : "none";
   $("how").textContent = HOW[tool];
-  $("code").value = snippet(PIECES, tool, cfg, $("field").value);
+  $("code").value = snippet(PIECES, tool === "sosci" ? "html" : tool, cfg, $("field").value || (tool === "sosci" ? "AB01_01" : ""));
   const box = document.createElement("div"), answer = document.createElement("textarea");
   $("preview").textContent = ""; $("preview").appendChild(box); $("preview").appendChild(answer);
   answer.addEventListener("input", () => { $("stored").textContent = answer.value || "(nothing yet)"; });

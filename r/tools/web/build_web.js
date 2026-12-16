@@ -130,7 +130,7 @@ Carla</textarea>
 <div id="preview"></div>
 <small>What the survey would store:</small><div id="stored"></div>
 <h2>3. Put it into your survey</h2>
-<label for="tool">Survey tool</label><select id="tool"><option value="limesurvey">LimeSurvey</option><option value="qualtrics">Qualtrics</option><option value="html">Other (HTML)</option></select>
+<label for="tool">Survey tool</label><select id="tool"><option value="limesurvey">LimeSurvey</option><option value="qualtrics">Qualtrics</option><option value="sosci">SoSci Survey</option><option value="html">Other (HTML)</option></select>
 <div><label for="field">id of the text field that is stored</label><input type="text" id="field"></div>
 <p id="how"></p>
 <textarea id="code" readonly></textarea><button id="copy" type="button">Copy</button>

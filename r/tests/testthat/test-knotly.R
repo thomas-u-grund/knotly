@@ -350,7 +350,8 @@ test_that("with consent, nothing is recorded before somebody agrees, and times a
 })
 
 test_that("survey question: code for the tools, and answers to a network", {
-  for (tool in c("limesurvey", "qualtrics", "html")) {
+  expect_match(knotly_survey_question(c("Anna", "Ben"), tool = "sosci"), "#AB01_01", fixed = TRUE)
+  for (tool in c("limesurvey", "qualtrics", "sosci", "html")) {
     code <- knotly_survey_question(c("Anna {x}", "Ben"), c(advice = "Whom do you ask?"), tool = tool, field = "f1")
     expect_false(grepl("/*KNOTLY_", code, fixed = TRUE))
     expect_false(grepl("\\{(?!\\s|QID\\})", code, perl = TRUE))

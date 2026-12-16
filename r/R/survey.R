@@ -11,18 +11,20 @@
 #' @param questions a character vector; with names, such as \code{c(advice = "Whom do you ask for advice?")}, they
 #'   become the kinds of tie
 #' @param tool \code{"limesurvey"} (question type "Long free text", paste into the source of the question text),
-#'   \code{"qualtrics"} (question type "Text entry", paste into its JavaScript) or \code{"html"} (any tool that lets
+#'   \code{"qualtrics"} (question type "Text entry", paste into its JavaScript), \code{"sosci"} (SoSci Survey:
+#'   an "Internal variables" item stores the answer; not yet tried on a real installation) or \code{"html"} (any tool that lets
 #'   you add HTML; give \code{field})
 #' @param labels one or two buttons beside each name; a second one records the other direction
 #' @param ask_who respondents say who they are; \code{FALSE} if the survey already knows
 #' @param consent a consent text shown before the question, if the survey does not ask elsewhere
-#' @param field with \code{tool = "html"}: the id of the text field whose value the survey stores
+#' @param field with \code{tool = "html"} or \code{"sosci"}: the id of the field whose value the survey stores; for
+#'   SoSci Survey the item ID of the internal variable, by default \code{AB01_01}
 #' @param file write the code to this file
 #' @return the code, invisibly
 #' @examples
 #' code <- knotly_survey_question(c("Anna", "Ben", "Carla"), c(advice = "Whom do you ask for advice?"))
 #' @export
-knotly_survey_question <- function(roster = NULL, questions = NULL, tool = c("limesurvey", "qualtrics", "html"),
+knotly_survey_question <- function(roster = NULL, questions = NULL, tool = c("limesurvey", "qualtrics", "sosci", "html"),
                                    labels = "Select", ask_who = TRUE, consent = NULL, field = NULL, file = NULL) {
   tool <- match.arg(tool)
   plain <- function(x) trimws(gsub("[{}<>]", "", as.character(x)))           # braces and tags would confuse survey tools
@@ -36,7 +38,9 @@ knotly_survey_question <- function(roster = NULL, questions = NULL, tool = c("li
   cfg <- list(roster = I(roster), questions = lapply(seq_along(questions), function(i) list(name = plain(n[i]), text = plain(questions[[i]]))),
               labels = I(if (length(roster)) plain(labels) else "Select"), askWho = isTRUE(ask_who) && length(roster) > 0,
               consent = plain(paste(consent, collapse = "\n")))
-  code <- paste(www_file(paste0("survey_", tool, ".txt")), collapse = "\n")
+  # SoSci Survey takes the general code; its field is the hidden input of an internal variable
+  if (tool == "sosci" && !length(field)) field <- "AB01_01"
+  code <- paste(www_file(paste0("survey_", if (tool == "sosci") "html" else tool, ".txt")), collapse = "\n")
   put <- function(mark, text) code <<- gsub(mark, text, code, fixed = TRUE)
   put("/*KNOTLY_CODE*/", trimws(paste(www_file("survey.js"), collapse = "\n")))
   id <- gsub("[^A-Za-z0-9_-]", "", field %||% "")
