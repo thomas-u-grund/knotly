@@ -1,0 +1,492 @@
+// knotly: the class itself, run by the teacher's browser. It answers the same requests as the server in R
+// (R/class.R, R/roster.R, R/css.R, R/extras.R), with the same rules: what a phone may do is decided here, never
+// by the phone. No page, no network in this file, so that it can be tested on its own.
+"use strict";
+(function (root) {
+
+function createClass(cfg, saved, opts) {
+  const now = (opts && opts.now) || (() => Date.now() / 1000);
+  const random = (opts && opts.random) || (() => {
+    const a = new Uint32Array(1); root.crypto.getRandomValues(a); return a[0] / 4294967296;
+  });
+  const pick = (chars, n) => Array.from({length: n}, () => chars[Math.floor(random() * chars.length)]).join("");
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const dict = () => Object.create(null);                       // ids and names come from phones
+  const revive = o => Object.assign(dict(), o || {});
+  const list = x => Array.isArray(x) ? x : [];
+  const str = x => typeof x === "string" ? x : "";
+
+  const kinds = list(cfg.kinds), about = list(cfg.about), attrs = list(cfg.attrs);
+  const roster = list(cfg.roster), listMode = cfg.mode === "shared" && roster.length > 0;
+  const identify = cfg.mode === "shared" && cfg.identify !== false;
+  const directed = listMode || !!cfg.directed;
+  const css = listMode && cfg.css || null, cssSize = Math.max(2, cfg.cssSize || 8);
+  const oneWay = listMode && list(cfg.labels).length === 1;
+  const show = cfg.show || "names";
+
+  // ---------------------------------------------------------------- the state
+  const c = saved ? JSON.parse(JSON.stringify(saved)) : {
+    open: true, students: {}, nodes: {}, ties: {}, claimed: {}, reports: {}, aside: {}, subset: {}, first: {},
+    alias: {}, passed: [], wrong: [], consented: {}, joined: {}, v: 0, codes: null};
+  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "consented", "joined"].forEach(k => { c[k] = revive(c[k]); });
+
+  if (!saved && listMode) {
+    const n = roster.length;
+    let places = roster.map((name, i) => {
+      if (n <= 30) { const a = 2 * Math.PI * i / n, r = Math.max(150, 14 * n); return [450 + r * Math.sin(a), 400 - r * Math.cos(a)]; }
+      const k = Math.ceil(Math.sqrt(n)); return [100 + 80 * (i % k), 100 + 80 * Math.floor(i / k)];
+    });
+    if (show !== "names") places = shuffle(places);             // places must not give names away
+    roster.forEach((name, i) => { c.nodes["p" + (i + 1)] = {id: "p" + (i + 1), name: name, group: 1, shape: 1, x: places[i][0], y: places[i][1]}; });
+    if (cfg.codes) {
+      c.codes = dict();
+      const taken = new Set();
+      roster.forEach(name => {
+        let x = cfg.codes === true ? null : str(cfg.codes[name]).trim().toUpperCase();
+        while (x === null || cfg.codes === true && taken.has(x)) x = pick("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 5);
+        taken.add(x); c.codes[name] = x;
+      });
+    }
+  }
+  if (c.codes) c.codes = revive(c.codes);
+
+  const rosterId = name => Object.keys(c.nodes).find(i => c.nodes[i].name === name) || null;
+  const heldBy = sid => Object.keys(c.claimed).find(i => c.claimed[i] === sid) || null;
+  const nameOf = id => c.nodes[id].name;
+
+  // all reported ties: one per from, to and kind, with who reported it
+  function rosterTies() {
+    const rows = new Map();
+    Object.keys(c.reports).forEach(id => c.reports[id].ties.forEach(t => {
+      const out = t.dir === "out", from = out ? id : t.other, to = out ? t.other : id, key = from + " " + to + " " + t.kind;
+      const r = rows.get(key) || {a: from, b: to, kind: t.kind, by_sender: false, by_receiver: false};
+      if (out) r.by_sender = true; else r.by_receiver = true;
+      rows.set(key, r);
+    }));
+    return Array.from(rows.values());
+  }
+
+  // ---------------------------------------------------------------- who may ask
+  const tooMany = () => { c.wrong = c.wrong.filter(t => t > now() - 60); return c.wrong.length >= 30; };
+  function pinCheck(sid, pin) {
+    if (typeof sid !== "string") return {pin: true};
+    if (c.passed.includes(sid)) return null;
+    if (tooMany()) return {pin: true, error: "Too many wrong tries. Wait a minute."};
+    const given = str(pin).trim().toUpperCase();
+    if (given === String(cfg.pin).toUpperCase()) { c.passed.push(sid); return null; }
+    if (given) c.wrong.push(now());
+    return given ? {pin: true, error: "That PIN is not right."} : {pin: true};
+  }
+  function student(sid) {
+    if (typeof sid !== "string" || !/^[a-z0-9]{8,40}$/.test(sid)) return null;
+    if (!has(c.students, sid)) {
+      if (Object.keys(c.students).length >= 500) return null;
+      c.students[sid] = {number: Object.keys(c.students).length + 1, text: null, view: null, final: false, me: null, node: null};
+    }
+    return c.students[sid];
+  }
+
+  // ---------------------------------------------------------------- a class with a roster
+  function cssSubset(id) {
+    if (!c.subset[id]) {
+      const others = Object.keys(c.nodes).filter(i => i !== id), used = dict();
+      Object.values(c.subset).forEach(s => s.forEach(i => { used[i] = (used[i] || 0) + 1; }));
+      c.subset[id] = shuffle(others).sort((a, b) => (used[a] || 0) - (used[b] || 0)).slice(0, cssSize);
+    }
+    return c.subset[id];
+  }
+  const cssSet = (id, ties) => css === "full" ? Object.keys(c.nodes).filter(i => i !== id)
+    : css === "random" ? cssSubset(id) : Array.from(new Set(ties.map(t => t.other)));
+  const kindOf = k => { const v = k === undefined || k === null ? 0 : Number(k); return Number.isInteger(v) && v >= 0 && v <= kinds.length ? v : null; };
+  const unique = a => Array.from(new Map(a.map(x => [JSON.stringify(x), x])).values());
+
+  function join(sid, name, code) {
+    const everyone = Object.values(c.nodes).map(v => v.name);      // only now, after the PIN
+    const mine = heldBy(sid);
+    // with personal codes nobody sees the list without one
+    const hide = x => c.codes ? Object.assign(x, {roster: undefined, taken: undefined, code: true}) : x;
+    const taken = () => Object.keys(c.claimed).filter(i => i !== heldBy(sid)).map(nameOf);
+    const state = id => {
+      const r = c.reports[id] || {ties: []};
+      return {open: c.open, roster: everyone, me: nameOf(id), done: !!r.done, about: r.about,
+        ties: r.ties.map(t => ({other: nameOf(t.other), dir: t.dir, kind: t.kind})),
+        css: list(r.css).map(t => ({from: nameOf(t.from), to: nameOf(t.to), kind: t.kind})),
+        unsure: list(r.unsure).map(nameOf),
+        subset: css === "random" ? cssSubset(id).map(nameOf) : undefined};
+    };
+    if (mine) return state(mine);                                  // one phone, one name, until you release it
+    const given = str(code).trim().toUpperCase();
+    const asked = name !== undefined && name !== null;
+    if (!asked && !(c.codes && given)) return hide({open: c.open, roster: everyone, taken: taken()});
+    if (!c.open) return hide({open: false, error: "Entries are closed.", taken: taken()});
+    let id = asked ? rosterId(String(name)) : null;
+    if (c.codes) {                                                  // the code says who it is
+      if (tooMany()) return hide({open: c.open, error: "Too many wrong tries. Wait a minute."});
+      const owner = given ? Object.keys(c.codes).find(n => c.codes[n] === given) : undefined;
+      if (!owner || asked && owner !== String(name)) {
+        if (given) c.wrong.push(now());
+        return hide({open: c.open, error: given ? "That code is not right." : undefined});
+      }
+      id = rosterId(owner);
+    }
+    if (!id) return {open: c.open, error: "Please choose your name from the list.", taken: taken()};
+    if (c.claimed[id]) return hide({open: c.open, error: nameOf(id) + " is already taken. If that is you, tell your teacher.", taken: taken()});
+    c.claimed[id] = sid;
+    c.joined[id] = now();
+    return state(id);
+  }
+
+  // a phone sends all its ties each time, so a lost or repeated request does no harm
+  function report(sid, b) {
+    const id = heldBy(sid);
+    if (!id) return {open: c.open, released: true};
+    if (!c.open) return {open: false};
+    const dirs = oneWay && css !== "full" ? ["out"] : ["out", "in"];
+    const ties = unique(list(b.ties).slice(0, 4000).map(t => {
+      const other = rosterId(str(t && t.other)), kind = t ? kindOf(t.kind) : null;
+      if (!other || other === id || !dirs.includes(t.dir) || kind === null) return null;
+      return {other: other, dir: t.dir, kind: kind};
+    }).filter(x => x));
+    const r = {ties: ties, done: b.final === true, at: now()};
+    if (css) {
+      const set = new Set(cssSet(id, ties));
+      r.css = unique(list(b.css).slice(0, 20000).map(t => {
+        const from = rosterId(str(t && t.from)), to = rosterId(str(t && t.to)), kind = t ? kindOf(t.kind) : null;
+        if (!from || !to || from === to || !set.has(from) || !set.has(to) || kind === null) return null;
+        return {from: from, to: to, kind: kind};
+      }).filter(x => x));
+      r.unsure = list(b.unsure).slice(0, 2000).map(n => rosterId(str(n))).filter(x => x);
+    }
+    if (about.length) {
+      r.about = {};
+      about.forEach(a => {
+        const given = b.about && has(b.about, a.name) ? String(b.about[a.name]).trim().slice(0, 60) : "";
+        if (given && (!a.choices.length || a.choices.includes(given))) r.about[a.name] = given;
+      });
+    }
+    c.reports[id] = r;
+    return {open: c.open};
+  }
+
+  const rosterStatus = () => Object.values(c.nodes).map(v =>
+    ({name: v.name, claimed: !!c.claimed[v.id], done: !!(c.reports[v.id] && c.reports[v.id].done), aside: !!(c.aside[v.name] || []).length}));
+  function release(name, keep) {
+    const id = rosterId(name);
+    if (!id) return false;
+    delete c.claimed[id];
+    delete c.joined[id];
+    if (!keep && c.reports[id]) { (c.aside[name] = c.aside[name] || []).push(c.reports[id]); delete c.reports[id]; }
+    return true;
+  }
+  function restore(name) {
+    const id = rosterId(name), aside = id && c.aside[name];
+    if (!aside || !aside.length) return false;
+    const back = aside.pop();
+    if (c.reports[id]) aside.push(c.reports[id]);
+    c.reports[id] = back;
+    return true;
+  }
+
+  // ---------------------------------------------------------------- one network drawn together on a canvas
+  const sharedState = () => ({nodes: Object.values(c.nodes).map(v => Object.assign({student: !!c.claimed[v.id]}, v)),
+                              ties: Object.values(c.ties)});
+  function canvasJoin(sid, s, name) {
+    name = String(name).replace(/[\t\r\n]+/g, " ").trim().slice(0, 60);
+    if (!name) return {error: "Please give your name."};
+    const same = Object.keys(c.nodes).filter(i => c.nodes[i].name.toLowerCase() === name.toLowerCase());
+    const free = same.filter(i => !c.claimed[i] || c.claimed[i] === sid);
+    if (same.length && !free.length) return {error: name + " is already taken. Add an initial, for example " + name + " K."};
+    let id = free[0];
+    if (!id) {
+      const k = Object.keys(c.nodes).length;
+      if (k >= 2000) return {error: "The network is full."};
+      id = pick("abcdefghijklmnopqrstuvwxyz0123456789", 10);
+      const a = k * 2.399963, r = 70 * Math.sqrt(k + .6);           // a sunflower: nobody on top of another
+      c.nodes[id] = {id: id, name: name, group: 1, shape: 1, x: 450 + r * Math.cos(a), y: 400 + r * Math.sin(a), attrs: {}, by: s.number};
+    }
+    if (s.node && s.node !== id) delete c.claimed[s.node];
+    c.claimed[id] = sid; s.me = c.nodes[id].name; s.node = id; c.v++;
+    return {number: s.number, open: c.open, me: s.me};
+  }
+  function applyOp(op, by) {
+    if (!op) return;
+    if (op.del !== undefined && op.del !== null) {
+      const id = String(op.del);
+      if (c.claimed[id]) return;
+      if (op.what === "tie") delete c.ties[id];
+      else {
+        delete c.nodes[id];
+        Object.keys(c.ties).forEach(k => { if (c.ties[k].a === id || c.ties[k].b === id) delete c.ties[k]; });
+      }
+    } else if (op.node) {
+      const r = op.node;
+      if (typeof r.id !== "string" || Object.keys(c.nodes).length >= 2000) return;
+      const old = c.nodes[r.id], kept = {};
+      attrs.forEach(a => { if (r.attrs && has(r.attrs, a)) kept[a] = r.attrs[a]; });
+      c.nodes[r.id] = {id: r.id, name: c.claimed[r.id] && old ? old.name : String(r.name || "").slice(0, 80),
+        group: Math.trunc(Number(r.group) || 1), shape: Math.trunc(Number(r.shape) || 1), x: Number(r.x) || 0, y: Number(r.y) || 0,
+        attrs: kept, by: old ? old.by : by};
+    } else if (op.tie) {
+      const r = op.tie;
+      if (typeof r.id !== "string" || !c.nodes[str(r.a)] || !c.nodes[str(r.b)] || Object.keys(c.ties).length >= 10000) return;
+      const old = c.ties[r.id], kind = Math.trunc(Number(r.kind) || 0);
+      // two students drawing the same tie (same kind; in an undirected network in either direction): keep one
+      if (Object.values(c.ties).some(t => t.id !== r.id && t.kind === kind &&
+          (t.a === r.a && t.b === r.b || !directed && t.a === r.b && t.b === r.a))) return;
+      c.ties[r.id] = {id: r.id, a: r.a, b: r.b, value: Number(r.value === undefined ? 1 : r.value), kind: kind, by: old ? old.by : by};
+    }
+  }
+
+  // ---------------------------------------------------------------- what students think about the ties among others
+  function cssViews(doneOnly) {
+    const self = new Set(rosterTies().map(t => t.a + " " + t.b));
+    const judged = new Map(), yes = new Map(), accuracy = [];
+    Object.keys(c.nodes).filter(i => c.reports[i] && (!doneOnly || c.reports[i].done)).forEach(i => {
+      const r = c.reports[i], unsure = new Set(list(r.unsure));
+      const set = cssSet(i, r.ties).filter(x => x !== i && !unsure.has(x));
+      const said = new Set(list(r.css).map(t => t.from + " " + t.to));
+      let pairs = 0, hits = 0, falseAlarms = 0, misses = 0, right = 0;
+      set.forEach(a => set.forEach(b => {
+        if (a === b) return;
+        const k = a + " " + b, s = said.has(k), t = self.has(k);
+        pairs++; if (s && t) hits++; if (s && !t) falseAlarms++; if (!s && t) misses++; if (s === t) right++;
+        judged.set(k, (judged.get(k) || 0) + 1); if (s) yes.set(k, (yes.get(k) || 0) + 1);
+      }));
+      accuracy.push({name: nameOf(i), pairs: pairs, hits: hits, false_alarms: falseAlarms, misses: misses, correct: pairs ? right / pairs : null});
+    });
+    return {judged: judged, yes: yes, accuracy: accuracy};
+  }
+  function consensusTies(threshold) {
+    const v = cssViews(true), said = new Set(rosterTies().map(t => t.a + " " + t.b));
+    return Array.from(v.yes.keys()).filter(k => v.yes.get(k) >= (threshold || .5) * v.judged.get(k))
+      .map(k => { const [a, b] = k.split(" "); return {a: a, b: b, kind: said.has(k) ? 1 : 4}; });
+  }
+
+  // ---------------------------------------------------------------- what your screen gets
+  const tieKey = t => t.a + " " + t.b + " " + t.kind;
+  function stamp() {
+    (listMode ? rosterTies() : Object.values(c.ties)).forEach(t => { if (!c.first[tieKey(t)]) c.first[tieKey(t)] = Object.keys(c.first).length + 1; });
+  }
+  function decorate(shared, groups) {
+    if (about.length) shared.nodes.forEach(v => { v.about = c.reports[v.id] && c.reports[v.id].about; });
+    if (groups && shared.nodes.length) {
+      const at = new Map(shared.nodes.map((v, i) => [v.id, i]));
+      const member = louvain(shared.nodes.length, shared.ties.filter(t => at.has(t.a) && at.has(t.b)).map(t => [at.get(t.a), at.get(t.b)]));
+      const size = dict();
+      member.forEach(m => { size[m] = (size[m] || 0) + 1; });
+      const rank = dict();
+      Object.keys(size).filter(m => size[m] > 1).sort((a, b) => size[b] - size[a]).forEach((m, i) => { rank[m] = i + 1; });
+      shared.nodes.forEach((v, i) => { v.grp = rank[member[i]] || 0; });
+    }
+    shared.ties = shared.ties.map(t => Object.assign({}, t, {t: c.first[tieKey(t)] || 0}));
+    return shared;
+  }
+  // random stand-ins for people, given when first needed
+  function aliases(ids) {
+    const fresh = ids.filter(i => !c.alias[i]);
+    if (fresh.length) {
+      const used = new Set(Object.values(c.alias));
+      const free = [];
+      for (let n = 1; n <= Math.max(Object.keys(c.nodes).length, 99); n++) { const a = "P" + String(n).padStart(2, "0"); if (!used.has(a)) free.push(a); }
+      shuffle(free);
+      fresh.forEach((id, i) => { c.alias[id] = free[i]; });
+    }
+    return ids.map(i => c.alias[i]);
+  }
+  function masked(shared) {                             // no names, and ids and order say nothing either
+    const ids = shared.nodes.map(v => v.id), a = aliases(ids), of = new Map(ids.map((id, i) => [id, a[i]]));
+    const open = new Set(about.filter(x => !x.choices.length).map(x => x.name));       // free text could give names away
+    const nodes = shared.nodes.map((v, i) => {
+      const out = {id: a[i], name: show === "none" ? "" : a[i]};
+      ["group", "shape", "x", "y", "student", "grp"].forEach(k => { if (v[k] !== undefined) out[k] = v[k]; });
+      if (v.about) { out.about = {}; Object.keys(v.about).forEach(k => { if (!open.has(k)) out.about[k] = v.about[k]; }); }
+      return out;
+    }).sort((x, y) => x.id < y.id ? -1 : 1);
+    return {nodes: nodes, ties: shared.ties.map(t => ({a: of.get(t.a), b: of.get(t.b), kind: t.kind, t: t.t}))};
+  }
+  function screenState(q) {
+    const students = Object.values(c.students).map(s => ({number: s.number, final: s.final, view: s.view}));
+    let shared = listMode ? {nodes: sharedState().nodes, ties: rosterTies()} : sharedState();
+    if (css && q.view === "consensus") shared.ties = consensusTies();
+    if (cfg.mode === "shared") shared = decorate(shared, q.groups === "1");
+    if (show === "none" || show === "alias" && q.real !== "1") shared = masked(shared);
+    const out = {open: c.open, students: students, shared: shared};
+    if (listMode && (show === "names" || q.people === "1")) out.roster = rosterStatus();
+    return out;
+  }
+
+  // ---------------------------------------------------------------- requests of students (through the relay)
+  function answer(path, b) {
+    const ok = x => ({status: 200, body: x}), bad = {status: 400, body: {}}, none = {status: 404, body: {}};
+    if (!b || typeof b !== "object") return bad;
+    if (cfg.pin) { const asked = pinCheck(b.sid, b.pin); if (asked) return ok(asked); }
+    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report") ||
+                  !listMode && path === "/join" && identify || !listMode && path === "/sync" && cfg.mode === "shared";
+    if (!known) return none;
+    const s = student(b.sid);
+    if (!s) return bad;
+    if (cfg.consent && !c.consented[b.sid]) {                       // nothing is recorded before they agree
+      if (b.consent !== true) return ok({open: c.open, consent: cfg.consent});
+      c.consented[b.sid] = now();
+    }
+    if (path === "/draft") {
+      if (typeof b.text === "string" && c.open) { s.text = b.text; s.view = b.view; s.final = b.final === true; }
+      return ok({number: s.number, open: c.open});
+    }
+    if (listMode) return ok(path === "/join" ? join(b.sid, b.name, b.code) : report(b.sid, b));
+    if (path === "/join") {
+      if (b.name === undefined || b.name === null) return ok({number: s.number, open: c.open, me: s.me});
+      if (!c.open) return ok({error: "Entries are closed.", open: false});
+      return ok(canvasJoin(b.sid, s, b.name));
+    }
+    if (c.open && list(b.ops).length && (!identify || s.me)) {            // say who you are first
+      list(b.ops).forEach(op => applyOp(op, s.number));
+      c.v++;
+    }
+    if (identify && !s.me) return ok({number: s.number, open: c.open});
+    const out = {number: s.number, open: c.open, v: c.v, me: s.me};
+    if (Number(b.since) !== c.v || b.since === undefined || b.since === null) out.state = sharedState();
+    return ok(out);
+  }
+
+  // ---------------------------------------------------------------- the result as Stata reads it
+  // The network in the file format of nwdraw (which ignores lines it does not know), then for Stata:
+  //   B from to kind by_sender by_receiver          who reported a tie (class with a roster)
+  //   C who from to kind                            the ties as this student sees them (css; those who finished)
+  //   S from to share judges                        the consensus (css)
+  // An ego class gives one drawing per student, each after a line "E number sent".
+  function stata() {
+    const clean = x => String(x === undefined || x === null ? "" : x).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+    const line = a => a.join("\t");
+    if (cfg.mode === "ego") {
+      return Object.values(c.students).filter(s => typeof s.text === "string").sort((a, b) => a.number - b.number)
+        .map(s => line(["E", s.number, s.final ? 1 : 0]) + "\n" + s.text.replace(/\n*$/, "") + "\n").join("") +
+        line(["V", Math.round(now() * 1000)]) + "\n";
+    }
+    const nodes = Object.values(c.nodes), taken = new Set(), label = new Map(), at = new Map();
+    nodes.forEach((v, i) => {                                       // every person needs a name of their own
+      const name = clean(v.name) || v.id;
+      let unique = name;
+      for (let k = 2; taken.has(unique); k++) unique = name + "_" + k;
+      taken.add(unique); label.set(v.id, unique); at.set(v.id, i + 1);
+    });
+    const who = dict();
+    Object.values(c.students).forEach(s => { if (s.me) who[s.number] = s.me; });
+    const answers = about.map(a => a.name);
+    const columns = listMode ? answers.concat(["answered", "done", "consented_at", "joined_at", "answered_at"]) : attrs.concat(identify ? ["added_by"] : []);
+    const value = (v, k) => {
+      if (!listMode) return k === "added_by" ? who[v.by] : v.attrs && v.attrs[k];
+      const r = c.reports[v.id];
+      if (k === "answered") return r ? 1 : 0;
+      if (k === "done") return r && r.done ? 1 : 0;
+      if (k === "consented_at" || k === "joined_at" || k === "answered_at") return respondent(v.id)[k];
+      return r && r.about && r.about[k];
+    };
+    const ties = (listMode ? rosterTies() : Object.values(c.ties)).filter(t => at.has(t.a) && at.has(t.b));
+    const out = [line(["nwdraw", 1, directed ? 1 : 0, 0]), line(["A"].concat(columns)), line(["K"].concat(kinds.map(clean))), "R"];
+    nodes.forEach(v => out.push(line(["N", label.get(v.id), v.group || 1, Math.round(v.x || 0), Math.round(800 - (v.y || 0)), "", "", v.shape || 1, ""]
+      .concat(columns.map(k => clean(value(v, k)))))));
+    ties.forEach(t => out.push(line(["T", at.get(t.a), at.get(t.b), t.value === undefined ? 1 : t.value, t.kind || 0])));
+    if (listMode) ties.forEach(t => out.push(line(["B", label.get(t.a), label.get(t.b), t.kind || 0, t.by_sender ? 1 : 0, t.by_receiver ? 1 : 0])));
+    if (css) {
+      Object.keys(c.nodes).filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
+        const r = c.reports[i];
+        r.ties.map(t => t.dir === "out" ? {from: i, to: t.other, kind: t.kind} : {from: t.other, to: i, kind: t.kind}).concat(list(r.css))
+          .forEach(t => out.push(line(["C", label.get(i), label.get(t.from), label.get(t.to), t.kind])));
+      });
+      const v = cssViews(true);
+      v.yes.forEach((n, k) => {
+        const [a, b] = k.split(" ");
+        if (n >= .5 * v.judged.get(k)) out.push(line(["S", at.get(a), at.get(b), n / v.judged.get(k), v.judged.get(k)]));
+      });
+    }
+    out.push(line(["V", Math.round(now() * 1000)]));          // when it was saved
+    return out.join("\n") + "\n";
+  }
+
+  // ---------------------------------------------------------------- everything, as tables
+  const when = t => t ? new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z") : "";
+  function respondent(id) {                              // times of the person who holds this name now
+    const sid = c.claimed[id], r = c.reports[id];
+    return {consented_at: when(sid && c.consented[sid]), joined_at: when(c.joined[id]), answered_at: when(r && r.at)};
+  }
+  function full() {
+    const label = id => c.nodes[id] ? c.nodes[id].name : "", kind = k => kinds[k - 1] || "";
+    let respondents;
+    if (listMode) respondents = Object.keys(c.nodes).map(id => {
+      const r = c.reports[id], out = Object.assign({name: label(id)}, c.codes ? {code: c.codes[label(id)]} : {}, respondent(id),
+        {answered: r ? 1 : 0, done: r && r.done ? 1 : 0});
+      about.forEach(a => { out[a.name] = r && r.about && r.about[a.name] || ""; });
+      return out;
+    });
+    else respondents = Object.keys(c.students).map(sid => ({number: c.students[sid].number, name: c.students[sid].me || "", consented_at: when(c.consented[sid])}));
+    const reports = (listMode ? rosterTies() : Object.values(c.ties)).map(t => Object.assign({from: label(t.a), to: label(t.b), kind: kind(t.kind)},
+      listMode ? {by_sender: t.by_sender ? 1 : 0, by_receiver: t.by_receiver ? 1 : 0} : {}));
+    const seen = [];
+    if (css) Object.keys(c.nodes).filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
+      const r = c.reports[i];
+      r.ties.map(t => t.dir === "out" ? {from: i, to: t.other, kind: t.kind} : {from: t.other, to: i, kind: t.kind}).concat(list(r.css))
+        .forEach(t => seen.push({perceiver: label(i), from: label(t.from), to: label(t.to), kind: kind(t.kind)}));
+    });
+    return {respondents: respondents, ties: reports, css: seen};
+  }
+
+  return {
+    full: full,
+    stata: stata,
+    student(path, body) {
+      const res = answer(path, body);
+      if (cfg.mode === "shared") stamp();
+      return res;
+    },
+    screen: screenState,
+    setOpen(x) { c.open = !!x; },
+    release: release,
+    restore: restore,
+    css: cssViews,
+    codes: () => c.codes,
+    state: () => c,                                     // everything, for saving
+    counts: () => ({students: Object.keys(c.students).length, joined: Object.keys(c.claimed).length})
+  };
+}
+
+// communities (Louvain): a number for every node
+function louvain(n, edges) {
+  let w = Array.from({length: n}, () => new Map());
+  edges.forEach(([a, b]) => { if (a !== b) { w[a].set(b, 1); w[b].set(a, 1); } });
+  let member = Array.from({length: n}, (_, i) => i), size = n;
+  for (;;) {
+    const degree = w.map(m => Array.from(m.values()).reduce((s, x) => s + x, 0)), total = degree.reduce((s, x) => s + x, 0);
+    if (!total) return member;
+    const group = degree.map((_, i) => i), weight = degree.slice();
+    let moved = true, any = false;
+    for (let round = 0; moved && round < 100; round++) {
+      moved = false;
+      for (let i = 0; i < size; i++) {
+        const to = new Map();
+        w[i].forEach((x, j) => { if (j !== i) to.set(group[j], (to.get(group[j]) || 0) + x); });
+        const old = group[i];
+        weight[old] -= degree[i];
+        let best = old, gain = (to.get(old) || 0) - weight[old] * degree[i] / total;
+        to.forEach((x, g) => { const d = x - weight[g] * degree[i] / total; if (d > gain + 1e-12) { gain = d; best = g; } });
+        weight[best] += degree[i];
+        if (best !== old) { group[i] = best; moved = any = true; }
+      }
+    }
+    const names = new Map();
+    group.forEach(g => { if (!names.has(g)) names.set(g, names.size); });
+    member = member.map(m => names.get(group[m]));
+    if (!any || names.size === size) return member;
+    const next = Array.from({length: names.size}, () => new Map());
+    w.forEach((m, i) => m.forEach((x, j) => {
+      const a = names.get(group[i]), b = names.get(group[j]);
+      next[a].set(b, (next[a].get(b) || 0) + x);
+    }));
+    w = next; size = names.size;
+  }
+}
+
+root.knotlyEngine = {createClass: createClass, louvain: louvain};
+if (typeof module !== "undefined") module.exports = root.knotlyEngine;
+})(typeof globalThis !== "undefined" ? globalThis : this);

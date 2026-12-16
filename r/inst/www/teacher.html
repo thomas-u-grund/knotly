@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knotly class</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; font: 15px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #f4f6f8; }
+  header { display: flex; gap: 28px; align-items: center; padding: 18px 26px; background: #fff; border-bottom: 1px solid #d5dbe1; }
+  #qr { width: 190px; height: 190px; flex: none; background: #fff; }
+  #qr svg { width: 100%; height: 100%; display: block; }
+  #intro { flex: 1; min-width: 0; }
+  h1 { margin: 0 0 6px; font-size: 30px; }
+  #url { font-size: 24px; font-weight: 600; color: #1f6feb; word-break: break-all; }
+  #mode { margin-top: 6px; color: #5b6876; }
+  #counts { text-align: right; font-size: 18px; line-height: 1.6; flex: none; }
+  #counts b { font-size: 34px; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 26px; background: #fff; border-bottom: 1px solid #d5dbe1; }
+  button { padding: 7px 13px; border: 1px solid #c3ccd5; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
+  button.on { background: #1d2733; border-color: #1d2733; color: #fff; }
+  button.warn.on { background: #c53030; border-color: #c53030; }
+  #stats { margin-left: auto; color: #3c4a58; font-size: 15px; }
+  #stats b { color: #1d2733; }
+  #wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 18px 26px; }
+  .tile { background: #fff; border: 2px solid #d5dbe1; border-radius: 10px; padding: 6px; cursor: zoom-in; position: relative; }
+  .tile.sent { border-color: #2f855a; }
+  .tile svg { width: 100%; aspect-ratio: 1; display: block; }
+  .tile .no { position: absolute; left: 9px; top: 6px; font-size: 13px; color: #5b6876; }
+  .tile .ok { position: absolute; right: 9px; top: 5px; font-size: 14px; color: #2f855a; font-weight: 700; }
+  #big { padding: 18px 26px; }
+  #big svg { width: 100%; height: calc(100vh - 330px); min-height: 380px; background: #fff; border: 1px solid #d5dbe1; border-radius: 10px; display: block; }
+  #hidden { display: none; padding: 80px 26px; text-align: center; color: #5b6876; font-size: 22px; }
+  body.hide #wall, body.hide #big { display: none; }
+  body.hide #hidden { display: block; }
+  button.icon { width: 40px; height: 36px; padding: 6px; display: inline-flex; align-items: center; justify-content: center; }
+  button.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #settings { position: relative; }
+  #menu { display: none; position: absolute; left: 0; top: 42px; z-index: 5; min-width: 270px; flex-direction: column; gap: 6px; padding: 10px; background: #fff; border: 1px solid #c3ccd5; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+  #menu.open { display: flex; }
+  #menu button, #menu select { text-align: left; font: inherit; padding: 7px 10px; }
+  #tiecolours, #nodecodes { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  #nodecodes label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #menu #nodecodes select { padding: 1px 4px; }
+  #menu { max-height: calc(100vh - 80px); overflow-y: auto; }
+  #menu > * { flex: none; }
+  #tiecolours label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #tiecolours input { width: 44px; height: 24px; padding: 0; border: none; background: none; }
+  #said { color: #2f855a; font-weight: 600; }
+  #frozen { display: none; color: #b7791f; font-weight: 600; }
+  body.freeze #frozen { display: inline; }
+  #modal { position: fixed; inset: 0; background: rgba(20, 28, 38, .55); display: none; align-items: center; justify-content: center; }
+  #modal.open { display: flex; }
+  #modal .box { background: #fff; border-radius: 12px; padding: 14px; width: min(88vh, 92vw); }
+  #modal svg { width: 100%; aspect-ratio: 1; display: block; }
+  #modal .cap { display: flex; justify-content: space-between; color: #5b6876; margin-bottom: 6px; }
+  .empty { color: #8a96a3; font-size: 18px; padding: 30px 0; }
+  /* the shared network: the graph fills the screen, the code sits inside it */
+  #stage { position: relative; }
+  #card { display: none; }
+  body.net header, body.net #wall { display: none; }
+  body.net #bar { padding: 8px 14px; }
+  body.net #big { padding: 8px; }
+  body.net #big svg { padding-left: 250px; }
+  body.net.noqr #big svg { padding-left: 0; }
+  body.net #card { display: flex; flex-direction: column; gap: 6px; position: absolute; left: 20px; top: 20px; width: 232px; text-align: center; background: #fff; }
+  body.net.noqr #card { display: none; }
+  body.net #card h1 { font-size: 19px; margin: 0; }
+  body.net #card #qr { width: 100%; height: auto; aspect-ratio: 1; cursor: zoom-in; }
+  body.net #card #url { font-size: 15px; }
+  body.net #card #counts { text-align: center; font-size: 16px; }
+  body.net #card.large { left: 50%; top: 10px; transform: translateX(-50%); width: min(74vh, 90vw); padding: 14px; border-radius: 14px; box-shadow: 0 8px 40px rgba(0,0,0,.3); z-index: 3; }
+  body.net #card.large #qr { cursor: zoom-out; }
+  body.net #card.large #url { font-size: 26px; }
+  body.net.hide #hidden { padding-left: 270px; min-height: 420px; }
+</style>
+</head>
+<body>
+<header>
+  <div id="qr"></div>
+  <div id="intro">
+    <h1 id="title"></h1>
+    <div>Scan the code, or open <span id="url"></span></div>
+    <div id="mode"></div>
+  </div>
+  <div id="counts"></div>
+</header>
+<div id="bar">
+  <button id="send" class="icon" title="Send to R: put the network as it is now into your R workspace" aria-label="Send to R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+  <button id="freeze" class="icon" title="Freeze the picture while you talk about it (students go on)" aria-label="Freeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="close" class="icon warn" title="Close entries: nobody can change anything any more" aria-label="Close entries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
+  <button id="code" class="icon" style="display:none" title="Show or hide the QR code" aria-label="QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20v-2"/></svg></button>
+  <span id="settings">
+    <button id="gear" class="icon" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
+    <div id="menu">
+      <select id="layout" style="display:none" title="how the network is arranged; drag people to move them">
+        <option value="spring">Layout: by ties</option>
+        <option value="centre">Layout: most chosen in the middle</option>
+        <option value="circle">Layout: circle</option>
+        <option value="grid">Layout: grid</option>
+        <option value="placed">Layout: as placed</option>
+      </select>
+      <select id="colour" style="display:none" title="what the colours show"><option value="">Colour: all the same</option><option value="grp">Colour: groups in the network</option></select>
+      <select id="which" style="display:none" title="which question"></select>
+      <select id="view" style="display:none" title="whose picture of the network"><option value="">Ties: as people report them</option><option value="consensus">Ties: as others see them (consensus)</option></select>
+      <select id="shape" style="display:none" title="what the shapes show"><option value="">Shape: all the same</option></select>
+      <select id="size" style="display:none" title="what the sizes show"><option value="">Size: all the same</option><option value="chosen">Size: times chosen</option></select>
+      <div id="tiecolours" style="display:none"></div>
+      <div id="nodecodes"></div>
+      <select id="export" style="display:none" title="save what the screen shows as a file">
+        <option value="">Export…</option>
+        <option value="rds">R data (.rds)</option>
+        <option value="rdata">R workspace (.RData)</option>
+        <option value="rscript">R script, igraph (.R)</option>
+        <option value="statnet">R script, statnet (.R)</option>
+        <option value="graphml">Network for R, Python, Gephi (GraphML)</option>
+        <option value="nwdraw">Network for Stata (.nwdraw)</option>
+        <option value="ties">Ties (CSV)</option>
+        <option value="people">People (CSV)</option>
+        <option value="png">Picture (PNG)</option>
+      </select>
+      <button id="replay" style="display:none" title="show how the network grew">Replay</button>
+      <button id="names" title="show the names on the picture">Names</button>
+      <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
+      <button id="people" style="display:none" title="who has joined; release a name">Who joined</button>
+      <button id="hide" title="hide the drawings; the code and the counts stay">Hide live view</button>
+    </div>
+  </span>
+  <span id="frozen">frozen</span>
+  <span id="said"></span>
+  <span id="stats"></span>
+</div>
+<div id="panel" style="display:none; padding:10px 26px; background:#fff"></div>
+<div id="wall"></div>
+<div id="stage">
+<div id="big"></div>
+<div id="hidden">The live view is hidden. Drawing goes on.</div>
+<div id="card"></div>
+</div>
+<div id="modal"><div class="box"><div class="cap"><span id="mcap"></span><button id="mclose">Close</button></div><div id="msvg"></div></div></div>
+<script>
+"use strict";
+const T = /*TEACHER_DATA*/{}/*END*/;
+const NS = "http://www.w3.org/2000/svg";
+const KINDCOLORS = T.tieColors.slice();
+let PLAIN = KINDCOLORS[0];
+const BELIEVED = ["#7b8794", "", "", "#c29a55"];       // consensus view: also reported, only believed
+let snap = null, names = !!T.names, frozen = false, hidden = false, last = null, open = true, zoomed = null;
+document.getElementById("title").textContent = T.title;
+if (T.url.includes("#")) {                             // the key makes the address too long to type
+  const link = document.getElementById("url");
+  link.textContent = "(copy the link)"; link.style.cursor = "pointer"; link.title = T.url;
+  link.onclick = () => navigator.clipboard.writeText(T.url).then(() => { link.textContent = "(link copied)"; });
+} else document.getElementById("url").textContent = T.url.replace(/^https?:\/\//, "");
+document.getElementById("qr").innerHTML = T.qr;          // made by R from the address, not from viewers' data
+document.getElementById("mode").textContent = T.mode === "ego"
+  ? "Everyone draws their own network" + (T.map ? " map" : "") + ". Drawings are shown small" + (T.names ? "." : ", without names.")
+  : T.roster ? "Everyone marks their ties; together they make one network. Circled: joined."
+  : "Everyone draws one network together." + (T.identify ? " Circled: the people of this class." : "");
+function el(tag, a, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+if (T.mode !== "ego") {                                  // title, code, address and counts move into the graph
+  document.body.classList.add("net");
+  const card = document.getElementById("card");
+  [document.getElementById("title"), document.getElementById("qr"), document.getElementById("url").parentNode, document.getElementById("counts")]
+    .forEach(e => card.appendChild(e));
+  const code = document.getElementById("code");
+  code.style.display = ""; code.classList.add("on");
+  code.addEventListener("click", () => { code.classList.toggle("on", !document.body.classList.toggle("noqr")); card.classList.remove("large"); render(); });
+  document.getElementById("qr").addEventListener("click", () => card.classList.toggle("large"));
+}
+
+// a drawing: positions upwards; a map from -100 to 100 around "you"
+function picture(view, big) {
+  const s = el("svg", {});
+  const P = view.nodes.map(n => ({x: n[0], y: -n[1]}));
+  let x0, y0, w, h;
+  if (view.map) {
+    // people placed outside the map are shown too
+    const e = Math.max(108, ...P.map(p => Math.max(Math.abs(p.x), Math.abs(p.y)) + 10));
+    x0 = -e; y0 = -e; w = 2 * e; h = 2 * e;
+  }
+  else if (P.length && view.aspect) {
+    const xs = P.map(p => p.x), ys = P.map(p => p.y);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+    h = Math.max((d - c) * 1.14 + 60, ((b - a) * 1.1 + 60) / view.aspect); w = h * view.aspect;
+    x0 = (a + b) / 2 - w / 2; y0 = (c + d) / 2 - h / 2;
+  }
+  else if (P.length) {
+    const xs = P.map(p => p.x), ys = P.map(p => p.y);
+    const a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+    const side = Math.max(b - a, d - c, 120) * 1.18;
+    x0 = (a + b) / 2 - side / 2; y0 = (c + d) / 2 - side / 2; w = side; h = side;
+  } else { x0 = -100; y0 = -100; w = 200; h = 200; }
+  s.setAttribute("viewBox", `${x0} ${y0} ${w} ${h}`);
+  const u = view.map ? 1 : (view.aspect ? h * 1.15 : w) / 216 * Math.min(1, Math.sqrt(16 / (P.length || 1)));   // one unit of a map tile; smaller in large networks
+  let r = (big ? 5.5 : 5.2) * u, lw = (big ? 1.2 : 1.3) * u, font = (big ? 6.5 : 7) * u;
+  if (view.box) {                                            // the live network: sizes in screen pixels, smaller the more people
+    const px = Math.max(w / view.box[0], h / view.box[1]), size = Math.min(24, Math.max(4, 105 / Math.sqrt(P.length || 1)));
+    r = size * px; lw = Math.min(3, Math.max(.7, size / 6)) * px; font = Math.min(19, Math.max(9, 5 + size * .65)) * px;
+  }
+  if (view.map) {
+    const k = Math.max(1, view.rings), n = view.sectors.length;
+    for (let i = k; i >= 1; i--) el("circle", {cx: 0, cy: 0, r: 100 * i / k, fill: i % 2 ? "#f3f6f9" : "#fff", stroke: "#d3dae1", "stroke-width": 0.6 * u}, s);
+    for (let i = 0; i < n && n > 1; i++) {
+      const a = 2 * Math.PI * i / n;
+      el("line", {x1: 0, y1: 0, x2: 100 * Math.sin(a), y2: -100 * Math.cos(a), stroke: "#d3dae1", "stroke-width": 0.6 * u}, s);
+    }
+    if (big) view.sectors.forEach((name, i) => {
+      const m = 2 * Math.PI * (i + 0.5) / n;
+      const t = el("text", {x: 88 * Math.sin(m), y: -88 * Math.cos(m), "text-anchor": "middle", "font-size": 5.5 * u, fill: "#8a96a3"}, s);
+      t.textContent = name;
+    });
+    view.nodes.forEach((nd, i) => { if (nd[4]) el("line", {x1: 0, y1: 0, x2: P[i].x, y2: P[i].y, stroke: "#1d2733", "stroke-width": 0.5 * u, "stroke-dasharray": `${1.5 * u} ${2 * u}`}, s); });
+    el("circle", {cx: 0, cy: 0, r: 4 * u, fill: "#1d2733"}, s);
+  }
+  // one line for each pair and kind, with a head at every end somebody points to; the line ends where the head
+  // begins, and both stop a little short of the node
+  const lines = new Map(), pairs = new Map();
+  view.ties.forEach(t => {
+    if (!P[t[0]] || !P[t[1]] || t[0] === t[1]) return;
+    const i = Math.min(t[0], t[1]), j = Math.max(t[0], t[1]), pair = i + " " + j, key = pair + " " + t[2];
+    if (!lines.has(key)) {
+      if (!pairs.has(pair)) pairs.set(pair, []);
+      pairs.get(pair).push(key);
+      lines.set(key, {i: i, j: j, kind: t[2], pair: pair, toI: false, toJ: false});
+    }
+    if (view.directed) lines.get(key)[t[1] === j ? "toJ" : "toI"] = true;
+  });
+  const head = Math.max(r * .95, lw * 4), gap = Math.max(lw * 1.5, r * .3);
+  const edge = k => { const nd = view.nodes[k]; return r * (nd[7] || 1) * (nd[6] ? 1.55 : 1) + gap; };
+  lines.forEach((l, key) => {
+    const a = P[l.i], b = P[l.j], len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+    const all = pairs.get(l.pair), off = (all.indexOf(key) - (all.length - 1) / 2) * Math.max(lw * 3, head * 1.15);
+    let from = edge(l.i), to = len - edge(l.j);
+    if (to <= from) return;
+    const at = d => [a.x + ux * d - uy * off, a.y + uy * d + ux * off];
+    const colour = !l.kind ? PLAIN : view.consensus ? BELIEVED[l.kind - 1] : KINDCOLORS[l.kind - 1];
+    const long = Math.min(head, (to - from) / (l.toI && l.toJ ? 2 : 1)), wide = long * .48;
+    const arrow = (tip, dir) => {
+      const q = at(tip), c = at(tip - dir * long);
+      el("polygon", {points: `${q} ${c[0] - uy * wide},${c[1] + ux * wide} ${c[0] + uy * wide},${c[1] - ux * wide}`, fill: colour}, s);
+    };
+    if (l.toJ) { arrow(to, 1); to -= long; }
+    if (l.toI) { arrow(from, -1); from += long; }
+    if (to > from) el("line", {x1: at(from)[0], y1: at(from)[1], x2: at(to)[0], y2: at(to)[1], stroke: colour, "stroke-width": lw}, s);
+  });
+  view.nodes.forEach((nd, i) => {
+    const p = P[i], col = typeof nd[2] === "string" ? nd[2] : nd[2] === 0 ? "#a0aec0" : T.colors[((nd[2] || 1) - 1) % T.colors.length], sh = nd[3];
+    const r0 = r; r = r0 * (nd[7] || 1);
+    if (sh === 2) el("rect", {x: p.x - r * .85, y: p.y - r * .85, width: r * 1.7, height: r * 1.7, fill: col}, s);
+    else if (sh === 3) el("polygon", {points: `${p.x},${p.y - r * 1.1} ${p.x + r},${p.y + r * .75} ${p.x - r},${p.y + r * .75}`, fill: col}, s);
+    else if (sh === 4) el("polygon", {points: `${p.x},${p.y - r * 1.2} ${p.x + r * 1.2},${p.y} ${p.x},${p.y + r * 1.2} ${p.x - r * 1.2},${p.y}`, fill: col}, s);
+    else el("circle", {cx: p.x, cy: p.y, r: r, fill: col}, s);
+    if (nd[6]) el("circle", {cx: p.x, cy: p.y, r: r * 1.55, fill: "none", stroke: "#1d2733", "stroke-width": lw}, s);   // a student of the class
+    if (names && nd[5]) {
+      const t = el("text", {x: p.x, y: p.y + r * (nd[6] ? 1.55 : 1) + font * .95, "text-anchor": "middle", "font-size": font, fill: "#1d2733"}, s);
+      t.textContent = nd[5];
+    }
+    r = r0;
+  });
+  return s;
+}
+
+// ------------------------------------------------------------------ numbers for the class
+function egoStats(list) {
+  const drawn = list.filter(d => d.view && d.view.nodes.length);
+  if (!drawn.length) return "";
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const size = drawn.map(d => d.view.nodes.length);
+  const dens = drawn.filter(d => d.view.nodes.length > 1).map(d => {
+    const n = d.view.nodes.length, m = d.view.ties.length;
+    return m / (d.view.directed ? n * (n - 1) : n * (n - 1) / 2);
+  });
+  let out = `People per drawing <b>${mean(size).toFixed(1)}</b> (${Math.min(...size)}–${Math.max(...size)})`;
+  if (dens.length) out += ` · density <b>${mean(dens).toFixed(2)}</b>`;
+  if (drawn[0].view.map) {
+    const inner = drawn.map(d => { const k = Math.max(1, d.view.rings); return d.view.nodes.filter(n => Math.hypot(n[0], n[1]) < 100 / k).length / d.view.nodes.length; });
+    out += ` · in the inner ring <b>${Math.round(100 * mean(inner))}%</b>`;
+  }
+  return out;
+}
+function sharedStats(v) {
+  const n = v.nodes.length, m = v.ties.length;
+  if (!n) return "";
+  const parent = v.nodes.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  const deg = v.nodes.map(() => 0);
+  v.ties.forEach(t => { parent[find(t[0])] = find(t[1]); deg[t[0]]++; deg[t[1]]++; });
+  const comps = new Set(v.nodes.map((_, i) => find(i))).size;
+  const dens = n > 1 ? m / (v.directed ? n * (n - 1) : n * (n - 1) / 2) : 0;
+  return `<b>${n}</b> nodes · <b>${m}</b> ties · density <b>${dens.toFixed(3)}</b> · components <b>${comps}</b> · isolates <b>${deg.filter(d => !d).length}</b>`;
+}
+
+// ---- replay: the ties one after the other, in the order in which they appeared
+let replaying = 0;
+function replay() {
+  const st = frozen ? snap : last;
+  if (!st) return;
+  clearInterval(replaying);
+  const all = st.shared.ties.slice().sort((a, b) => a.t - b.t), step = Math.max(1, Math.ceil(all.length / 40));
+  let k = 0;
+  const next = () => {
+    show({open: st.open, students: st.students, shared: {nodes: st.shared.nodes, ties: all.slice(0, k)}});
+    if (k >= all.length) { clearInterval(replaying); replaying = 0; return; }
+    k = Math.min(all.length, k + step);
+  };
+  replaying = setInterval(next, 400);
+  next();
+}
+function render() {
+  if (!last || replaying) return;
+  const st = last;
+  open = st.open;
+  const c = document.getElementById("counts");
+  if (T.mode === "ego") {
+    const sent = st.students.filter(s => s.final).length;
+    c.innerHTML = `<b>${st.students.length}</b> drawing<br><b>${sent}</b> sent ✓`;
+  } else if (T.identify) {
+    const joined = st.shared.nodes.filter(n => n.student).length;
+    c.innerHTML = `<b>${joined}</b> joined`;
+  } else c.innerHTML = `<b>${st.students.length}</b> drawing`;
+  if (T.roster) document.getElementById("people").style.display = "";
+  if (st.roster) showPeople(st.roster);
+  document.getElementById("close").title = open ? "Close entries: nobody can change anything any more" : "Entries are closed. Click to reopen.";
+  document.getElementById("close").classList.toggle("on", !open);
+  return show(frozen ? snap : st);
+}
+// the drawings: the latest state, or the one held by Freeze
+// ------------------------------------------------------------------ layouts of the shared network
+const layoutBox = document.getElementById("layout");
+let layout = T.roster ? "spring" : "placed", pos = new Map(), pinned = new Set(), arranged = "", dragging = null;
+const onScreen = new Map(); let moving = 0;               // for the animation
+if (T.mode !== "ego") { layoutBox.style.display = ""; layoutBox.value = layout; }
+layoutBox.addEventListener("change", () => { layout = layoutBox.value; pos = new Map(); pinned = new Set(); arranged = ""; render(); });
+
+// positions (y downwards) in a box of width 1000 * aspect and height 1000; recomputed only when the network changes
+function arrange(nodes, ties, aspect) {
+  const n = nodes.length, W = 1000 * aspect, H = 1000;
+  const key = layout + "|" + aspect.toFixed(2) + "|" + nodes.map(v => v.id).join() + "|" +
+    (layout === "spring" || layout === "centre" ? ties.map(t => t[0] + ">" + t[1]).sort().join() : "") +
+    (layout === "placed" ? nodes.map(v => v.x + "," + v.y).join() : "");
+  if (key === arranged) return;
+  arranged = key;
+  const ring = (i, m, f) => [W / 2 + f * W * .46 * Math.sin(2 * Math.PI * i / m), H / 2 - f * H * .46 * Math.cos(2 * Math.PI * i / m)];
+  const set = (i, p) => { if (!pinned.has(nodes[i].id)) pos.set(nodes[i].id, p); };
+  if (layout === "placed") nodes.forEach((v, i) => set(i, [v.x, v.y]));
+  else if (layout === "circle") nodes.forEach((v, i) => set(i, ring(i, n, 1)));
+  else if (layout === "grid") {
+    const k = Math.ceil(Math.sqrt(n * aspect)), m = Math.ceil(n / k);
+    nodes.forEach((v, i) => set(i, [W * (i % k + .5) / k, H * (Math.floor(i / k) + .5) / m]));
+  } else if (layout === "centre") {                        // the more often chosen, the nearer the middle
+    const deg = nodes.map(() => 0); ties.forEach(t => deg[t[1]]++);
+    const max = Math.max(1, ...deg), order = nodes.map((v, i) => i).sort((a, b) => deg[b] - deg[a] || a - b);
+    const at = order.map((i, rank) => ring(rank * .381966, 1, deg[i] === max && deg.filter(d => d === max).length === 1 ? 0 : .25 + .75 * (1 - deg[i] / max)));
+    apart(at, W, H);
+    order.forEach((i, rank) => set(i, at[rank]));
+  } else spring(nodes, ties, W, H, set);
+}
+// nobody on top of anybody: push close pairs apart
+function apart(P, W, H, fixed) {
+  const gap = .75 * Math.sqrt(W * H / (P.length || 1));
+  for (let round = 0; round < 60; round++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+    const dx = P[j][0] - P[i][0] || .1, dy = P[j][1] - P[i][1], d = Math.hypot(dx, dy);
+    if (d >= gap) continue;
+    const move = (gap - d) / d / 2;
+    if (!fixed || !fixed(i)) { P[i][0] = Math.min(W - 20, Math.max(20, P[i][0] - dx * move)); P[i][1] = Math.min(H - 20, Math.max(20, P[i][1] - dy * move)); }
+    if (!fixed || !fixed(j)) { P[j][0] = Math.min(W - 20, Math.max(20, P[j][0] + dx * move)); P[j][1] = Math.min(H - 20, Math.max(20, P[j][1] + dy * move)); }
+  }
+}
+// Fruchterman and Reingold for those with ties, starting from the last positions so that the picture does not
+// jump about; those without ties wait in rows at the bottom
+function spring(nodes, ties, W, H, set) {
+  const tied = new Set(); ties.forEach(t => { tied.add(t[0]); tied.add(t[1]); });
+  const linked = nodes.map((v, i) => i).filter(i => tied.has(i)), alone = nodes.map((v, i) => i).filter(i => !tied.has(i));
+  const perRow = Math.max(1, Math.floor(W / 150)), rows = Math.ceil(alone.length / perRow);
+  alone.forEach((i, k) => set(i, [W * (k % perRow + .5) / perRow, H - 40 - 80 * (rows - 1 - Math.floor(k / perRow))]));
+  const n = linked.length, top = H - (rows ? 80 * rows + 30 : 0);
+  if (!n) return;
+  let fresh = 0;
+  const P = linked.map((i, k) => {
+    const old = pos.get(nodes[i].id);
+    if (old && old[1] <= top) return old.slice();
+    fresh++;
+    return [W / 2 + W * .3 * Math.sin(2 * Math.PI * k / n), top / 2 - top * .3 * Math.cos(2 * Math.PI * k / n)];
+  });
+  const row = new Map(linked.map((i, k) => [i, k]));
+  const held = k => pinned.has(nodes[linked[k]].id);
+  // lay out in a square, then stretch to the screen: wide screens are filled without pressing anybody to the edge
+  const Q = P.map(p => [p[0] / W * 1000, p[1] / top * 1000]);
+  const k0 = 700 / Math.sqrt(n), steps = fresh > n / 3 ? 300 : 60;
+  for (let step = 0; step < steps; step++) {
+    const F = Q.map(q => [(500 - q[0]) * .06, (500 - q[1]) * .06]);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = Q[i][0] - Q[j][0] || .1 * (i - j), dy = Q[i][1] - Q[j][1], d = Math.max(8, Math.hypot(dx, dy)), f = k0 * k0 / (d * d);
+      F[i][0] += dx * f; F[i][1] += dy * f; F[j][0] -= dx * f; F[j][1] -= dy * f;
+    }
+    ties.forEach(t => {
+      const i = row.get(t[0]), j = row.get(t[1]), dx = Q[i][0] - Q[j][0], dy = Q[i][1] - Q[j][1], f = Math.hypot(dx, dy) / k0;
+      F[i][0] -= dx * f; F[i][1] -= dy * f; F[j][0] += dx * f; F[j][1] += dy * f;
+    });
+    const heat = (steps > 60 ? 80 : 12) * (1 - step / steps);
+    Q.forEach((q, i) => {
+      if (held(i)) return;
+      const len = Math.hypot(F[i][0], F[i][1]) || 1, go = Math.min(len, heat);
+      q[0] += F[i][0] / len * go; q[1] += F[i][1] / len * go;
+    });
+  }
+  // fit what came out into the space, keeping the shape of the screen
+  const xs = Q.map(q => q[0]), ys = Q.map(q => q[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), sx = Math.max(1, Math.max(...xs) - x0), sy = Math.max(1, Math.max(...ys) - y0);
+  const out = Q.map((q, i) => held(i) ? P[i] : [40 + (W - 80) * (n > 1 ? (q[0] - x0) / sx : .5), 40 + (top - 80) * (n > 1 ? (q[1] - y0) / sy : .5)]);
+  apart(out, W, top, held);
+  out.forEach((p, k) => set(linked[k], p));
+}
+// ---- what the colours and sizes show
+const pick = {colour: T.colorBy || "", shape: T.shapeBy || "", size: T.sizeBy || "", which: 0, view: ""};
+let legend = "";
+const SHAPES = ["●", "■", "▲", "◆"];
+// the choices in the order given to R; for free text, what was answered, sorted
+function levels(key, values) {
+  const a = (T.about || []).find(x => x.name === key);
+  if (a && a.choices.length) return a.choices;
+  return Array.from(new Set(values.filter(x => x !== ""))).sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
+}
+// colours and shapes chosen on this screen, for each question and answer
+const chosenColour = {}, chosenShape = {};
+const colourOf = (key, x, i) => chosenColour[key + "|" + x] || T.colors[i % T.colors.length];
+const shapeOf = (key, x, i) => chosenShape[key + "|" + x] || i % 4 + 1;
+let codesShown = "";
+function codes(colourKey, colourLevels, shapeKey, shapeLevels) {
+  const box = document.getElementById("nodecodes"), sig = JSON.stringify([colourKey, colourLevels, shapeKey, shapeLevels]);
+  if (sig === codesShown) return;                            // rebuilding would close an open picker
+  codesShown = sig;
+  box.textContent = "";
+  const row = text => { const l = box.appendChild(document.createElement("label")); l.textContent = text; return l; };
+  colourLevels.slice(0, 8).forEach((x, i) => {
+    const input = row(colourKey === "" ? "Colour of the nodes" : "Colour: " + (colourKey === "grp" ? "group " : "") + x).appendChild(document.createElement("input"));
+    input.type = "color"; input.value = colourKey === "" ? chosenColour["|"] || T.colors[0] : colourOf(colourKey, x, i);
+    input.addEventListener("input", () => { chosenColour[colourKey + "|" + x] = input.value; render(); });
+    input.addEventListener("change", ev => ev.stopPropagation());
+  });
+  shapeLevels.slice(0, 8).forEach((x, i) => {
+    const menu = row(shapeKey === "" ? "Shape of the nodes" : "Shape: " + x).appendChild(document.createElement("select"));
+    ["● circle", "■ square", "▲ triangle", "◆ diamond"].forEach((t, k) => menu.add(new Option(t, k + 1)));
+    menu.value = shapeKey === "" ? chosenShape["|"] || 1 : shapeOf(shapeKey, x, i);
+    menu.addEventListener("change", ev => { ev.stopPropagation(); chosenShape[shapeKey + "|" + x] = +menu.value; render(); });
+  });
+}
+function looks(nodes, ties) {
+  const answers = key => nodes.map(v => (v.about || {})[key] || "");
+  legend = "";
+  if ((T.kinds || []).length > 1 && !pick.view)          // what the colours of the lines stand for
+    legend = T.kinds.map((k, i) => !pick.which || pick.which === i + 1 ? ` · <span style="color:${KINDCOLORS[i]}">▬</span> ${esc(k)}` : "").join("");
+  const key = pick.colour;
+  let colour = nodes.map(v => chosenColour["|"] || v.group), shape = nodes.map(v => chosenShape["|"] || v.shape), size = nodes.map(() => 1);
+  let colourLevels = [""], shapeLevels = [""];
+  if (key === "grp") {
+    colourLevels = Array.from(new Set(nodes.map(v => v.grp || 0).filter(g => g))).sort((x, y) => x - y).map(String);
+    colour = nodes.map(v => v.grp ? colourOf(key, String(v.grp), v.grp - 1) : 0);
+  } else if (key) {
+    const value = answers(key), all = colourLevels = levels(key, value);
+    colour = value.map(x => all.indexOf(x) < 0 ? 0 : colourOf(key, x, all.indexOf(x)));
+    legend += all.slice(0, 8).map((x, i) => ` · <span style="color:${colourOf(key, x, i)}">●</span> ${esc(x)}`).join("");
+    const known = ties.filter(t => value[t[0]] && value[t[1]]);
+    if (known.length && all.length > 1 && all.length <= 8) {           // homophily, and what chance would give
+      const n = value.filter(x => x).length, chance = all.reduce((s, x) => { const k = value.filter(y => y === x).length; return s + k * (k - 1); }, 0) / Math.max(1, n * (n - 1));
+      legend += ` · ties within the same ${esc(key)}: <b>${Math.round(100 * known.filter(t => value[t[0]] === value[t[1]]).length / known.length)}%</b> (by chance ${Math.round(100 * chance)}%)`;
+    }
+  }
+  if (pick.shape) {
+    const value = answers(pick.shape), all = shapeLevels = levels(pick.shape, value);
+    shape = value.map(x => all.indexOf(x) < 0 ? 1 : shapeOf(pick.shape, x, all.indexOf(x)));
+    legend += all.slice(0, 4).map((x, i) => ` · ${SHAPES[shapeOf(pick.shape, x, i) - 1]} ${esc(x)}`).join("");
+  }
+  codes(key, colourLevels, pick.shape, shapeLevels);
+  if (pick.size === "chosen") {
+    const chosen = nodes.map(() => 0); ties.forEach(t => chosen[t[1]]++);
+    size = chosen.map(k => Math.min(2.2, .65 + .35 * Math.sqrt(k)));
+  } else if (pick.size) {
+    const value = answers(pick.size), numbers = value.filter(x => x !== "").map(x => Number(x.replace(",", ".")));
+    let at;
+    if (numbers.length && numbers.every(isFinite)) {
+      const lo = Math.min(...numbers), hi = Math.max(...numbers);
+      at = value.map(x => x === "" ? null : hi > lo ? (Number(x.replace(",", ".")) - lo) / (hi - lo) : .5);
+      legend += ` · size: ${esc(pick.size)} ${lo}–${hi}`;
+    } else {
+      const all = levels(pick.size, value);
+      at = value.map(x => x === "" ? null : all.length > 1 ? all.indexOf(x) / (all.length - 1) : .5);
+      legend += ` · size: ${esc(pick.size)} (${esc(all[0] || "")} → ${esc(all[all.length - 1] || "")})`;
+    }
+    size = at.map(x => x === null ? 1 : .7 + 1.1 * x);
+  }
+  return {colour: colour, shape: shape, size: size};
+}
+function network(st) {
+  const nodes = st.shared.nodes, big = document.getElementById("big");
+  const at = new Map(nodes.map((v, i) => [v.id, i]));
+  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
+  const look = looks(nodes, ties);
+  const height = Math.max(380, window.innerHeight - big.getBoundingClientRect().top - window.scrollY - 20);
+  const beside = document.body.classList.contains("noqr") ? 0 : 250;         // room for the code
+  const aspect = Math.max(.6, (big.clientWidth - 16 - beside) / height);
+  arrange(nodes, ties, aspect);
+  // people glide from where they are on the screen to where the layout puts them
+  cancelAnimationFrame(moving);
+  const goal = nodes.map(v => pos.get(v.id));
+  const from = nodes.map((v, i) => dragging === v.id || !onScreen.has(v.id) ? goal[i] : onScreen.get(v.id));
+  const view = {consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
+  const paint = at => {
+    view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], look.colour[i], look.shape[i], 0, v.name, v.student ? 1 : 0, look.size[i]]);
+    nodes.forEach((v, i) => onScreen.set(v.id, at[i]));
+    const svg = picture(view, true);
+    svg.style.height = height + "px"; svg.style.touchAction = "none";
+    const unit = +svg.getAttribute("viewBox").split(" ")[3] / height;
+    nodes.forEach((v, i) => {                               // a larger, invisible handle on everybody
+      const h = el("circle", {cx: at[i][0], cy: at[i][1], r: unit * Math.max(14, 190 / Math.sqrt(nodes.length || 1)), fill: "transparent"}, svg);
+      h.style.cursor = "grab";
+      h.addEventListener("pointerdown", ev => { dragging = v.id; ev.preventDefault(); });
+    });
+    big.textContent = "";
+    big.appendChild(svg);
+  };
+  if (from.every((p, i) => Math.abs(p[0] - goal[i][0]) < .5 && Math.abs(p[1] - goal[i][1]) < .5)) paint(goal);
+  else {
+    const start = performance.now();
+    const step = now => {
+      const t = Math.min(1, Math.max(0, (now - start) / 800)), e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+      paint(goal.map((g, i) => [from[i][0] + (g[0] - from[i][0]) * e, from[i][1] + (g[1] - from[i][1]) * e]));
+      if (t < 1) moving = requestAnimationFrame(step);
+    };
+    paint(from);
+    moving = requestAnimationFrame(step);
+  }
+  return view;
+}
+window.addEventListener("pointermove", ev => {
+  const svg = document.querySelector("#big svg");
+  if (!dragging || !svg) return;
+  const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  pos.set(dragging, [q.x, q.y]); pinned.add(dragging); render();
+});
+window.addEventListener("pointerup", () => { dragging = null; });
+window.addEventListener("resize", () => render());
+
+function show(st) {
+  if (T.mode === "ego") {
+    document.getElementById("stats").innerHTML = egoStats(st.students);
+    const wall = document.getElementById("wall");
+    wall.textContent = "";
+    if (!st.students.length) wall.innerHTML = '<div class="empty">Waiting for the first drawing…</div>';
+    st.students.forEach(s => {
+      const t = document.createElement("div");
+      t.className = "tile" + (s.final ? " sent" : "");
+      t.appendChild(picture(s.view || {map: T.map, rings: 3, sectors: [], nodes: [], ties: []}, false));
+      t.insertAdjacentHTML("beforeend", `<span class="no">#${s.number}</span>` + (s.final ? '<span class="ok">✓</span>' : ""));
+      t.addEventListener("click", () => { zoomed = s.number; showZoom(); });
+      wall.appendChild(t);
+    });
+    if (zoomed) showZoom();
+  } else {
+    const shown = sharedStats(network(st));
+    document.getElementById("stats").innerHTML = shown + legend;
+  }
+}
+function showZoom() {
+  const st = frozen ? snap : last;
+  const s = st && st.students.find(x => x.number === zoomed);
+  if (!s) return;
+  document.getElementById("mcap").textContent = "#" + s.number + (s.final ? " · sent ✓" : " · still drawing");
+  const m = document.getElementById("msvg");
+  m.textContent = "";
+  m.appendChild(picture(s.view || {map: T.map, rings: 3, sectors: [], nodes: [], ties: []}, true));
+  document.getElementById("modal").classList.add("open");
+}
+document.getElementById("mclose").addEventListener("click", () => { zoomed = null; document.getElementById("modal").classList.remove("open"); });
+document.getElementById("modal").addEventListener("click", ev => { if (ev.target.id === "modal") document.getElementById("mclose").click(); });
+
+// release a name (wrong person, or another phone); what was entered is kept or set aside, never deleted
+let shown = "";
+function showPeople(list) {
+  document.getElementById("people").style.display = "";
+  const key = JSON.stringify(list);
+  if (key === shown) return;
+  shown = key;
+  const panel = document.getElementById("panel");
+  panel.textContent = "";
+  const send = (path, body) => fetch(T.base + path, {method: "POST", body: JSON.stringify(body)}).then(poll);
+  const button = (text, parent, act) => { const b = document.createElement("button"); b.textContent = text; b.style.marginLeft = "6px"; b.onclick = act; parent.appendChild(b); };
+  list.filter(p => p.claimed || p.aside).forEach(p => {
+    const row = document.createElement("div");
+    row.style.margin = "4px 0";
+    row.textContent = p.name + (p.claimed ? (p.done ? " · done" : " · joined") : " · released");
+    if (p.claimed) {
+      button("Release, set entries aside", row, () => { if (confirm("Release " + p.name + " and leave the entries out (you can restore them)?")) send("/release", {name: p.name, keep: false}); });
+      button("Release, keep entries", row, () => send("/release", {name: p.name, keep: true}));
+    }
+    if (p.aside) button("Restore entries", row, () => send("/restore", {name: p.name}));
+    panel.appendChild(row);
+  });
+  if (!panel.childNodes.length) panel.textContent = "Nobody has joined yet.";
+}
+document.getElementById("people").addEventListener("click", () => {
+  const p = document.getElementById("panel");
+  if (T.show !== "names") {
+    if (!people && !confirm("This list shows real names on the screen. Show it?")) return;
+    people = !people; p.style.display = people ? "" : "none"; shown = ""; poll(); return;
+  }
+  p.style.display = p.style.display === "none" ? "" : "none";
+});
+if (T.mode !== "ego") {
+  const reveal = id => { document.getElementById(id).style.display = ""; return document.getElementById(id); };
+  const colour = reveal("colour"), shape = reveal("shape"), size = reveal("size"), which = document.getElementById("which");
+  (T.about || []).filter(a => a.choices.length || T.show === "names").forEach(a => {
+    colour.add(new Option("Colour: " + a.name, a.name));
+    shape.add(new Option("Shape: " + a.name, a.name));
+    size.add(new Option("Size: " + a.name, a.name));
+  });
+  [["colour", colour], ["shape", shape], ["size", size]].forEach(([what, menu]) => {
+    menu.value = pick[what]; pick[what] = menu.value;                   // an answer hidden on this screen is not used
+    menu.addEventListener("change", () => { pick[what] = menu.value; poll(); render(); });
+  });
+  if (!(T.about || []).length) shape.style.display = "none";
+  const box = reveal("tiecolours"); box.style.display = "flex";         // the colour of each kind of tie
+  ((T.kinds || []).length ? T.kinds : [""]).forEach((k, i) => {
+    const row = box.appendChild(document.createElement("label"));
+    row.textContent = k ? "Ties: " + k : "Colour of the ties";
+    const input = row.appendChild(document.createElement("input"));
+    input.type = "color"; input.value = KINDCOLORS[i];
+    input.addEventListener("input", () => { KINDCOLORS[i] = input.value; if (!i) PLAIN = input.value; render(); });
+    input.addEventListener("change", ev => ev.stopPropagation());        // the menu stays open
+  });
+  if ((T.kinds || []).length > 1) {
+    reveal("which").add(new Option("Question: all", 0));
+    T.kinds.forEach((k, i) => which.add(new Option("Question: " + k, i + 1)));
+    which.addEventListener("change", () => { pick.which = +which.value; render(); });
+  }
+  if (T.css) reveal("view").addEventListener("change", ev => {
+    pick.view = ev.target.value; poll();
+    document.getElementById("said").textContent = pick.view ? "grey: also reported · gold: only believed" : "";
+  });
+  reveal("replay").addEventListener("click", replay);
+}
+if (T.saves) document.getElementById("send").title = "Send to R: save the result as it is now; knotly_collect() reads it";
+if (T.client === "web") document.getElementById("send").style.display = "none";      // results: Export, behind the gear
+if (T.client === "stata") {
+  const b = document.getElementById("send");
+  b.title = "Send to Stata: save the result as it is now; then type nwknotly get";
+  b.setAttribute("aria-label", "Send to Stata");
+}
+// R's own file format (XDR serialisation, version 2), as far as two tables need it
+function rFile(objects, workspace) {
+  const bytes = [], utf = new TextEncoder();
+  const int = x => bytes.push(x >>> 24 & 255, x >>> 16 & 255, x >>> 8 & 255, x & 255);
+  const text = x => Array.from(utf.encode(x)).forEach(b => bytes.push(b));
+  const chars = x => { if (x === null) { int(9); int(-1); return; } const b = utf.encode(x); int(9 | 8 << 12); int(b.length); b.forEach(v => bytes.push(v)); };  // marked UTF-8
+  const named = (name, value) => { int(2 | 0x400); int(1); chars(name); value(); };                   // one link of a tagged list
+  const strings = a => () => { int(16); int(a.length); a.forEach(chars); };
+  const column = c => {
+    if (c.type === "character") { strings(c.values)(); return; }
+    int(14); int(c.values.length);
+    c.values.forEach(v => { const d = new DataView(new ArrayBuffer(8)); d.setFloat64(0, v); for (let i = 0; i < 8; i++) bytes.push(d.getUint8(i)); });
+  };
+  const frame = f => () => {
+    int(19 | 0x100 | 0x200); int(f.columns.length); f.columns.forEach(column);
+    named("names", strings(f.columns.map(c => c.name)));
+    named("class", strings(["data.frame"]));
+    named("row.names", () => { int(13); int(2); int(0x80000000); int(-f.rows); });
+    int(254);
+  };
+  text(workspace ? "RDX2\nX\n" : "X\n"); int(2); int(0x00040000); int(0x00020300);
+  if (workspace) { objects.forEach(o => named(o.name, frame(o))); int(254); }
+  else {
+    int(19 | 0x200); int(objects.length); objects.forEach(o => frame(o)());
+    named("names", strings(objects.map(o => o.name))); int(254);
+  }
+  return new Uint8Array(bytes);
+}
+// ---- export: the network as the screen has it (so without names where the screen has none)
+function saveFile(name, data, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: type}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function exported(what) {
+  const st = frozen ? snap : last;
+  if (!st || T.mode === "ego") return;
+  if (what === "png") return picturePNG();
+  const taken = new Set();
+  const people = st.shared.nodes.map(v => {                    // every person needs a name of their own
+    let name = String(v.name || v.id).replace(/[\t\r\n]+/g, " "), unique = name;
+    for (let k = 2; taken.has(unique); k++) unique = name + "_" + k;
+    taken.add(unique);
+    return Object.assign({}, v, {label: unique});
+  });
+  const at = new Map(people.map((v, i) => [v.id, i]));
+  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b));
+  const kind = t => (T.kinds || [])[t.kind - 1] || "";
+  const answers = (T.about || []).map(a => a.name).filter(k => people.some(v => v.about && v.about[k]));
+  const answer = (v, k) => (v.about && v.about[k]) || "";
+  // a cell that starts like a formula would be run by a spreadsheet
+  const cell = x => { x = String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const csv = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  if (what === "people") saveFile("knotly-people.csv", csv([["name", "group"].concat(answers)].concat(
+    people.map(v => [v.label, v.group || 1].concat(answers.map(k => answer(v, k)))))), "text/csv");
+  if (what === "ties") saveFile("knotly-ties.csv", csv([["from", "to", "kind", "value"]].concat(
+    ties.map(t => [people[at.get(t.a)].label, people[at.get(t.b)].label, kind(t), t.value === undefined ? 1 : t.value]))), "text/csv");
+  if (what === "graphml") {
+    const keys = [["name", "node"], ["group", "node"]].concat(answers.map(k => [k, "node"]), [["kind", "edge"], ["weight", "edge"]]);
+    const data = (k, v) => v === "" ? "" : `<data key="k${k}">${esc(v)}</data>`;
+    saveFile("knotly-network.graphml", '<?xml version="1.0" encoding="UTF-8"?>\n<graphml xmlns="http://graphml.graphdrawing.org/xmlns">\n' +
+      keys.map((k, i) => `<key id="k${i}" for="${k[1]}" attr.name="${esc(k[0])}" attr.type="${k[0] === "weight" ? "double" : "string"}"/>`).join("\n") +
+      `\n<graph edgedefault="${T.directed ? "directed" : "undirected"}">\n` +
+      people.map((v, i) => `<node id="n${i}">` + data(0, v.label) + data(1, v.group || 1) + answers.map((k, j) => data(2 + j, answer(v, k))).join("") + "</node>").join("\n") + "\n" +
+      ties.map(t => `<edge source="n${at.get(t.a)}" target="n${at.get(t.b)}">` + data(keys.length - 2, kind(t)) + data(keys.length - 1, t.value === undefined ? 1 : t.value) + "</edge>").join("\n") +
+      "\n</graph>\n</graphml>\n", "application/xml");
+  }
+  if (what === "rds" || what === "rdata") {
+    const chr = (name, values) => ({name: name, type: "character", values: values});
+    const num = (name, values) => ({name: name, type: "numeric", values: values});
+    const tables = [
+      {name: "vertices", rows: people.length, columns: [chr("name", people.map(v => v.label)), num("group", people.map(v => +v.group || 1))]
+        .concat(answers.map(k => chr(k, people.map(v => answer(v, k) || null))))},
+      {name: "edges", rows: ties.length, columns: [chr("from", ties.map(t => people[at.get(t.a)].label)), chr("to", ties.map(t => people[at.get(t.b)].label)),
+        chr("kind", ties.map(t => kind(t) || null)), num("weight", ties.map(t => +(t.value === undefined ? 1 : t.value) || 0))]}];
+    saveFile(what === "rds" ? "knotly-network.rds" : "knotly-network.RData", new Blob([rFile(tables, what === "rdata")]));
+  }
+  if (what === "rscript" || what === "statnet") {
+    const statnet = what === "statnet";
+    // students type names: everything goes in as a quoted string, so that nothing can run as code
+    const q = x => JSON.stringify(String(x).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/[\ud800-\udfff]/gu, "?"));
+    const column = (name, values) => "  " + q(name) + " = c(" + values.join(", ") + ")";
+    const frame = columns => "data.frame(\n" + columns.join(",\n") + ",\n  check.names = FALSE, stringsAsFactors = FALSE)";
+    const vertices = frame([column("name", people.map(v => q(v.label))), column("group", people.map(v => +v.group || 1))]
+      .concat(answers.map(k => column(k, people.map(v => answer(v, k) ? q(answer(v, k)) : "NA")))));
+    const edges = ties.length ? frame([column("from", ties.map(t => q(people[at.get(t.a)].label))), column("to", ties.map(t => q(people[at.get(t.b)].label))),
+      column("kind", ties.map(t => kind(t) ? q(kind(t)) : "NA")), column("weight", ties.map(t => +(t.value === undefined ? 1 : t.value) || 0))])
+      : "data.frame(from = character(0), to = character(0), kind = character(0), weight = numeric(0))";
+    const directed = T.directed ? "TRUE" : "FALSE";
+    const build = statnet
+      ? "n <- network::as.network(edges, vertices = vertices, directed = " + directed + ", multiple = TRUE)\n"
+      : "g <- igraph::graph_from_data_frame(edges, directed = " + directed + ", vertices = vertices)\n";
+    const file = statnet ? "knotly-statnet.R" : "knotly-network.R";
+    saveFile(file, "# made by knotly: source(\"" + file + "\") gives the network as " + (statnet ? "the statnet object n" : "the igraph object g") + "\n" +
+      "vertices <- " + vertices + "\nedges <- " + edges + "\n" + build, "text/plain");
+  }
+  if (what === "nwdraw") {
+    const clean = x => String(x).replace(/[\t\r\n]+/g, " ");
+    const out = [["nwdraw", 1, T.directed ? 1 : 0, 0].join("\t"), ["A"].concat(answers.map(clean)).join("\t"), ["K"].concat((T.kinds || []).map(clean)).join("\t"), "R"];
+    people.forEach(v => out.push(["N", v.label, v.group || 1, Math.round(v.x || 0), Math.round(800 - (v.y || 0)), "", "", v.shape || 1, ""]
+      .concat(answers.map(k => clean(answer(v, k)))).join("\t")));
+    ties.forEach(t => out.push(["T", at.get(t.a) + 1, at.get(t.b) + 1, t.value === undefined ? 1 : t.value, t.kind || 0].join("\t")));
+    saveFile("knotly-network.nwdraw", out.join("\n") + "\n", "text/plain");
+  }
+}
+function picturePNG() {
+  const svg = document.querySelector("#big svg");
+  if (!svg) return;
+  const copy = svg.cloneNode(true), box = svg.viewBox.baseVal, scale = 2400 / Math.max(box.width, box.height);
+  const w = Math.round(box.width * scale), h = Math.round(box.height * scale);
+  copy.setAttribute("xmlns", NS); copy.setAttribute("width", w); copy.setAttribute("height", h);
+  copy.removeAttribute("style"); copy.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+  copy.querySelectorAll('[fill="transparent"]').forEach(e => e.remove());
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0);
+    canvas.toBlob(b => saveFile("knotly-network.png", b, "image/png"));
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+}
+if (T.mode !== "ego") {
+  const menu = document.getElementById("export");
+  menu.style.display = "";
+  menu.addEventListener("change", () => { if (menu.value && !menu.value.startsWith("full:")) exported(menu.value); if (!menu.value.startsWith("full:")) menu.value = ""; });
+}
+// ---- for research: everything that was recorded (a class run by the browser; in R, the R functions give it)
+if (T.saves) {
+  const menu = document.getElementById("export");
+  menu.style.display = "";
+  const offer = (value, text) => menu.add(new Option(text, "full:" + value));
+  offer("respondents", "Research: respondents and times (CSV)");
+  if (T.mode !== "ego") offer("ties", "Research: who reported each tie (CSV)");
+  if (T.css) offer("css", "Research: ties as each person sees them (CSV)");
+  offer("backup", "Research: everything, as a backup (JSON)");
+  menu.addEventListener("change", () => {
+    const what = menu.value;
+    if (!what.startsWith("full:")) return;
+    menu.value = "";
+    if (T.show !== "names" && !confirm("This file has the real names. Save it?")) return;
+    if (what === "full:backup") return void fetch(T.base + "/backup", {method: "POST"});
+    fetch(T.base + "/full").then(r => r.json()).then(all => {
+      const rows = all[what.slice(5)];
+      if (!rows.length) { document.getElementById("said").textContent = "Nothing to export yet."; return; }
+      const columns = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
+      const cell = x => { x = x === undefined || x === null ? "" : String(x); if (/^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+      saveFile("knotly-" + what.slice(5) + ".csv", "\ufeff" + [columns].concat(rows.map(r => columns.map(k => r[k]))).map(r => r.map(cell).join(",")).join("\r\n") + "\r\n", "text/csv");
+    });
+  });
+}
+// the settings menu closes after a choice or a click elsewhere
+const menu = document.getElementById("menu");
+document.getElementById("gear").addEventListener("click", ev => { ev.stopPropagation(); menu.classList.toggle("open"); });
+menu.addEventListener("click", ev => { ev.stopPropagation(); if (ev.target.tagName === "BUTTON") menu.classList.remove("open"); });
+menu.addEventListener("change", () => menu.classList.remove("open"));
+document.addEventListener("click", () => menu.classList.remove("open"));
+document.getElementById("send").addEventListener("click", () => {
+  const said = document.getElementById("said");
+  fetch(T.base + "/send", {method: "POST"}).then(r => r.json())
+    .then(r => { said.textContent = r.ok ? r.note || "In R: " + r.what : r.error; })
+    .catch(() => { said.textContent = "R did not answer"; })
+    .finally(() => setTimeout(() => { said.textContent = ""; }, 8000));
+});
+const toggle = (id, on) => document.getElementById(id).classList.toggle("on", on);
+document.getElementById("hide").addEventListener("click", () => { hidden = !hidden; document.body.classList.toggle("hide", hidden); toggle("hide", hidden); });
+document.getElementById("freeze").addEventListener("click", () => { frozen = !frozen; snap = last; document.body.classList.toggle("freeze", frozen); toggle("freeze", frozen); render(); });
+document.getElementById("names").addEventListener("click", () => { names = !names; toggle("names", names); render(); });
+toggle("names", names);
+document.getElementById("close").addEventListener("click", () => {
+  if (open && !confirm("Close entries? Nobody can change their drawing any more (you can reopen).")) return;
+  fetch(T.base + (open ? "/close" : "/open"), {method: "POST"}).then(poll);
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") document.getElementById("mclose").click(); });
+
+// aliases or no names: real names come from R only when asked for here
+let real = false, people = false;
+if (T.show === "none") document.getElementById("names").style.display = "none";
+if (T.show === "alias") document.getElementById("real").style.display = "";
+document.getElementById("real").addEventListener("click", () => {
+  if (!real && !confirm("Show the real names on this screen?")) return;
+  real = !real; toggle("real", real);
+  if (frozen) document.getElementById("freeze").click();
+  poll();
+});
+let busy = false;
+function poll() {
+  if (busy) return;
+  busy = true;
+  fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0) + "&view=" + pick.view + "&groups=" + (pick.colour === "grp" ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
+    .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the class stopped?)"; })
+    .finally(() => { busy = false; });
+}
+setInterval(poll, 1500);
+poll();
+</script>
+</body>
+</html>
