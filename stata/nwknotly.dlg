@@ -1,0 +1,255 @@
+VERSION 17
+INCLUDE _std_large
+SYNCHRONOUS_ONLY
+DEFINE _dlgwd 640
+DEFINE _dlght 420
+INCLUDE header
+
+HELP hlp1, view("help nwknotly")
+RESET res1
+
+SCRIPT POSTINIT
+BEGIN
+	main.rb_shared.seton
+	script shared
+END
+
+DIALOG main, title("nwknotly - Collect a network") tabtitle("Session")
+BEGIN
+  GROUPBOX gb_do 10 10 620 80, label("What to do")
+  RADIO rb_shared 25 32 290 ., first label("Start a session: one network together") onclickon(script shared)
+  RADIO rb_ego 325 32 290 ., label("Start a session: personal networks") onclickon(script ego)
+  RADIO rb_get 25 60 290 ., label("Get the latest result") onclickon(script result)
+  RADIO rb_file 325 60 290 ., last label("Open a saved file") onclickon(script file)
+
+  TEXT tx_ros 15 104 250 ., label("Names, or a string variable with them")
+  EDIT ed_ros 275 104 355 ., nomem
+  TEXT tx_tit 15 134 250 ., label("Title")
+  EDIT ed_tit 275 134 355 ., nomem
+  TEXT tx_que 15 164 250 ., label("Question")
+  EDIT ed_que 275 164 355 ., nomem
+  TEXT tx_rou 15 194 250 ., label(`"Or several questions: name "text" ..."')
+  EDIT ed_rou 275 194 355 ., nomem
+  TEXT tx_abo 15 224 250 ., label(`"About each person: "name: choices" ..."')
+  EDIT ed_abo 275 224 355 ., nomem
+  CHECKBOX ck_dir 15 254 290 ., label("Ties have a direction (no names given)")
+  CHECKBOX ck_noid 325 254 300 ., label("Participants give no name (no names given)")
+  TEXT tx_ask 15 284 250 ., label("How to write one's own name")
+  EDIT ed_ask 275 284 355 ., nomem
+
+  TEXT tx_file 15 314 250 ., label("Saved file")
+  FILE fi_file 275 314 355 ., label("Browse...") filter("knotly files (*.nwdraw)|*.nwdraw|All files (*.*)|*.*") nomem
+  TEXT tx_name 15 346 250 ., label("Name of the network in Stata")
+  EDIT ed_name 275 346 355 ., nomem
+  CHECKBOX ck_rep 15 374 290 ., label("Overwrite a network of that name")
+  CHECKBOX ck_clear 325 374 300 ., label("Clear networks and data first")
+END
+
+DIALOG screen, tabtitle("Screen and privacy")
+BEGIN
+  TEXT tx_show 15 16 250 ., label("Names on your screen")
+  COMBOBOX cb_show 275 16 180 ., dropdownlist contents(showlist) nomem
+  TEXT tx_col 15 46 250 ., label("Colour by (a question about people)")
+  EDIT ed_col 275 46 180 ., nomem
+  TEXT tx_shp 15 76 250 ., label("Shape by")
+  EDIT ed_shp 275 76 180 ., nomem
+  TEXT tx_siz 15 106 250 ., label("Size by (or: chosen)")
+  EDIT ed_siz 275 106 180 ., nomem
+  CHECKBOX ck_pin 15 144 290 ., label("Participants type a PIN")
+  CHECKBOX ck_cod 325 144 300 ., label("A personal code for everybody")
+  TEXT tx_con 15 176 250 ., label("Consent text shown first")
+  EDIT ed_con 275 176 355 ., nomem
+  TEXT tx_rel 15 206 250 ., label("Your own relay (empty: the public one)")
+  EDIT ed_rel 275 206 355 ., nomem
+  CHECKBOX ck_now 15 238 600 ., label("Do not wait for the result (get it later)")
+END
+
+LIST showlist
+BEGIN
+	names
+	alias
+	none
+END
+
+SCRIPT shared
+BEGIN
+	script session
+	main.ed_ros.enable
+	main.ed_rou.enable
+	main.ed_abo.enable
+	main.ck_dir.enable
+	main.ck_noid.enable
+	main.ed_ask.disable
+END
+
+SCRIPT ego
+BEGIN
+	script session
+	main.ed_ros.disable
+	main.ed_rou.disable
+	main.ed_abo.disable
+	main.ck_dir.disable
+	main.ck_noid.disable
+	main.ed_ask.enable
+END
+
+SCRIPT session
+BEGIN
+	main.ed_tit.enable
+	main.ed_que.enable
+	main.fi_file.disable
+END
+
+SCRIPT result
+BEGIN
+	script nosession
+	main.fi_file.disable
+END
+
+SCRIPT file
+BEGIN
+	script nosession
+	main.fi_file.enable
+END
+
+SCRIPT nosession
+BEGIN
+	main.ed_ros.disable
+	main.ed_tit.disable
+	main.ed_que.disable
+	main.ed_rou.disable
+	main.ed_abo.disable
+	main.ck_dir.disable
+	main.ck_noid.disable
+	main.ed_ask.disable
+END
+
+PROGRAM command
+BEGIN
+	if main.rb_get {
+		put "nwknotly get"
+		beginoptions
+			optionarg main.ed_name
+			option main.ck_rep
+			option main.ck_clear
+		endoptions
+	}
+	if main.rb_file {
+		require main.fi_file
+		put "nwknotly using " `"""' main.fi_file `"""'
+		beginoptions
+			optionarg main.ed_name
+			option main.ck_rep
+			option main.ck_clear
+		endoptions
+	}
+	if main.rb_shared {
+		put "nwknotly shared, "
+		if main.ed_ros {
+			put " roster(" main.ed_ros ")"
+		}
+		if main.ed_tit {
+			put " title(" main.ed_tit ")"
+		}
+		if main.ed_que {
+			put " question(" main.ed_que ")"
+		}
+		if main.ed_rou {
+			put " rounds(" main.ed_rou ")"
+		}
+		if main.ed_abo {
+			put " about(" main.ed_abo ")"
+		}
+		if main.ck_dir {
+			put " directed"
+		}
+		if main.ck_noid {
+			put " noidentify"
+		}
+		if screen.cb_show {
+			put " show(" screen.cb_show ")"
+		}
+		if screen.ed_col {
+			put " colorby(" screen.ed_col ")"
+		}
+		if screen.ed_shp {
+			put " shapeby(" screen.ed_shp ")"
+		}
+		if screen.ed_siz {
+			put " sizeby(" screen.ed_siz ")"
+		}
+		if screen.ck_pin {
+			put " pin"
+		}
+		if screen.ck_cod {
+			put " codes"
+		}
+		if screen.ed_con {
+			put " consent(" `"""' screen.ed_con `"""' ")"
+		}
+		if screen.ed_rel {
+			put " relay(" screen.ed_rel ")"
+		}
+		if screen.ck_now {
+			put " nowait"
+		}
+		if main.ed_name {
+			put " name(" main.ed_name ")"
+		}
+		if main.ck_rep {
+			put " replace"
+		}
+		if main.ck_clear {
+			put " nwclear"
+		}
+	}
+	if main.rb_ego {
+		put "nwknotly ego, "
+		if main.ed_tit {
+			put " title(" main.ed_tit ")"
+		}
+		if main.ed_que {
+			put " question(" main.ed_que ")"
+		}
+		if main.ed_ask {
+			put " askname(" main.ed_ask ")"
+		}
+		if screen.cb_show {
+			put " show(" screen.cb_show ")"
+		}
+		if screen.ed_col {
+			put " colorby(" screen.ed_col ")"
+		}
+		if screen.ed_shp {
+			put " shapeby(" screen.ed_shp ")"
+		}
+		if screen.ed_siz {
+			put " sizeby(" screen.ed_siz ")"
+		}
+		if screen.ck_pin {
+			put " pin"
+		}
+		if screen.ck_cod {
+			put " codes"
+		}
+		if screen.ed_con {
+			put " consent(" `"""' screen.ed_con `"""' ")"
+		}
+		if screen.ed_rel {
+			put " relay(" screen.ed_rel ")"
+		}
+		if screen.ck_now {
+			put " nowait"
+		}
+		if main.ed_name {
+			put " name(" main.ed_name ")"
+		}
+		if main.ck_rep {
+			put " replace"
+		}
+		if main.ck_clear {
+			put " nwclear"
+		}
+	}
+	stata
+END

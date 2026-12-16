@@ -17,6 +17,9 @@
 {marker syntax}{...}
 {title:Syntax}
 
+{p 8 17 2}
+{cmd:db nwknotly} opens a dialog.{p_end}
+
 {pstd}Start a session{p_end}
 
 {p 8 17 2}
