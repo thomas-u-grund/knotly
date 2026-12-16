@@ -68,6 +68,17 @@ check your university's rules before using the answers for research.
 
 `./build.sh` rebuilds the pages and copies them into `docs/`, `selfhost/` and `stata/`.
 
+## Privacy and responsibility
+
+**You are responsible for the data you collect with knotly**: informing participants, consent where needed, ethics
+approval, storage and deletion.
+
+The public relay (`relay.knotly.workers.dev`), used unless you choose another, is meant for **teaching and for
+trying knotly out**. It is operated by Thomas U. Grund on Cloudflare. Messages pass through it encrypted, names and
+answers are not written there, and request logs are off; it processes IP addresses, class codes, times and message
+sizes to deliver them. No guarantee of availability. **For a research study, host your own relay**
+([selfhost/](selfhost/)), or use the survey question, which needs none.
+
 ## Author
 
 Thomas U. Grund, RWTH Aachen University. GPL-3.
