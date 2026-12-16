@@ -1236,10 +1236,20 @@ if (T.client === "web") {
         .catch(() => { close(); document.getElementById("said").textContent = to + " did not answer"; });
     }
   });
+  const png = add("button", "Save the picture (PNG)");        // stays open: the picture is not the data
+  png.addEventListener("click", () => {
+    const select = document.getElementById("export");
+    select.value = "png"; select.dispatchEvent(new Event("change"));
+    png.textContent = "Picture saved ✓";
+  });
   add("button", "Exit without saving").addEventListener("click", leave);
   add("button", "Cancel").addEventListener("click", close);
   document.body.appendChild(ask);
-  button.addEventListener("click", () => ask.classList.add("open"));
+  button.addEventListener("click", () => {
+    png.style.display = document.querySelector("#big svg") ? "" : "none";   // small drawings have no one picture
+    png.textContent = "Save the picture (PNG)";
+    ask.classList.add("open");
+  });
   ask.addEventListener("click", ev => { if (ev.target === ask && box.querySelector("button")) close(); });
 }
 </script>
