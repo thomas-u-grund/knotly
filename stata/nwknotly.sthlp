@@ -71,9 +71,9 @@
 
 
 {pstd}A file with many personal networks is loaded whole, as {cmd:ego1}, {cmd:ego2}, ..., if memory is empty or with
-{opt nwclear}; {cmd:nwsave} then keeps them in one {cmd:.nwdta} file. Frame {cmd:knotly_alters} has, for every
-drawing, who drew it and where each person was placed (x, y, ring, sector, tied). It is also saved as
-{cmd:knotly_alters.dta} in the folder of {opt saving()}, because {cmd:nwsave} does not keep frames.{p_end}
+{opt nwclear}; {cmd:nwsave} then keeps everything in one {cmd:.nwdta} file. A person in the third drawing is the node
+{it:name}{cmd:_3}; the variables {cmd:person} and {cmd:drawing} say who and where, {cmd:nwd_x}, {cmd:nwd_y} and
+{cmd:nwd_ring} where they were placed.{p_end}
 
 
 {marker description}{...}
@@ -121,8 +121,8 @@ student who finished sees them, and the network {it:name}{cmd:_consensus} the ti
 who judged a pair believe in.
 
 {pstd}
-An ego class is loaded as {cmd:ego1}, {cmd:ego2}, ... (if memory is empty, or with {opt nwclear}); the files of the
-single drawings are kept in the folder {opt saving()} (default {cmd:knotly-ego}).
+An ego class is loaded as {cmd:ego1}, {cmd:ego2}, ...; see above. With {opt saving(folder)} the single drawings are
+also written to that folder.
 
 
 {title:For research}

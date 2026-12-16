@@ -26,18 +26,11 @@ nwsave myclass, replace</code></pre>
 <h2>Personal networks</h2>
 <p>All drawings are loaded together, as networks <code>ego1</code>, <code>ego2</code>, ..., and saved into one file:</p><pre><code>nwknotly get, nwclear
 nwds
-nwsave egonets, replace
-frame knotly_alters: list in 1/5</code></pre>
-<p>Stata keeps one row of data per name, so what differs between drawings is in the frame <code>knotly_alters</code>: the drawing, the person's ring and sector on the map, and whether they are tied to the participant. The participant is not a node in their own network.</p>
-<h3>Positions and rings</h3>
-<p>The table is also saved as <code>knotly_alters.dta</code> in the folder of the drawings (<code>knotly-ego</code> unless you give <code>saving()</code>), because <code>nwsave</code> does not keep it.</p>
-<pre><code>use knotly-ego/knotly_alters, clear
-list participant name ring sector tied if drawing == 3
-tab ring tied
-
-// one person's map, drawn where they placed everybody
-nwdraw using "knotly-ego/ego3.nwdraw", name(ego3) nwclear
-nwplot ego3, nodexy(nwd_x nwd_y) label(_nwnode)</code></pre>
+nwsave egonets, replace</code></pre>
+<p>The one file holds everything. A person in the third drawing is the node <code>name_3</code>, and the variables say the rest: <code>person</code> (their name), <code>drawing</code>, <code>nwd_x</code> and <code>nwd_y</code> (position), <code>nwd_ring</code> (1 is closest), and <code>nwd_ego</code> (tied to the participant). The participant is not a node in their own network.</p>
+<pre><code>nwuse egonets
+list person nwd_ring nwd_ego if drawing == 3
+nwplot ego3, nodexy(nwd_x nwd_y) label(person)</code></pre>
 
 <h2>Files from the web screen</h2><pre><code>cd ~/Downloads
 nwknotly using &quot;knotly-network.nwdraw&quot;, nwclear     // the merged network

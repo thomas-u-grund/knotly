@@ -14,15 +14,27 @@ assert r(nodes) == 3 & r(ties) == 2
 tempfile f
 nwknotly using cscripts/data/ego.nwdraw, saving("`f'_egos")
 assert r(drawings) == 3
-frame knotly_alters: assert drawing[_N] == 3
-nwknotly using cscripts/data/ego.nwdraw, saving("`f'_egos") nwclear
-nwds
-assert wordcount("`r(netlist)'`r(networks)'") >= 1
+nwclear
+nwknotly using cscripts/data/ego.nwdraw
+assert r(drawings) == 3
+capture confirm file knotly-ego/ego1.nwdraw
+assert _rc
 nwname ego2
 assert r(nodes) == 2
-confirm file "`f'_egos/knotly_alters.dta"
-nwdraw using "`f'_egos/ego2.nwdraw", name(ego2) nwclear
+quietly count if drawing == 2
+assert r(N) == 2
+confirm variable person nwd_x nwd_ring
+tempfile one
+nwsave "`one'", replace
+nwclear
+nwuse "`one'"
+nwname ego2
 assert r(nodes) == 2
+confirm variable person drawing nwd_x nwd_ring
+set obs `=_N+1'
+capture noisily nwknotly using cscripts/data/ego.nwdraw
+assert _rc == 4
+nwclear
 
 capture noisily nwknotly shared, roster(Solo)
 assert _rc == 198

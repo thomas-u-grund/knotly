@@ -252,36 +252,52 @@ program define _nwknotly_load, rclass
 	local file `file'
 	mata: _nwk_read(st_local("file"))
 	if `ego' {
-		if `"`saving'"' == "" local saving "knotly-ego"
+		// everybody's drawing as a network of its own, ego1, ego2, ...; nwsave keeps them all in one file
+		local keep = `"`saving'"' != ""
+		local can = ("`nwclear'" != "") | (c(k) == 0 & c(N) == 0)
+		if !`can' & !`keep' {
+			di as err "these are `n' networks; add {bf:nwclear} to load them (the data in memory are removed)"
+			exit 4
+		}
+		capture findfile nwdraw.ado
+		if _rc & !`keep' {
+			di as err "nwknotly needs nwcommands 3.57.1 or later (the command nwdraw was not found)"
+			exit 111
+		}
+		local nwdraw = !_rc
+		if !`keep' {
+			tempfile t
+			local saving `"`t'_ego"'
+		}
 		mata: _nwk_mkdir(st_local("saving"))
 		mata: _nwk_split_ego(st_local("saving"))
-		mata: _nwk_alters()
-		capture frame knotly_alters: destring drawing group x y ring tied, replace
-		// nwsave does not keep a frame, so the table goes to disk next to the drawings
-		capture frame knotly_alters: quietly save "`saving'/knotly_alters.dta", replace
 		mata: mata drop _nwk_lines
 		return scalar drawings = `n'
-		return local folder `"`saving'"'
-		// all into memory as ego1, ego2, ... where that costs nobody their data
-		capture findfile nwdraw.ado
-		local can = !_rc & (("`nwclear'" != "") | (c(k) == 0 & c(N) == 0))
-		if `can' {
+		if `keep' return local folder `"`saving'"'
+		if `can' & `nwdraw' {
 			nwclear
 			local loaded 0
 			forvalues i = 1/`n' {
 				capture quietly nwdraw using "`saving'/ego`i'.nwdraw", name(ego`i')
 				if !_rc local ++loaded
+				// nwdraw cuts text to the width the first drawing gave a variable: make room before the next one
+				foreach v in person participant nwd_sector {
+					capture confirm string variable `v', exact
+					if !_rc quietly recast str244 `v'
+				}
 			}
-			// one row of data belongs to a name, not to a drawing: what differs between drawings is in the frame
-			capture drop nwd_*
-			capture drop participant
-			di as txt _n "`loaded' networks in memory: " as res "ego1" as txt " to " as res "ego`n'" as txt ". All in one file: {bf:nwsave} {it:filename}"
+			foreach v in person participant nwd_sector {
+				capture quietly compress `v'
+			}
+			di as txt _n "`loaded' networks: " as res "ego1" as txt " to " as res "ego`n'" as txt ". All in one file: {bf:nwsave} {it:filename}"
+			di as txt "Each person has a row per drawing, with {res:person}, {res:drawing}, position ({res:nwd_x}, {res:nwd_y}) and {res:nwd_ring}."
 		}
-		else {
-			di as txt _n "`n' drawings, one file each in " as res `"`saving'"' as txt ". With {bf:nwclear} they are all loaded at once."
+		if !`keep' {
+			forvalues i = 1/`n' {
+				capture erase "`saving'/ego`i'.nwdraw"
+			}
+			capture rmdir "`saving'"
 		}
-		di as txt "Who drew them, and where each person was placed (x, y, ring, sector): frame {res:knotly_alters},"
-		di as txt "also saved as " as res `"`saving'/knotly_alters.dta"'
 		exit
 	}
 	capture findfile nwdraw.ado
@@ -569,24 +585,20 @@ void _nwk_read(string scalar file)
 }
 
 // one .nwdraw file for each student of an ego class
-// every person in every drawing, one line each, for the frame knotly_alters
-void _nwk_alters()
+// "Anna" in the third drawing is the node "Anna_3": what is known about her there stays apart from what is
+// known in other drawings; the variables person and drawing keep who and where
+string scalar _nwk_own(string scalar line, real scalar k)
 {
-	external string colvector _nwk_lines
-	string colvector keep
-	string scalar line, head
-	real scalar i, j, k, p
+	string scalar rest, name
+	real scalar p
 
-	keep = _nwk_lines
-	_nwk_lines = J(0, 1, "")
-	k = 0
-	for (i = 1; i <= rows(keep); i++) {
-		line = keep[i]
-		if (substr(line, 1, 2) == "E" + char(9)) k++
-		if (substr(line, 1, 2) == "N" + char(9)) _nwk_lines = _nwk_lines \ ("Q" + char(9) + strofreal(k) + substr(line, 2, .))
-	}
-	_nwk_frame("knotly_alters", ("drawing", "name", "group", "x", "y", "ring", "sector", "shape", "tied", "participant"), "Q")
-	_nwk_lines = keep
+	if (line == "A" | substr(line, 1, 2) == "A" + char(9)) return(line + char(9) + "person" + char(9) + "drawing")
+	if (substr(line, 1, 2) != "N" + char(9)) return(line)
+	rest = substr(line, 3, .)
+	p = strpos(rest, char(9))
+	if (!p) return(line)
+	name = substr(rest, 1, p - 1)
+	return("N" + char(9) + name + "_" + strofreal(k) + substr(rest, p, .) + char(9) + name + char(9) + strofreal(k))
 }
 void _nwk_split_ego(string scalar folder)
 {
@@ -606,7 +618,7 @@ void _nwk_split_ego(string scalar folder)
 				fh = fopen(f, "w")
 			}
 		}
-		else if (fh >= 0) fput(fh, _nwk_lines[i])
+		else if (fh >= 0) fput(fh, _nwk_own(_nwk_lines[i], k))
 	}
 	if (fh >= 0) fclose(fh)
 }
