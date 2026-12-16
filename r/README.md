@@ -5,9 +5,8 @@ their phones while it grows on your screen.
 
 ## Install
 
-
 ```r
-remotes::install_github("thomas-u-grund/knotly", subdir = "r")     # needs a GitHub token
+remotes::install_github("thomas-u-grund/knotly", subdir = "r")
 # or, from a clone:  R CMD INSTALL .
 ```
 
