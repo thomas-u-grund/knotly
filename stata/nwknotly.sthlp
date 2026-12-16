@@ -70,6 +70,11 @@
 {synoptline}
 
 
+{pstd}A file with many personal networks is loaded whole, as {cmd:ego1}, {cmd:ego2}, ..., if memory is empty or with
+{opt nwclear}; {cmd:nwsave} then keeps them in one {cmd:.nwdta} file. Frame {cmd:knotly_alters} has, for every
+drawing, who drew it and where each person was placed.{p_end}
+
+
 {marker description}{...}
 {title:Description}
 

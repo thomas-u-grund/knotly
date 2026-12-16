@@ -14,6 +14,12 @@ assert r(nodes) == 3 & r(ties) == 2
 tempfile f
 nwknotly using cscripts/data/ego.nwdraw, saving("`f'_egos")
 assert r(drawings) == 3
+frame knotly_alters: assert drawing[_N] == 3
+nwknotly using cscripts/data/ego.nwdraw, saving("`f'_egos") nwclear
+nwds
+assert wordcount("`r(netlist)'`r(networks)'") >= 1
+nwname ego2
+assert r(nodes) == 2
 nwdraw using "`f'_egos/ego2.nwdraw", name(ego2) nwclear
 assert r(nodes) == 2
 

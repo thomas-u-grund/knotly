@@ -255,13 +255,30 @@ program define _nwknotly_load, rclass
 		if `"`saving'"' == "" local saving "knotly-ego"
 		mata: _nwk_mkdir(st_local("saving"))
 		mata: _nwk_split_ego(st_local("saving"))
-		di as txt _n "`n' drawings, one file each in " as res `"`saving'"' as txt ". Open one with:"
-		forvalues i = 1/`n' {
-			di as txt `"  {stata nwdraw using "`saving'/ego`i'.nwdraw", name(ego`i') nwclear}"'
-		}
+		mata: _nwk_alters()
+		capture frame knotly_alters: destring drawing group x y ring tied, replace
+		mata: mata drop _nwk_lines
 		return scalar drawings = `n'
 		return local folder `"`saving'"'
-		mata: mata drop _nwk_lines
+		// all into memory as ego1, ego2, ... where that costs nobody their data
+		capture findfile nwdraw.ado
+		local can = !_rc & (("`nwclear'" != "") | (c(k) == 0 & c(N) == 0))
+		if `can' {
+			nwclear
+			local loaded 0
+			forvalues i = 1/`n' {
+				capture quietly nwdraw using "`saving'/ego`i'.nwdraw", name(ego`i')
+				if !_rc local ++loaded
+			}
+			// one row of data belongs to a name, not to a drawing: what differs between drawings is in the frame
+			capture drop nwd_*
+			capture drop participant
+			di as txt _n "`loaded' networks in memory: " as res "ego1" as txt " to " as res "ego`n'" as txt ". All in one file: {bf:nwsave} {it:filename}"
+		}
+		else {
+			di as txt _n "`n' drawings, one file each in " as res `"`saving'"' as txt ". With {bf:nwclear} they are all loaded at once."
+		}
+		di as txt "Who drew them, and where each person was placed: frame {res:knotly_alters}"
 		exit
 	}
 	capture findfile nwdraw.ado
@@ -549,6 +566,25 @@ void _nwk_read(string scalar file)
 }
 
 // one .nwdraw file for each student of an ego class
+// every person in every drawing, one line each, for the frame knotly_alters
+void _nwk_alters()
+{
+	external string colvector _nwk_lines
+	string colvector keep
+	string scalar line, head
+	real scalar i, j, k, p
+
+	keep = _nwk_lines
+	_nwk_lines = J(0, 1, "")
+	k = 0
+	for (i = 1; i <= rows(keep); i++) {
+		line = keep[i]
+		if (substr(line, 1, 2) == "E" + char(9)) k++
+		if (substr(line, 1, 2) == "N" + char(9)) _nwk_lines = _nwk_lines \ ("Q" + char(9) + strofreal(k) + substr(line, 2, .))
+	}
+	_nwk_frame("knotly_alters", ("drawing", "name", "group", "x", "y", "ring", "sector", "shape", "tied", "participant"), "Q")
+	_nwk_lines = keep
+}
 void _nwk_split_ego(string scalar folder)
 {
 	external string colvector _nwk_lines
