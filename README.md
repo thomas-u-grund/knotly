@@ -2,7 +2,7 @@
 
 # knotly
 
-A class builds a network together on their phones, and it grows on your screen. Then analyse it.
+Collect network data: live in a room, or inside your survey. For research and for teaching.
 
 <img src="img/teacher-screen.png" alt="The teacher's screen: a QR code and the network of the class" width="100%">
 
@@ -13,6 +13,11 @@ A class builds a network together on their phones, and it grows on your screen. 
 | **knotly web** | no software: fill in a form | [open the form](web/index.html) |
 | <img src="img/knotly-r-hex.png" alt="knotly R package" height="90"> | R package, results as `igraph` or `network` | [knotly-r](https://github.com/thomas-u-grund/knotly-r) |
 | <img src="img/nwknotly.png" alt="nwknotly" height="60"> | Stata, part of the nwcommands family | [nwknotly](https://github.com/thomas-u-grund/nwknotly) |
+
+## For research
+
+Consent before anything is recorded, personal codes, times, who reported each tie, and cognitive social structure.
+Or put the [network question into your survey](web/survey.html) (LimeSurvey, Qualtrics, other tools).
 
 ## R
 
