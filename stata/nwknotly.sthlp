@@ -68,7 +68,7 @@
 {synopt:{opt size:by(name)}}size by a question of {opt about()}, or {cmd:chosen}{p_end}
 {synopt:{opt tiec:olors(list)}}colours of the kinds of tie, as {it:#rrggbb}{p_end}
 {syntab:Technical}
-{synopt:{opt rel:ay(url)}}another relay{p_end}
+{synopt:{opt rel:ay(url)}}your own relay instead of the public one; see {browse "https://github.com/thomas-u-grund/knotly/blob/main/selfhost/README.md":how to run one}{p_end}
 {synopt:{opt nob:rowse}}write the page but do not open it{p_end}
 {synoptline}
 

@@ -503,6 +503,8 @@ A loaded class can be analysed but takes no new answers.
 Check that the phone has a connection and that the whole address, including the part after `#`, was opened.
 With `relay = FALSE` phones connect to your computer directly: same network, without "client isolation", which
 is common on university and guest Wi-Fi.
+This opens a port on your computer: use it on a private network only. To run your own relay instead, see
+`selfhost/README.md` in the knotly repository.
 
 **"The relay closed the class".** R was busy for more than a minute. Start a new class, or use
 `run_in = "browser"`.

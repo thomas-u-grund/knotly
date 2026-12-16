@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running knotly without the public relay</title><link rel="icon" href="../img/knotly-icon.png">
+<link rel="stylesheet" href="help.css"></head>
+<body><main>
+<nav><a href="../index.html">knotly</a><a href="web.html">knotly web</a><a href="r.html">R</a><a href="stata.html">Stata</a><a href="participants.html">Participants and your screen</a><a href="local.html" class="on">Without the public relay</a></nav>
+<h1>Running knotly without the public relay</h1>
+<p>Normally phones and your screen talk through the knotly relay on the internet, encrypted. You do not have to use it.</p>
+
+<h2>R: phones connect to your computer</h2>
+<pre><code>cl &lt;- knotly_class("shared", roster = c("Anna", "Ben", "Carla"), relay = FALSE)</code></pre>
+<p>The phones must be on the same network as your computer, and the network must let devices reach each other.
+Many university and guest Wi-Fi networks do not. In this mode the connection is <b>not encrypted</b>.</p>
+<p class="note"><b>This opens a port on your computer.</b> On a network where your computer has a public address, or
+without a firewall, others may be able to reach it while the session runs. Use it on a private network only, and end
+it with <code>knotly_stop(cl)</code>.</p>
+<p>To try it on your own computer only, run <code>options(knotly.listen = "127.0.0.1")</code> first.</p>
+
+<h2>Your own relay on your computer: trying it out</h2>
+<p>Stata and the web version need a relay. Download <a href="../knotly-selfhost.zip">knotly for your own server</a>,
+unzip it, and in that folder run (Python 3.8 or later):</p>
+<pre><code>python3 relay.py --web .</code></pre>
+<p>The web version is then at <code>http://127.0.0.1:8080</code>. To use the same relay from R or Stata:</p>
+<pre><code>cl &lt;- knotly_class("shared", roster = names, relay = "http://127.0.0.1:8080")</code></pre>
+<pre><code>nwknotly shared, roster(Anna Ben Carla) relay(http://127.0.0.1:8080)</code></pre>
+<p>This works <b>on that computer only</b>. Phones cannot join.</p>
+
+<h2>Your own relay on a server: a real session</h2>
+<p>Phones encrypt what they send, and browsers allow that only over HTTPS, so the server needs a name and a
+certificate. The <code>README.md</code> in the download shows both ways to set this up. Then:</p>
+<pre><code>cl &lt;- knotly_class("shared", roster = names, relay = "https://knotly.example.org")</code></pre>
+<pre><code>nwknotly shared, roster(Anna Ben) relay(https://knotly.example.org)</code></pre>
+<p>Web version: open <code>https://knotly.example.org</code>.</p>
+</main></body></html>
