@@ -93,7 +93,7 @@ networks from any source.{p_end}
 {pstd}
 {cmd:nwknotly} opens your class screen in the web browser. It shows a QR code; students scan it, answer on
 their phones, and the network grows on your screen. Stata is free while the class runs: the browser runs the
-class, so keep its tab open. Stata then waits: when you are done, press the arrow ({bf:Send to Stata}) on the
+class, so keep its tab open. Stata then waits: when you are done, press {bf:Send to Stata} on the
 screen and the network is loaded, with {opt name()}, {opt replace}, {opt nwclear} and {opt saving()} as given.
 {bf:Break} ends the waiting, not the class. Stata does not wait with {opt nowait}, {opt nobrowse} or {opt codes}
 (so that you can list the codes first); type {cmd:nwknotly get} then.
@@ -105,15 +105,29 @@ their ties. Without it, {cmd:nwknotly shared} is one canvas on which all draw to
 
 {pstd}
 Phones and your browser talk through a relay, so phones only need internet. {cmd:nwknotly} needs
-nwcommands 3.57.1 or later.
+nwcommands 3.57.1 or later; {cmd:nwknotly merge} also needs {helpb nwegomerge}.
 
 
 {marker options}{...}
 {title:Remarks on the screen}
 
 {pstd}
-The buttons on your screen freeze the picture, close entries, show the QR code, and behind the gear change the
-layout and colours, export the network, replay how it grew, and release a name that the wrong person took.
+The buttons at the top of your screen are: {bf:Send to Stata}, freeze the picture, close entries, show or hide
+the QR code, the gear for settings, and {bf:Exit}. With several questions there are also buttons for {bf:All} and for
+each question, to show one network at a time.
+
+{pstd}
+Pinch on a trackpad or touch screen to zoom, or use {bf:+} and {bf:-}; drag the empty space to move, and press
+{bf:Fit} to see everything. Nodes become smaller the more people there are.
+
+{pstd}
+Behind the gear: the layout (by default arranged by ties), colours, shapes and sizes, {bf:Node size} and
+{bf:Name size}, the export files, replay, {bf:Who joined} (release a name that the wrong person took), and
+{bf:Practice with invented people}. Practice fills the screen with made-up people who join one by one; nothing is
+sent or stored, and the real answers stay as they are. Press {bf:Practice - stop} to go back.
+
+{pstd}
+{bf:Exit} asks first: send the result to Stata and leave, save the picture as PNG, leave without saving, or stay.
 
 
 {marker results}{...}
@@ -165,7 +179,7 @@ university's rules before using the answers for research.
 {title:Examples}
 
 {phang2}{cmd:. nwknotly shared, roster(Anna Ben Carla David Emma) nwclear}{p_end}
-{phang2}{it:(press the arrow on the screen when you are done)}{p_end}
+{phang2}{it:(press Send to Stata on the screen when you are done)}{p_end}
 {phang2}{cmd:. nwplot knotly, label(_nwnode)}{p_end}
 
 {pstd}Names from a variable, two questions, and something about the students{p_end}

@@ -37,6 +37,7 @@ section { padding: 88px 0 0; } .head { text-align: center; max-width: 700px; mar
 .phone { max-width: 290px; margin: 0 auto; border-radius: 34px; border: 9px solid var(--ink); }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; counter-reset: step; }
 .step { border: 1px solid var(--line); border-radius: 20px; padding: 26px; counter-increment: step; }
+.tools { counter-reset: none; } .tools .step { background: #fbfbfc; } .tools .step::before { content: none; }
 .step::before { content: counter(step); display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--orange); font-weight: 800; margin-bottom: 14px; }
 .step p { margin: 0; color: var(--soft); }
 .code { display: grid; gap: 8px; max-width: 900px; margin: 0 auto; }
@@ -83,7 +84,17 @@ footer { border-top: 1px solid var(--line); margin-top: 70px; padding: 30px 0 44
 <p>Everyone draws the people around them. Each drawing appears on your screen as a small network of its own, without names, and you can merge them live.</p></div></div>
 </div></section>
 
-<section id="ways" style="padding-top:20px"><div class="wrap">
+<section style="padding-top:20px"><div class="wrap">
+<div class="head"><h2>Made for the projector</h2><p>Everything you need while the room is watching.</p></div>
+<div class="steps tools">
+<div class="step"><h3>One question at a time</h3><p>Ask several network questions and switch between them, or show all ties together.</p></div>
+<div class="step"><h3>Zoom and size</h3><p>Pinch to zoom and drag to move. Nodes shrink as the network grows, and you can set node and name size.</p></div>
+<div class="step"><h3>Practice first</h3><p>Invented people join one by one. Nothing is sent or stored, so you can rehearse, or show it when the network fails.</p></div>
+<div class="step"><h3>Nothing lost</h3><p>Save your settings and class list for next time. When you leave, you are asked whether to save the results and the picture.</p></div>
+</div>
+</div></section>
+
+<section id="ways"><div class="wrap">
 <div class="head"><h2>Three ways to use it</h2><p>The same screen and the same phones. Choose where you want the data.</p></div>
 <div class="cards">
 <div class="card"><div class="logo"><img src="img/knotly-web.png" alt="knotly web"></div><p>No software. Paste or upload your class list and start. Save the network for R, Stata, Gephi or a spreadsheet.</p><p class="links"><a href="web/index.html">Open the form</a> · <a href="help/web.html">Tutorial</a></p></div>

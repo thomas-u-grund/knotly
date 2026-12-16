@@ -100,6 +100,9 @@ body.net #big svg { overflow: hidden; touch-action: none; }
 #exitask h2 { margin: 0; font-size: 22px; } #exitask p { margin: 0 0 8px; color: #5b6876; }
 #exitask button { font: inherit; padding: 10px; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; cursor: pointer; }
 #exitask button:first-of-type { background: #1d2733; border-color: #1d2733; color: #fff; font-weight: 600; }
+#practiceflag { display: none; font: inherit; font-size: 14px; font-weight: 700; padding: 5px 14px; border: 0; border-radius: 999px; background: #ff8f00; color: #1d2733; cursor: pointer; }
+body.practice #practiceflag { display: inline-block; }
+body.practice #send, body.practice #close, body.practice #export, body.practice #exporting, body.practice #people, body.practice #real { display: none !important; }
 </style>
 </head>
 <body>
@@ -1178,10 +1181,78 @@ document.getElementById("real").addEventListener("click", () => {
   poll();
 });
 let busy = false;
+// ---- practice: invented people who join one after the other. All of it is made here in the page: nothing is sent,
+// nothing is stored, real answers stay as they are, and it goes on when the network is down
+let practice = null;
+const NAMES = ("Amira Ben Carla David Elif Finn Greta Hassan Ida Jonas Kim Lena Marco Nadia Omar Pia Quinn Rosa Sami Tara Uli " +
+  "Vera Wim Xenia Yusuf Zoe Alex Bea Carl Dina Emil Fatima Gero Hana Ivan Jana Kofi Lucia Milan Nora").split(" ");
+function invented(size) {
+  const pick1 = list => list[Math.floor(Math.random() * list.length)];
+  const kinds = (T.kinds || []).length, about = T.about || [];
+  const people = Array.from({length: size}, (_, i) => ({id: "practice" + i, name: NAMES[i % NAMES.length] + (i < NAMES.length ? "" : " " + (1 + Math.floor(i / NAMES.length))),
+    group: 1, shape: 1, x: 90 + 720 * Math.random(), y: 90 + 620 * Math.random(), student: false,
+    camp: i % 3}));
+  // those who are tied often are alike: an answer goes with the circle somebody belongs to, mostly
+  people.forEach(v => { v.about = about.reduce((o, q) => (o[q.name] = !q.choices.length ? "" : Math.random() < .8 ? q.choices[v.camp % q.choices.length] : pick1(q.choices), o), {}); });
+  const drawings = [], ties = [], chosen = people.map(() => 1);
+  let joined = 0;
+  const join = () => {
+    const i = joined++, me = people[i];
+    me.student = true;
+    for (let k = kinds ? 1 : 0; k <= kinds; k++) {
+      const others = people.map((_, j) => j).filter(j => j !== i && (T.roster || j < i));
+      for (let c = 1 + Math.floor(Math.random() * (kinds > 1 ? 2 : 3)); c > 0 && others.length; c--) {
+        const weight = others.map(j => chosen[j] * (people[j].camp === me.camp ? 6 : 1));     // circles, and some popular people
+        let r = Math.random() * weight.reduce((x, y) => x + y, 0), n = 0;
+        while ((r -= weight[n]) > 0) n++;
+        const j = others.splice(n, 1)[0];
+        chosen[j]++; ties.push({a: me.id, b: people[j].id, kind: k, t: ties.length + 1});
+      }
+      if (!kinds) break;
+    }
+    if (T.mode === "ego") {                                  // everybody's own drawing, with names that overlap
+      const alters = [], names = NAMES.filter(n => n !== me.name);
+      for (let c = 3 + Math.floor(Math.random() * 5); c > 0; c--) alters.push(names.splice(Math.floor(Math.random() * names.length), 1)[0]);
+      const at = () => { const a = 2 * Math.PI * Math.random(), r = 25 + 70 * Math.random(); return [r * Math.sin(a), r * Math.cos(a)]; };
+      const between = [];
+      alters.forEach((_, a) => alters.forEach((_, b) => { if (a < b && Math.random() < .2) between.push([a, b, 0]); }));
+      drawings.push({number: i + 1, final: false, view: {me: me.name, map: T.map, rings: 3, sectors: ["family", "friends", "work", "others"], directed: T.directed,
+        nodes: alters.map(n => at().concat([1, 1, 1, n])), ties: between}});
+      if (i > 0) drawings[i - 1].final = true;
+    } else drawings.push({number: i + 1, final: true, view: null});
+  };
+  return () => {                                             // one look: one or two more have come
+    for (let n = 1 + (Math.random() < .5); n > 0 && joined < size; n--) join();
+    if (joined === size && drawings.length) drawings[drawings.length - 1].final = true;
+    const nodes = T.roster ? people : people.slice(0, joined);
+    return {open: true, students: drawings.slice(), shared: {nodes: nodes.map(v => Object.assign({}, v)), ties: ties.slice()}};
+  };
+}
+function fresh() { pos = new Map(); pinned = new Set(); arranged = ""; onScreen.clear(); fit(); }
+function startPractice() {
+  const size = T.roster && last ? Math.min(150, Math.max(8, last.shared.nodes.length)) : 30;       // as large as the class
+  practice = invented(size); document.body.classList.add("practice"); frozen = false; document.body.classList.remove("freeze");
+  document.getElementById("menu").classList.remove("open"); fresh(); poll();
+}
+function stopPractice() {
+  practice = null; document.body.classList.remove("practice"); last = null; fresh();
+  document.getElementById("big").textContent = ""; document.getElementById("wall").textContent = ""; document.getElementById("stats").textContent = "";
+  poll();
+}
+{
+  const item = document.createElement("button"), flag = document.createElement("button");
+  item.id = "practicestart"; item.textContent = "Practice with invented people"; item.title = "a rehearsal: nothing is sent or stored";
+  item.addEventListener("click", () => practice ? stopPractice() : startPractice());
+  document.getElementById("menu").appendChild(item);
+  flag.id = "practiceflag"; flag.textContent = "Practice · stop"; flag.title = "Back to the real class";
+  flag.addEventListener("click", stopPractice);
+  document.getElementById("stats").before(flag);
+}
 function poll() {
+  if (practice) { last = practice(); render(); return; }
   if (busy) return;
   busy = true;
-  fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0) + "&view=" + pick.view + "&groups=" + (pick.colour === "grp" ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
+  fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0) + "&view=" + pick.view + "&groups=" + (pick.colour === "grp" ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { if (!practice) { last = st; render(); } })
     .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the class stopped?)"; })
     .finally(() => { busy = false; });
 }
