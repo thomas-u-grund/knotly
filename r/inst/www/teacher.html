@@ -81,6 +81,12 @@
 #rounds { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 #rounds button { font: inherit; font-size: 14px; padding: 5px 14px; border: 1px solid #c3ccd5; border-radius: 999px; background: #fff; color: #1d2733; cursor: pointer; }
 #rounds button[aria-pressed="true"] { background: #1d2733; border-color: #1d2733; color: #fff; }
+#menu .slide { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+#zoom { display: none; position: fixed; right: 20px; bottom: 20px; gap: 4px; z-index: 2; }
+body.net:not(.hide) #zoom { display: flex; }
+#zoom button { font: inherit; font-size: 16px; min-width: 38px; height: 34px; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; cursor: pointer; }
+#zoom button:disabled { color: #a9b2bc; }
+body.net #big svg { overflow: hidden; touch-action: none; }
 </style>
 </head>
 <body>
@@ -112,6 +118,8 @@
       <select id="view" style="display:none" title="whose picture of the network"><option value="">Ties: as people report them</option><option value="consensus">Ties: as others see them (consensus)</option></select>
       <select id="shape" style="display:none" title="what the shapes show"><option value="">Shape: all the same</option></select>
       <select id="size" style="display:none" title="what the sizes show"><option value="">Size: all the same</option><option value="chosen">Size: times chosen</option></select>
+      <label class="slide">Node size <input type="range" id="nodesize" min="0.4" max="2.5" step="0.1"></label>
+      <label class="slide">Name size <input type="range" id="labelsize" min="0.5" max="3" step="0.1"></label>
       <div id="tiecolours" style="display:none"></div>
       <div id="nodecodes"></div>
       <select id="export" style="display:none" title="save what the screen shows as a file">
@@ -144,6 +152,7 @@
 <div id="wall"></div>
 <div id="stage">
 <div id="big"></div>
+<div id="zoom"><button id="zin" title="Zoom in" aria-label="Zoom in">+</button><button id="zout" title="Zoom out" aria-label="Zoom out">−</button><button id="zfit" title="The whole network (or double-click it)">Fit</button></div>
 <div id="hidden">The live view is hidden. Drawing goes on.</div>
 <div id="card"></div>
 </div>
@@ -197,6 +206,8 @@ if (T.mode !== "ego") {                                  // title, code, address
 }
 
 // a drawing: positions upwards; a map from -100 to 100 around "you"
+const sizes = {node: 1, label: 1};
+try { Object.assign(sizes, JSON.parse(localStorage.getItem("knotly-sizes") || "{}")); } catch (e) { /* the usual sizes */ }
 function picture(view, big) {
   const s = el("svg", {});
   const P = view.nodes.map(n => ({x: n[0], y: -n[1]}));
@@ -225,6 +236,7 @@ function picture(view, big) {
     const px = Math.max(w / view.box[0], h / view.box[1]), size = Math.min(24, Math.max(4, 105 / Math.sqrt(P.length || 1)));
     r = size * px; lw = Math.min(3, Math.max(.7, size / 6)) * px; font = Math.min(19, Math.max(9, 5 + size * .65)) * px;
   }
+  r *= sizes.node; font *= sizes.label;
   if (view.map) {
     const k = Math.max(1, view.rings), n = view.sectors.length;
     for (let i = k; i >= 1; i--) el("circle", {cx: 0, cy: 0, r: 100 * i / k, fill: i % 2 ? "#f3f6f9" : "#fff", stroke: "#d3dae1", "stroke-width": 0.6 * u}, s);
@@ -648,6 +660,7 @@ function network(st) {
     });
     big.textContent = "";
     big.appendChild(svg);
+    applyZoom(svg);
   };
   if (from.every((p, i) => Math.abs(p[0] - goal[i][0]) < .5 && Math.abs(p[1] - goal[i][1]) < .5)) paint(goal);
   else {
@@ -669,6 +682,75 @@ window.addEventListener("pointermove", ev => {
   pos.set(dragging, [q.x, q.y]); pinned.add(dragging); render();
 });
 window.addEventListener("pointerup", () => { dragging = null; });
+
+// ---- zoom and pan of the network: pinch, ctrl + wheel, the buttons; drag the empty space or scroll to move
+const zoom = {k: 1, x: 0, y: 0}, fingers = new Map();           // x, y: the corner, in parts of the whole picture
+function applyZoom(svg) {
+  if (!svg) return;
+  if (!svg.whole) svg.whole = svg.getAttribute("viewBox").split(" ").map(Number);
+  const [x, y, w, h] = svg.whole;
+  svg.setAttribute("viewBox", `${x + zoom.x * w} ${y + zoom.y * h} ${w / zoom.k} ${h / zoom.k}`);
+  document.getElementById("zfit").disabled = zoom.k === 1 && !zoom.x && !zoom.y;
+}
+const netSvg = () => document.querySelector("#big svg");
+const svgPoint = (svg, x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+function zoomAt(x, y, factor) {                                  // the point under (x, y) stays where it is
+  const svg = netSvg();
+  if (!svg) return;
+  const k = Math.min(12, Math.max(.5, zoom.k * factor)), f = k / zoom.k, q = svgPoint(svg, x, y), [bx, by, w, h] = svg.whole;
+  zoom.x = (q.x - (q.x - (bx + zoom.x * w)) / f - bx) / w;
+  zoom.y = (q.y - (q.y - (by + zoom.y * h)) / f - by) / h;
+  zoom.k = k; applyZoom(svg);
+}
+function panBy(dx, dy) {                                         // in pixels of the screen
+  const svg = netSvg();
+  if (!svg) return;
+  const m = svg.getScreenCTM();
+  zoom.x -= dx / m.a / svg.whole[2]; zoom.y -= dy / m.d / svg.whole[3]; applyZoom(svg);
+}
+function fit() { zoom.k = 1; zoom.x = zoom.y = 0; applyZoom(netSvg()); }
+(function () {
+  const big = document.getElementById("big");
+  big.addEventListener("wheel", ev => {
+    if (!netSvg()) return;
+    ev.preventDefault();                                         // a pinch on a trackpad arrives as ctrl + wheel
+    if (ev.ctrlKey || ev.metaKey) zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * .01));
+    else panBy(-ev.deltaX, -ev.deltaY);
+  }, {passive: false});
+  let last = 1;                                                  // Safari tells of a pinch in its own way
+  big.addEventListener("gesturestart", ev => { ev.preventDefault(); last = 1; });
+  big.addEventListener("gesturechange", ev => { ev.preventDefault(); if (!fingers.size) zoomAt(ev.clientX, ev.clientY, ev.scale / last); last = ev.scale; });
+  big.addEventListener("pointerdown", ev => { if (netSvg()) fingers.set(ev.pointerId, [ev.clientX, ev.clientY]); });
+  window.addEventListener("pointermove", ev => {
+    const was = fingers.get(ev.pointerId);
+    if (!was) return;
+    fingers.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (fingers.size === 2) {                                    // two fingers on a touch screen
+      dragging = null;
+      const other = Array.from(fingers).find(f => f[0] !== ev.pointerId)[1];
+      const before = Math.hypot(was[0] - other[0], was[1] - other[1]), now = Math.hypot(ev.clientX - other[0], ev.clientY - other[1]);
+      panBy((ev.clientX - was[0]) / 2, (ev.clientY - was[1]) / 2);
+      if (before > 0) zoomAt((ev.clientX + other[0]) / 2, (ev.clientY + other[1]) / 2, now / before);
+    } else if (!dragging) panBy(ev.clientX - was[0], ev.clientY - was[1]);
+  });
+  const lift = ev => fingers.delete(ev.pointerId);
+  window.addEventListener("pointerup", lift); window.addEventListener("pointercancel", lift);
+  big.addEventListener("dblclick", fit);
+  const middle = f => { const b = netSvg().getBoundingClientRect(); zoomAt(b.left + b.width / 2, b.top + b.height / 2, f); };
+  document.getElementById("zin").addEventListener("click", () => netSvg() && middle(1.25));
+  document.getElementById("zout").addEventListener("click", () => netSvg() && middle(.8));
+  document.getElementById("zfit").addEventListener("click", fit);
+  [["nodesize", "node"], ["labelsize", "label"]].forEach(([id, what]) => {
+    const slider = document.getElementById(id);
+    slider.value = sizes[what];
+    slider.addEventListener("input", () => {
+      sizes[what] = +slider.value;
+      try { localStorage.setItem("knotly-sizes", JSON.stringify(sizes)); } catch (e) { /* not kept then */ }
+      render();
+    });
+    slider.addEventListener("change", ev => ev.stopPropagation());                  // the menu stays open
+  });
+})();
 window.addEventListener("resize", () => render());
 
 function show(st) {
