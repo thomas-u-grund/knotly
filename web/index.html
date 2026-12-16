@@ -1004,7 +1004,7 @@ $("form").addEventListener("submit", ev => {
     cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), label1: v("label1"), label2: v("label2"),
       rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"),
       consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
-      identify: $("identify").checked, relay: $("relay").value.trim() || "https://relay.knotly.workers.dev"}, random);
+      identify: $("identify").checked, relay: $("relay").value.trim() || (window.KNOTLY_OWN_RELAY ? location.origin : "https://relay.knotly.workers.dev")}, random);
   } catch (e) { $("error").textContent = e.message; return; }
   $("error").textContent = "";
   if (!cfg.pin && !cfg.codes) return start(cfg);

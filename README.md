@@ -14,6 +14,10 @@ Collect network data: live in a room, or inside your survey. For research and fo
 | <img src="img/knotly-r-hex.png" alt="knotly R package" height="90"> | R package, results as `igraph` or `network` | [knotly-r](https://github.com/thomas-u-grund/knotly-r) |
 | <img src="img/nwknotly.png" alt="nwknotly" height="60"> | Stata, part of the nwcommands family | [nwknotly](https://github.com/thomas-u-grund/nwknotly) |
 
+## Host it yourself
+
+[knotly-selfhost.zip](knotly-selfhost.zip) (or the folder [selfhost/](selfhost/)): the web version and the relay on your own server.
+
 ## For research
 
 Consent before anything is recorded, personal codes, times, who reported each tie, and cognitive social structure.
