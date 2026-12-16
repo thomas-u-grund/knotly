@@ -302,7 +302,8 @@ knotly_codes(cl)          # send each person their own code
 * **Consent** is shown first. Nothing about a person is recorded before they agree.
 * **Codes** say who somebody is, and the list of names is shown only after a valid code.
 * **Times** of consent, joining and answering are kept as node attributes (UTC).
-* **Saving**: in R the session is written to an `.rds` file as it runs. With `run_in = "browser"`, and in knotly
+* **Saving**: in R the session is written to an `.rds` file as it runs (give `autosave` a file name, or
+  the file is gone when you quit R). With `run_in = "browser"`, and in knotly
   web, the data are in the browser until you export them: behind the gear, *Research: everything, as a backup*.
 
 Three tools for the data afterwards:
@@ -371,7 +372,7 @@ knotly_stop(cl)             # deletes the page; then close the tab
 |---|---|---|
 | R during the session | must stay idle | free |
 | Works without the relay | yes (`relay = FALSE`) | no |
-| Saved while running | `.rds` file | in the browser, up to 7 days |
+| Saved while running | `.rds` file (temporary unless named) | in the browser, up to 7 days |
 | Getting results | `knotly_collect()` at any time | **Send to R** first |
 | Close, reopen, release | from R or your screen | on your screen |
 
@@ -491,10 +492,12 @@ knotly_network(cl, kind = "advice")
 
 # If something goes wrong
 
-**R was closed, or the computer crashed.** Open the saved session:
+**R was closed, or the computer crashed.** You can get the session back if you gave it a file name when you started it,
+with `knotly_session(..., autosave = "seminar.rds")`. Without a name it is saved in R's temporary folder, which is
+deleted when you quit R. Open the saved session:
 
 ```{r, eval = FALSE}
-cl <- knotly_load("knotly-20261216-1426-ABCDEF.rds")
+cl <- knotly_load("seminar.rds")
 g <- knotly_collect(cl)
 ```
 
