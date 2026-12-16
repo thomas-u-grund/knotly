@@ -103,6 +103,8 @@ function render() {
   list.style.display = me && drawing ? "none" : "block";
   $("step").style.display = me && D.css && D.css !== "full" ? "" : "none";
   $("step").textContent = drawing ? "Back to my ties" : "Next: the others";
+  $("done").style.display = D.css && !drawing ? "none" : "";         // not before the drawing was seen
+  $("step").style.flex = drawing ? "" : "1";
   $("unsure").style.display = me && drawing ? "" : "none";
   $("unsure").className = marking ? "on" : "";
   if (!me) {
