@@ -10,7 +10,7 @@ page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sector
   if (length(rings) < 1 || length(rings) > 6) stop("rings must be 1 to 6, or one name for each ring", call. = FALSE)
   sectors <- as.character(sectors)
   if (length(sectors) > 12) stop("at most 12 sectors", call. = FALSE)
-  if (is.null(colors)) colors <- c("#1a476f", "#90353b", "#55752f", "#e37e00", "#6e8e84", "#c10534")
+  if (is.null(colors)) colors <- c("#ff0000", "#0000ff", "#008000", "#ff7f00", "#00ffff", "#ff00ff")
   if (length(colors) != 6) stop("colors must be 6 colours", call. = FALSE)
   colors <- vapply(colors, function(c) { v <- grDevices::col2rgb(c); sprintf("#%02x%02x%02x", v[1], v[2], v[3]) }, "", USE.NAMES = FALSE)
 
@@ -22,7 +22,7 @@ page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sector
     if (is_directed(g)) directed <- TRUE
     va <- vertex_attr_names(g)
     if (is.null(kinds)) {
-      kinds <- igraph::graph_attr(g, "nwdraw_kinds")
+      kinds <- igraph::graph_attr(g, "knotly_kinds")
       ek <- edge_attr(g, "kind")
       if (is.null(kinds) && !is.null(ek)) kinds <- sort(unique(ek[!is.na(ek)]))
     }
@@ -38,7 +38,7 @@ page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sector
     shape[is.na(shape) | shape < 1 | shape > 4] <- 1L
     ego <- get("ego"); ego <- !is.na(ego) & as.logical(ego)
     # positions of a map and of a plain canvas are not alike: use them only on the same kind
-    was_map <- isTRUE(igraph::graph_attr(g, "nwdraw_map"))
+    was_map <- isTRUE(igraph::graph_attr(g, "knotly_map"))
     usexy <- was_map == map && all(c("x", "y") %in% va)
     x <- if (usexy) as.numeric(V(g)$x) else rep(NA, n)
     y <- if (usexy) as.numeric(V(g)$y) else rep(NA, n)
@@ -73,8 +73,8 @@ page_data <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sector
 }
 
 www_file <- function(f) {
-  p <- system.file("www", f, package = "nwdraw")
-  if (!nzchar(p)) stop("a file of the package (", f, ") was not found; reinstall nwdraw", call. = FALSE)
+  p <- system.file("www", f, package = "knotly")
+  if (!nzchar(p)) stop("a file of the package (", f, ") was not found; reinstall knotly", call. = FALSE)
   readLines(p, encoding = "UTF-8", warn = FALSE)
 }
 
@@ -82,7 +82,7 @@ www_file <- function(f) {
 script_json <- function(x) gsub("<", "\\u003c", jsonlite::toJSON(x, auto_unbox = TRUE, digits = NA, null = "null"), fixed = TRUE)
 
 fill_template <- function(data) {
-  html <- www_file("nwdraw.html")
+  html <- www_file("knotly.html")
   i <- grep("/*NWDRAW_DATA*/", html, fixed = TRUE)
   html[i] <- paste0("const DATA = ", script_json(data), ";")
   if (!is.null(data$classmode)) {
@@ -97,9 +97,9 @@ fill_template <- function(data) {
 #' Writes the page without starting R's listener. Open it in any browser; "Send to R" then saves
 #' \code{drawing.nwdraw} in the downloads, which \code{read_nwdraw()} reads.
 #' @param file the HTML file to write
-#' @inheritParams nwdraw
+#' @inheritParams knotly
 #' @export
-nwdraw_page <- function(file, g = NULL, directed = FALSE, map = FALSE, rings = 3,
+knotly_page <- function(file, g = NULL, directed = FALSE, map = FALSE, rings = 3,
                         sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL, colors = NULL) {
   writeLines(fill_template(page_data(g, directed, map, rings, sectors, kinds, attributes, colors)), file, useBytes = TRUE)
   invisible(file)

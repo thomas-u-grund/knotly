@@ -20,46 +20,67 @@
 #' relay gives a public address, passed as \code{url}.
 #'
 #' The server runs in the background: R stays usable while students draw (in an interactive session).
-#' Use \code{nwdraw_collect()} at any time to get the drawings, and \code{nwdraw_stop()} at the end.
+#' Use \code{knotly_collect()} at any time to get the drawings, and \code{knotly_stop()} at the end.
 #'
 #' @param mode \code{"ego"} or \code{"shared"}
 #' @param title the heading of the instructor's screen
-#' @inheritParams nwdraw
+#' @inheritParams knotly
 #' @param names show names on the instructor's screen at the start (it can be switched there)
 #' @param identify shared mode: every student first says who they are and becomes a person of the network;
 #'   the ties a student draws are recorded as theirs (edge attribute \code{added_by})
-#' @param roster shared mode with \code{identify}: the names students choose from (otherwise they type their name)
+#' @param roster shared mode with \code{identify}: the names of the class. Everybody is a node from the start, and
+#'   instead of drawing, students pick their name and mark their ties in a list. The network is directed.
+#' @param labels with a \code{roster}: the two buttons beside each classmate, for a tie from the student to the
+#'   classmate and from the classmate to the student
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address students open, if not \code{http://host:port} (for example a tunnel of your own)
-#' @param relay the address of an nwdraw relay (see \code{system.file("relay", package = "nwdraw")}), for
-#'   rooms where phones cannot reach this computer. R connects out to the relay, so no network settings are
+#' @param relay the address of an knotly relay (see \code{system.file("relay", package = "knotly")}). By default
+#'   the public relay of knotly (option \code{knotly.relay}), so that phones reach the class from any network.
+#'   \code{FALSE}: students connect to this computer directly (also when \code{host} or \code{url} is given). R connects out to the relay, so no network settings are
 #'   needed here; students open the relay's address. Drawings pass through the relay but are not stored there.
 #'   R must stay idle (not busy computing) while students draw.
+#' @param pin \code{TRUE} (or four or more characters of your own): students also type a PIN, which is printed in
+#'   the R console only, for you to say aloud
+#' @param codes with a \code{roster}: \code{TRUE} (or a named character vector, name = code): every student needs
+#'   a personal code to take their name; see \code{knotly_codes()}
+#' @param browse open your screen in the web browser
+#' @param show shared mode: what your screen shows for people: \code{"names"}, \code{"alias"} (random stand-ins such
+#'   as P07; you can switch to the real names) or \code{"none"}. With \code{"alias"} and \code{"none"} the real names are
+#'   not sent to your screen, and positions do not follow the roster. Phones always show the names.
 #' @param poll how often (seconds) the pages talk to the server
-#' @return an object of class \code{nwdraw_class}; print it for the addresses and counts
+#' @return an object of class \code{knotly_class}; print it for the addresses and counts
 #' @examples
 #' \dontrun{
-#' cl <- nwdraw_class("ego", map = TRUE, sectors = c("family", "friends", "study", "others"))
+#' cl <- knotly_class("ego", map = TRUE, sectors = c("family", "friends", "study", "others"))
 #' # ... students draw ...
-#' maps <- nwdraw_collect(cl)               # a list of igraph objects, one per student
-#' nwdraw_stop(cl)
+#' maps <- knotly_collect(cl)               # a list of igraph objects, one per student
+#' knotly_stop(cl)
 #'
-#' cl <- nwdraw_class("shared", title = "Who knows whom in this class?")
-#' g <- nwdraw_collect(cl)                  # one igraph object; node attribute added_by
+#' cl <- knotly_class("shared", title = "Who knows whom in this class?")
+#' g <- knotly_collect(cl)                  # one igraph object; node attribute added_by
 #' }
 #' @export
-nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
+knotly_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode == "ego"), rings = 3,
                          sectors = c("family", "friends", "work", "others"), kinds = NULL, attributes = NULL,
                          directed = FALSE, colors = NULL, names = (mode == "shared"), identify = (mode == "shared"),
-                         roster = NULL, port = NULL, host = NULL,
-                         url = NULL, relay = NULL, browse = interactive(), poll = 1.5) {
+                         roster = NULL, labels = c("I support", "supports me"), port = NULL, host = NULL,
+                         url = NULL, relay = NULL, pin = FALSE, codes = FALSE, show = NULL, browse = interactive(), poll = 1.5) {
   mode <- match.arg(mode)
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
+  if (!is.null(show)) {
+    show <- match.arg(show, c("names", "alias", "none"))
+    if (mode != "shared") stop("show is for shared mode", call. = FALSE)
+    names <- show != "none"
+  } else show <- "names"
   if (is.null(title)) title <- if (mode == "ego") "Draw your network" else "Draw our network"
+  list_mode <- mode == "shared" && !is.null(roster)
+  if (list_mode) { directed <- TRUE; if (length(labels) != 2) stop("labels needs two texts", call. = FALSE) }
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors)
   code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
   tt <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
+  if (is.null(relay)) relay <- if (is.null(host) && is.null(url)) getOption("knotly.relay", RELAY) else FALSE
+  if (isFALSE(relay)) relay <- NULL
   tun <- NULL
   if (!is.null(relay)) {
     relay <- sub("/+$", "", relay)
@@ -67,7 +88,7 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     code <- tun$code
     url <- relay
   }
-  listen <- if (is.null(relay)) "0.0.0.0" else "127.0.0.1"
+  listen <- if (is.null(relay)) getOption("knotly.listen", "0.0.0.0") else "127.0.0.1"
   if (is.null(port)) port <- httpuv::randomPort(host = listen)
   if (is.null(url)) {
     if (is.null(host)) host <- lan_ip()
@@ -77,11 +98,10 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   if (!is.null(roster)) {
     roster <- unique(trimws(as.character(roster))); roster <- roster[nzchar(roster)]
     if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
+    if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
   }
   data$classmode <- list(mode = mode, code = code, poll = round(poll * 1000), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
-  student_page <- fill_template(data)
-
   cl <- new.env()
   cl$mode <- mode; cl$identify <- identify; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
   cl$students <- list()            # by student id: number, text, view, final, time
@@ -89,11 +109,31 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   cl$kinds <- as.character(data$kinds); cl$directed <- isTRUE(as.logical(data$directed))
   cl$attrs <- as.character(data$attrs)
   cl$claimed <- list()              # node id -> student id (identify)
+  cl$list_mode <- list_mode
+  cl$show <- show
+  cl$alias <- character(0)           # by node id
+  cl$relay <- relay
+  if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
+  cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
+  cl$passed <- character(0)          # phones that gave the PIN
+  cl$wrong <- numeric(0)             # times of wrong PINs and codes
+  if (!isFALSE(codes)) {
+    if (!list_mode) stop("codes need a roster", call. = FALSE)
+    cl$codes <- make_codes(codes, roster)
+  }
+  if (list_mode) {
+    roster_setup(cl, roster, shuffle = show != "names")
+    page <- www_file("roster_student.html")
+    i <- grep("/*ROSTER_DATA*/", page, fixed = TRUE)
+    page[i] <- paste0("const D = ", script_json(list(code = code, title = title, poll = round(poll * 1000),
+                                                     labels = I(as.character(labels)), kinds = I(cl$kinds))), ";")
+    student_page <- paste(page, collapse = "\n")
+  } else student_page <- fill_template(data)
 
   teacher <- www_file("teacher.html")
   i <- grep("/*TEACHER_DATA*/", teacher, fixed = TRUE)
   td <- list(mode = mode, title = title, url = url, base = paste0("/t/", tt), map = as.integer(isTRUE(map)),
-             names = isTRUE(names), identify = identify, directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
+             names = isTRUE(names), identify = identify, roster = list_mode, show = show, directed = as.integer(cl$directed), colors = data$colors, qr = qr_svg(url))
   teacher[i] <- paste0("const T = ", script_json(td), ";")
   teacher_page <- paste(teacher, collapse = "\n")
 
@@ -131,7 +171,7 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     else {
       if (length(cl$nodes) >= 2000) return(list(error = "The network is full."))
       id <- paste(sample(c(letters, 0:9), 10, replace = TRUE), collapse = "")
-      a <- stats::runif(1, 0, 2 * pi); r <- 120 + stats::runif(1, 0, 160)
+      k <- length(cl$nodes); a <- k * 2.399963; r <- 70 * sqrt(k + 0.6)     # a sunflower: nobody on top of another
       cl$nodes[[id]] <- list(id = id, name = name, group = 1L, shape = 1L, x = 450 + r * cos(a), y = 400 + r * sin(a),
                              attrs = list(), by = s$number)
     }
@@ -178,10 +218,15 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
   app <- list(call = function(req) {
     p <- req$PATH_INFO; m <- req$REQUEST_METHOD
     sp <- paste0("/c/", code); tp <- paste0("/t/", tt)
+    b <- if (m == "POST") read_body(req)
+    if (m == "POST" && startsWith(p, paste0(sp, "/")) && !is.null(cl$pin)) {
+      asked <- pin_check(cl, b$sid, b$pin)
+      if (!is.null(asked)) return(json(asked))
+    }
     if (m == "GET" && p == sp) return(reply(200L, student_page, "text/html; charset=utf-8"))
     if (m == "GET" && p == tp) return(reply(200L, teacher_page, "text/html; charset=utf-8"))
     if (m == "POST" && p == paste0(sp, "/draft") && mode == "ego") {
-      b <- read_body(req); s <- student(b$sid)
+      s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
       if (!is.null(b$text) && cl$open) {
         s$text <- as.character(b$text); s$view <- b$view; s$final <- isTRUE(b$final); s$time <- Sys.time()
@@ -189,17 +234,29 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
       }
       return(json(list(number = s$number, open = cl$open)))
     }
-    if (m == "POST" && p == paste0(sp, "/join") && identify) {
-      b <- read_body(req); s <- student(b$sid)
+    if (list_mode && m == "POST" && p %in% paste0(sp, c("/join", "/report"))) {
+      s <- student(b$sid)
+      if (is.null(s)) return(reply(400L, "{}"))
+      return(json(if (endsWith(p, "/join")) roster_join(cl, b$sid, b$name, b$code) else roster_report(cl, b$sid, b$ties, b$final)))
+    }
+    if (list_mode && m == "POST" && p %in% paste0(tp, c("/release", "/restore"))) {      # your screen only
+      ok <- tryCatch({
+        if (endsWith(p, "/release")) knotly_release(cl, b$name, isTRUE(b$keep)) else knotly_restore(cl, b$name)
+        TRUE
+      }, error = function(e) FALSE)
+      return(if (ok) json(list(ok = TRUE)) else reply(400L, "{}"))
+    }
+    if (m == "POST" && p == paste0(sp, "/join") && identify && !list_mode) {
+      s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
       if (is.null(b$name)) return(json(list(number = s$number, open = cl$open, me = s$me)))
       if (!cl$open) return(json(list(error = "Entries are closed.", open = FALSE)))
       return(json(join(b$sid, s, as.character(b$name))))
     }
-    if (m == "POST" && p == paste0(sp, "/sync") && mode == "shared") {
-      b <- read_body(req); s <- student(b$sid)
+    if (m == "POST" && p == paste0(sp, "/sync") && mode == "shared" && !list_mode) {
+      s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
-      if (cl$open && length(b$ops)) {
+      if (cl$open && length(b$ops) && (!identify || !is.null(s$me))) {    # say who you are first
         for (op in b$ops) apply_op(op, s$number)
         cl$v <- cl$v + 1
         s$time <- Sys.time(); cl$students[[b$sid]] <- s
@@ -211,7 +268,12 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     }
     if (m == "GET" && p == paste0(tp, "/state")) {
       st <- lapply(unname(cl$students), function(s) list(number = s$number, final = s$final, view = s$view))
-      return(json(list(open = cl$open, students = st, shared = shared_state())))
+      shared <- if (list_mode) list(nodes = shared_state()$nodes, ties = roster_ties(cl)) else shared_state()
+      q <- as.character(req$QUERY_STRING %||% "")
+      if (cl$show == "none" || (cl$show == "alias" && !grepl("real=1", q))) shared <- masked(cl, shared)
+      out <- list(open = cl$open, students = st, shared = shared)
+      if (list_mode && (cl$show == "names" || grepl("people=1", q))) out$roster <- roster_status(cl)
+      return(json(out))
     }
     if (m == "POST" && p %in% paste0(tp, c("/close", "/open"))) {
       cl$open <- endsWith(p, "/open")
@@ -219,37 +281,93 @@ nwdraw_class <- function(mode = c("ego", "shared"), title = NULL, map = (mode ==
     }
     reply(404L, "{}")
   })
+  cl$app <- app
   cl$server <- httpuv::startServer(listen, port, app)
   if (!is.null(tun)) relay_start(cl, app, relay, tun)
   cl$teacher <- paste0("http://127.0.0.1:", port, "/t/", tt)
-  class(cl) <- "nwdraw_class"
+  class(cl) <- "knotly_class"
   if (is.function(browse)) browse(cl$teacher) else if (isTRUE(browse)) utils::browseURL(cl$teacher)
   print(cl)
   invisible(cl)
 }
 
+# random stand-ins for people, given when first needed
+aliases <- function(cl, ids) {
+  new <- setdiff(ids, names(cl$alias))
+  if (length(new)) {
+    free <- setdiff(seq_len(max(length(cl$nodes), 99)), as.integer(substring(cl$alias, 2)))
+    cl$alias[new] <- sprintf("P%02d", free[sample.int(length(free), length(new))])
+  }
+  unname(cl$alias[ids])
+}
+# the state for your screen without names: the ids say nothing either, and the order is that of the aliases
+masked <- function(cl, shared) {
+  ids <- vapply(shared$nodes, function(v) v$id, "")
+  a <- aliases(cl, ids)
+  label <- if (cl$show == "none") rep("", length(a)) else a
+  nodes <- lapply(order(a), function(i) c(list(id = a[i], name = label[i]), shared$nodes[[i]][c("group", "shape", "x", "y", "student")]))
+  ties <- lapply(shared$ties, function(t) { t$a <- a[match(t$a, ids)]; t$b <- a[match(t$b, ids)]; t[c("a", "b", "kind")] })
+  list(nodes = nodes, ties = ties)
+}
+# an export without names: aliases for names, in the order of the aliases, without positions
+anonymise <- function(cl, g) {
+  ids <- names(cl$nodes)
+  a <- aliases(cl, ids)
+  real <- igraph::V(g)$name                       # the vertices are in the order of the nodes
+  v <- igraph::as_data_frame(g, "vertices"); e <- igraph::as_data_frame(g, "edges")
+  for (col in intersect("added_by", names(v))) v[[col]] <- a[match(v[[col]], real)]
+  if ("added_by" %in% names(e)) e$added_by <- a[match(e$added_by, real)]
+  e$from <- a[match(e$from, real)]; e$to <- a[match(e$to, real)]
+  v$name <- a
+  v <- v[order(a), setdiff(names(v), c("x", "y")), drop = FALSE]
+  igraph::graph_from_data_frame(e, directed = igraph::is_directed(g), vertices = v)
+}
+
+# the public relay (inst/relay/cloudflare)
+RELAY <- "https://knotly-relay.thomas-u-grund.workers.dev"
+
+# at most 30 wrong PINs or codes a minute, so that they cannot be tried one after another
+too_many <- function(cl) { cl$wrong <- cl$wrong[cl$wrong > as.numeric(Sys.time()) - 60]; length(cl$wrong) >= 30 }
+pin_check <- function(cl, sid, pin) {
+  if (!is.character(sid) || length(sid) != 1) return(list(pin = TRUE))
+  if (sid %in% cl$passed) return(NULL)
+  if (too_many(cl)) return(list(pin = TRUE, error = "Too many wrong tries. Wait a minute."))
+  given <- toupper(trimws(as.character(pin %||% "")))
+  if (identical(given, cl$pin)) { cl$passed <- c(cl$passed, sid); return(NULL) }
+  if (length(given) == 1 && nzchar(given)) cl$wrong <- c(cl$wrong, as.numeric(Sys.time()))
+  list(pin = TRUE, error = if (any(nzchar(given))) "That PIN is not right." else NULL)
+}
+
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 #' @export
-print.nwdraw_class <- function(x, ...) {
+print.knotly_class <- function(x, ...) {
   n <- length(x$students)
-  cat("nwdraw class (", x$mode, "), ", if (x$open) "open" else "closed", "\n", sep = "")
+  cat("knotly class (", x$mode, "), ", if (x$open) "open" else "closed", "\n", sep = "")
   cat("  students open:   ", x$url, "\n", sep = "")
   cat("  your screen:     ", x$teacher, "\n", sep = "")
+  if (!is.null(x$pin)) cat("  PIN (say it):    ", x$pin, "\n", sep = "")
+  if (!is.null(x$codes)) cat("  personal codes:  knotly_codes()\n")
+  if (!is.null(x$relay)) cat("  through the relay ", x$relay, "; keep R idle while students draw\n", sep = "")
   if (x$mode == "ego") cat("  ", n, " drawing, ", sum(vapply(x$students, function(s) isTRUE(s$final), TRUE)), " sent\n", sep = "")
+  else if (isTRUE(x$list_mode)) cat("  ", length(x$claimed), " of ", length(x$nodes), " joined; ", length(roster_ties(x)), " ties\n", sep = "")
   else cat("  ", n, " drawing; ", length(x$nodes), " nodes, ", length(x$ties), " ties\n", sep = "")
   invisible(x)
 }
 
 #' Get the drawings of a class
 #'
-#' @param cl the object returned by \code{nwdraw_class()}
+#' @param cl the object returned by \code{knotly_class()}
 #' @param sent_only ego mode: only the drawings that were sent (otherwise also the drafts)
+#' @param anonymous shared mode: aliases instead of names, without positions
 #' @return ego mode: a named list of igraph objects (names \code{"#1"}, \code{"#2"}, ...; graph attribute
 #'   \code{sent}). Shared mode: one igraph object; node attribute \code{added_by} (the number of the student).
+#'   With a roster: a directed igraph; node attributes \code{answered} and \code{done}, edge attributes
+#'   \code{by_sender} and \code{by_receiver} (who reported the tie).
 #' @export
-nwdraw_collect <- function(cl, sent_only = FALSE) {
-  stopifnot(inherits(cl, "nwdraw_class"))
+knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
+  stopifnot(inherits(cl, "knotly_class"))
+  if (anonymous && cl$mode == "ego") stop("anonymous is for shared mode", call. = FALSE)
   if (cl$mode == "ego") {
     s <- cl$students[vapply(cl$students, function(s) !is.null(s$text) && (!sent_only || isTRUE(s$final)), TRUE)]
     s <- s[order(vapply(s, function(z) z$number, 1L))]
@@ -261,6 +379,7 @@ nwdraw_collect <- function(cl, sent_only = FALSE) {
     names(out) <- paste0("#", vapply(s, function(z) z$number, 1L))
     return(Filter(Negate(is.null), out))
   }
+  if (isTRUE(cl$list_mode)) return(if (anonymous) anonymise(cl, roster_collect(cl)) else roster_collect(cl))
   nd <- unname(cl$nodes); td <- unname(cl$ties)
   nm <- vapply(nd, function(v) if (nzchar(v$name)) v$name else v$id, "")
   nm <- make.unique(nm, sep = "_")
@@ -282,20 +401,21 @@ nwdraw_collect <- function(cl, sent_only = FALSE) {
                    added_by = vapply(td, function(t) as.integer(t$by %||% NA), 1L), stringsAsFactors = FALSE)
   if (isTRUE(cl$identify)) ed$added_by <- unname(who[match(ed$added_by, num)])
   if (!nrow(vert)) vert <- data.frame(name = character(0))
-  igraph::graph_from_data_frame(ed, directed = cl$directed, vertices = vert)
+  g <- igraph::graph_from_data_frame(ed, directed = cl$directed, vertices = vert)
+  if (anonymous && nrow(vert)) anonymise(cl, g) else g
 }
 
-#' @rdname nwdraw_collect
+#' @rdname knotly_collect
 #' @export
-nwdraw_close <- function(cl) { cl$open <- FALSE; invisible(cl) }
+knotly_close <- function(cl) { cl$open <- FALSE; invisible(cl) }
 
-#' @rdname nwdraw_collect
+#' @rdname knotly_collect
 #' @export
-nwdraw_reopen <- function(cl) { cl$open <- TRUE; invisible(cl) }
+knotly_reopen <- function(cl) { cl$open <- TRUE; invisible(cl) }
 
-#' @rdname nwdraw_collect
+#' @rdname knotly_collect
 #' @export
-nwdraw_stop <- function(cl) {
+knotly_stop <- function(cl) {
   if (!is.null(cl$server)) { httpuv::stopServer(cl$server); cl$server <- NULL }
   if (!is.null(cl$tunnel)) relay_close(cl$tunnel)
   invisible(cl)
@@ -304,19 +424,26 @@ nwdraw_stop <- function(cl) {
 # the address of this computer in the local network
 lan_ip <- function() {
   try_cmd <- function(cmd, args) tryCatch(suppressWarnings(system2(cmd, args, stdout = TRUE, stderr = FALSE)), error = function(e) character(0))
-  ok <- function(x) x[grepl("^(10|172\\.(1[6-9]|2[0-9]|3[01])|192\\.168)\\.", x)]
   sys <- Sys.info()[["sysname"]]
-  ip <- character(0)
-  if (sys == "Darwin") for (i in c("en0", "en1", "en2")) { ip <- ok(try_cmd("ipconfig", c("getifaddr", i))); if (length(ip)) break }
-  else if (sys == "Windows") {
+  if (sys == "Darwin") {
+    ip <- unlist(lapply(c("en0", "en1", "en2"), function(i) try_cmd("ipconfig", c("getifaddr", i))))
+  } else if (sys == "Windows") {
     out <- try_cmd("ipconfig", character(0))
-    ip <- ok(trimws(sub(".*:", "", out[grepl("IPv4", out)])))
-  } else ip <- ok(strsplit(paste(try_cmd("hostname", "-I"), collapse = " "), " +")[[1]])
-  if (!length(ip)) {
+    ip <- trimws(sub(".*:", "", out[grepl("IPv4", out)]))
+  } else ip <- strsplit(paste(try_cmd("hostname", "-I"), collapse = " "), " +")[[1]]
+  ip <- pick_ip(ip)
+  if (is.na(ip)) {
     warning("the address of this computer in the local network was not found; give it as host = ", call. = FALSE)
     return("127.0.0.1")
   }
-  ip[1]
+  ip
+}
+
+# the address to show: a private one if there is one, else another (campus networks often give public ones)
+pick_ip <- function(x) {
+  x <- x[grepl("^[0-9]{1,3}(\\.[0-9]{1,3}){3}$", x) & !grepl("^(0|127)\\.|^169\\.254\\.", x)]
+  private <- grepl("^(10|172\\.(1[6-9]|2[0-9]|3[01])|192\\.168)\\.", x)
+  c(x[private], x[!private], NA_character_)[1]
 }
 
 # the QR code of the address as SVG

@@ -1,0 +1,163 @@
+# Class mode with a roster: everybody on the list is a node from the start; a student picks their name and marks,
+# for each classmate, a tie from them ("out") and a tie to them ("in"). Phones ask for nothing: they send when
+# something was marked. R decides who reports: the name claimed by the phone, never what the phone says.
+
+roster_setup <- function(cl, roster, shuffle = FALSE) {
+  n <- length(roster)
+  if (n <= 30) {                                      # a circle; a grid for larger classes
+    a <- 2 * pi * (seq_len(n) - 1) / n; r <- max(150, 14 * n)
+    x <- 450 + r * sin(a); y <- 400 - r * cos(a)
+  } else {
+    k <- ceiling(sqrt(n)); i <- seq_len(n) - 1
+    x <- 100 + 80 * (i %% k); y <- 100 + 80 * (i %/% k)
+  }
+  if (shuffle) { s <- sample.int(n); x <- x[s]; y <- y[s] }     # places must not give names away
+  ids <- paste0("p", seq_len(n))
+  cl$nodes <- stats::setNames(lapply(seq_len(n), function(i)
+    list(id = ids[i], name = roster[i], group = 1L, shape = 1L, x = x[i], y = y[i])), ids)
+  cl$reports <- list()             # by node id: ties (other, dir, kind) and done
+  cl$aside <- list()               # reports taken away by a release, by name; never deleted
+}
+
+roster_id <- function(cl, name) {
+  i <- which(vapply(cl$nodes, function(v) identical(v$name, name), TRUE))
+  if (length(i)) names(cl$nodes)[i[1]] else NULL
+}
+held_by <- function(cl, sid) {
+  i <- which(vapply(cl$claimed, identical, TRUE, sid))
+  if (length(i)) names(cl$claimed)[i[1]] else NULL
+}
+
+# all reported ties: one row per from, to and kind, with who reported it
+roster_ties <- function(cl) {
+  rows <- list()
+  for (id in names(cl$reports)) for (t in cl$reports[[id]]$ties) {
+    out <- t$dir == "out"
+    from <- if (out) id else t$other; to <- if (out) t$other else id
+    key <- paste(from, to, t$kind)
+    r <- rows[[key]] %||% list(a = from, b = to, kind = t$kind, by_sender = FALSE, by_receiver = FALSE)
+    if (out) r$by_sender <- TRUE else r$by_receiver <- TRUE
+    rows[[key]] <- r
+  }
+  unname(rows)
+}
+
+# personal codes: made here (no letters that look alike), or given by the instructor
+make_codes <- function(codes, roster) {
+  if (isTRUE(codes)) {
+    chars <- c(LETTERS[-c(9, 12, 15)], 2:9)
+    repeat { x <- vapply(roster, function(n) paste(sample(chars, 5, replace = TRUE), collapse = ""), ""); if (!anyDuplicated(x)) break }
+  } else {
+    if (is.null(names(codes)) || !all(roster %in% names(codes))) stop("codes must give a code for every name of the roster (name = code)", call. = FALSE)
+    x <- toupper(trimws(as.character(codes[roster])))
+  }
+  stats::setNames(x, roster)
+}
+
+#' The personal codes of a class
+#'
+#' @param cl the object returned by \code{knotly_class(..., codes = TRUE)}
+#' @return a data frame with the columns \code{name} and \code{code}, to hand out to the students
+#' @export
+knotly_codes <- function(cl) {
+  stopifnot(inherits(cl, "knotly_class"), !is.null(cl$codes))
+  data.frame(name = names(cl$codes), code = unname(cl$codes))
+}
+
+roster_join <- function(cl, sid, name, code = NULL) {
+  everyone <- I(unname(vapply(cl$nodes, function(v) v$name, "")))       # only now, after the PIN
+  id <- held_by(cl, sid)
+  taken <- function() I(unname(vapply(cl$nodes[setdiff(names(cl$claimed), held_by(cl, sid))], function(v) v$name, "")))
+  state <- function(id) {
+    r <- cl$reports[[id]]
+    list(open = cl$open, roster = everyone, me = cl$nodes[[id]]$name, done = isTRUE(r$done),
+         ties = lapply(r$ties, function(t) list(other = cl$nodes[[t$other]]$name, dir = t$dir, kind = t$kind)))
+  }
+  if (!is.null(id)) return(state(id))                 # one phone, one name, until you release it
+  if (is.null(name)) return(list(open = cl$open, roster = everyone, taken = taken()))
+  if (!cl$open) return(list(open = FALSE, error = "Entries are closed.", taken = taken()))
+  id <- roster_id(cl, as.character(name))
+  if (is.null(id)) return(list(open = cl$open, error = "Please choose your name from the list.", taken = taken()))
+  if (!is.null(cl$claimed[[id]]))
+    return(list(open = cl$open, error = paste0(name, " is already taken. If that is you, tell your teacher."), taken = taken()))
+  if (!is.null(cl$codes)) {
+    given <- toupper(trimws(as.character(code %||% "")))
+    if (too_many(cl)) return(list(open = cl$open, error = "Too many wrong tries. Wait a minute.", taken = taken()))
+    if (!identical(given, cl$codes[[cl$nodes[[id]]$name]])) {
+      if (any(nzchar(given))) cl$wrong <- c(cl$wrong, as.numeric(Sys.time()))
+      return(list(open = cl$open, code = TRUE, error = if (any(nzchar(given))) "That code is not right.", taken = taken()))
+    }
+  }
+  cl$claimed[[id]] <- sid
+  state(id)
+}
+
+# a phone sends all its ties each time, so a lost or repeated request does no harm
+roster_report <- function(cl, sid, ties, done) {
+  id <- held_by(cl, sid)
+  if (is.null(id)) return(list(open = cl$open, released = TRUE))
+  if (!cl$open) return(list(open = FALSE))
+  clean <- lapply(utils::head(ties, 4000), function(t) {
+    other <- roster_id(cl, as.character(t$other %||% ""))
+    kind <- suppressWarnings(as.integer(t$kind %||% 0))
+    dir <- as.character(t$dir %||% "")
+    if (is.null(other) || identical(other, id) || !(dir %in% c("out", "in"))) return(NULL)
+    if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
+    list(other = other, dir = dir, kind = kind)
+  })
+  cl$reports[[id]] <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done))
+  list(open = cl$open)
+}
+
+roster_status <- function(cl) lapply(unname(cl$nodes), function(v)
+  list(name = v$name, claimed = !is.null(cl$claimed[[v$id]]), done = isTRUE(cl$reports[[v$id]]$done),
+       aside = length(cl$aside[[v$name]]) > 0))
+
+#' Release or restore a name in a class with a roster
+#'
+#' A name can be held by one phone only. Release it when the wrong person took it, or when a student changes phones.
+#'
+#' @param cl the object returned by \code{knotly_class()} with a \code{roster}
+#' @param name the name on the roster
+#' @param keep keep what was entered under this name (the same person, another phone); otherwise it is set
+#'   aside: it is left out of the results but can be restored
+#' @return \code{cl}, invisibly
+#' @export
+knotly_release <- function(cl, name, keep = FALSE) {
+  stopifnot(inherits(cl, "knotly_class"), isTRUE(cl$list_mode))
+  id <- roster_id(cl, name)
+  if (is.null(id)) stop(name, " is not on the roster", call. = FALSE)
+  cl$claimed[[id]] <- NULL
+  if (!keep && !is.null(cl$reports[[id]])) {
+    cl$aside[[name]] <- c(cl$aside[[name]], list(cl$reports[[id]]))
+    cl$reports[[id]] <- NULL
+  }
+  invisible(cl)
+}
+
+#' @rdname knotly_release
+#' @export
+knotly_restore <- function(cl, name) {
+  stopifnot(inherits(cl, "knotly_class"), isTRUE(cl$list_mode))
+  id <- roster_id(cl, name)
+  if (is.null(id) || !length(cl$aside[[name]])) stop("nothing is set aside for ", name, call. = FALSE)
+  n <- length(cl$aside[[name]])
+  back <- cl$aside[[name]][[n]]
+  cl$aside[[name]] <- c(cl$aside[[name]][-n], if (!is.null(cl$reports[[id]])) list(cl$reports[[id]]))
+  cl$reports[[id]] <- back
+  invisible(cl)
+}
+
+roster_collect <- function(cl) {
+  nm <- vapply(cl$nodes, function(v) v$name, "")
+  vert <- data.frame(name = unname(nm),
+                     x = unname(vapply(cl$nodes, function(v) v$x, 1)), y = unname(800 - vapply(cl$nodes, function(v) v$y, 1)),
+                     answered = names(cl$nodes) %in% names(cl$reports),
+                     done = unname(vapply(names(cl$nodes), function(i) isTRUE(cl$reports[[i]]$done), TRUE)))
+  td <- roster_ties(cl)
+  ed <- data.frame(from = unname(nm[vapply(td, function(t) t$a, "")]), to = unname(nm[vapply(td, function(t) t$b, "")]),
+                   kind = vapply(td, function(t) if (t$kind > 0) cl$kinds[t$kind] else NA_character_, ""),
+                   by_sender = vapply(td, function(t) t$by_sender, TRUE),
+                   by_receiver = vapply(td, function(t) t$by_receiver, TRUE))
+  igraph::graph_from_data_frame(ed, directed = TRUE, vertices = vert)
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>nwdraw</title>
+<title>knotly</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font: 13.5px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; }
@@ -103,7 +103,7 @@
 "use strict";
 const DATA = /*NWDRAW_DATA*/{"directed":0,"map":0,"rings":["1","2","3"],"sectors":["family","friends","work","others"],"kinds":[],"attrs":[],"nodes":[],"ties":[]}/*END*/;
 // nwplot's colours (p1 to p6 of the graph scheme); these are those of s2color
-const COLORS = DATA.colors || ["#1a476f", "#90353b", "#55752f", "#e37e00", "#6e8e84", "#c10534"];
+const COLORS = DATA.colors || ["#ff0000", "#0000ff", "#008000", "#ff7f00", "#00ffff", "#ff00ff"];
 const KINDCOLORS = ["#2f855a", "#c53030", "#2b6cb0", "#b7791f", "#6b46c1", "#4a5568"];
 const SHAPES = ["circle", "square", "triangle", "diamond"];
 const PLAIN = "#7b8794";
@@ -490,7 +490,7 @@ function serialize() {
   ties.forEach(t => out.push(["T", nodes.indexOf(t.a) + 1, nodes.indexOf(t.b) + 1, t.value, t.kind].join("\t")));
   return out.join("\n") + "\n";
 }
-// R: the page was opened by nwdraw() of the R package, which listens at DATA.endpoint (same origin, with a token)
+// R: the page was opened by knotly() of the R package, which listens at DATA.endpoint (same origin, with a token)
 let sent = false;
 function send() {
   const status = document.getElementById("status");
@@ -502,7 +502,7 @@ function send() {
     status.textContent = "Sending…";
     fetch(DATA.endpoint + "/send?token=" + encodeURIComponent(DATA.token), {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: text})
       .then(r => { if (!r.ok) throw new Error(r.status); sent = true; status.textContent = "Sent to R. You can close this window."; document.getElementById("send").disabled = true; })
-      .catch(() => { status.textContent = "R did not answer (was nwdraw() stopped?). Saving the drawing as a file instead."; download(text); });
+      .catch(() => { status.textContent = "R did not answer (was knotly() stopped?). Saving the drawing as a file instead."; download(text); });
     return;
   }
   download(text);
@@ -512,7 +512,7 @@ function download(text) {
   html("a", {href: "data:text/plain;base64," + b64, download: "drawing.nwdraw"}, document.body).click();
   document.getElementById("status").textContent = "Saved as drawing.nwdraw in your downloads. In R: read_nwdraw(\"…/drawing.nwdraw\")";
 }
-// closing the window without sending cancels nwdraw() in R
+// closing the window without sending cancels knotly() in R
 window.addEventListener("pagehide", () => {
   if (DATA.endpoint && !sent) navigator.sendBeacon(DATA.endpoint + "/closed?token=" + encodeURIComponent(DATA.token), "");
 });
@@ -608,7 +608,7 @@ function toEPS() {
     return c < 256 ? "\\" + c.toString(8).padStart(3, "0") : "?";
   }).join("") + ")";
   const o = ["%!PS-Adobe-3.0 EPSF-3.0", "%%BoundingBox: 0 0 " + W + " " + H, "%%HiResBoundingBox: 0 0 " + f(pic.w * k) + " " + f(pic.h * k),
-    "%%Creator: nwdraw (nwcommands)", "%%Title: network drawing", "%%LanguageLevel: 2", "%%Pages: 1", "%%EndComments",
+    "%%Creator: knotly (nwcommands)", "%%Title: network drawing", "%%LanguageLevel: 2", "%%Pages: 1", "%%EndComments",
     "/F { /Helvetica findfont dup length dict begin { 1 index /FID ne { def } { pop pop } ifelse } forall",
     "  /Encoding ISOLatin1Encoding def currentdict end /HelvL exch definefont pop } bind def F",
     "/ctr { dup stringwidth pop 2 div neg 0 rmoveto show } bind def",
@@ -638,7 +638,7 @@ document.getElementById("savejpg").addEventListener("click", () => saveFile("net
 document.getElementById("saveeps").addEventListener("click", () => saveFile("network.eps", toEPS(), "application/postscript"));
 document.getElementById("send").addEventListener("click", send);
 
-// ------------------------------------------------------------------ class mode (nwdraw_class() of the R package)
+// ------------------------------------------------------------------ class mode (knotly_class() of the R package)
 /*NWDRAW_CLASS*/
 place(); was = centre(); guides(); kindList(); draw(); panel();
 if (DATA.classmode) startClass();

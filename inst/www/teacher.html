@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nwdraw class</title>
+<title>knotly class</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; font: 15px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #f4f6f8; }
@@ -58,9 +58,12 @@
   <button id="freeze" title="hold the picture while you talk about it; drawing goes on">Freeze</button>
   <button id="names" title="show the names people typed">Names</button>
   <button id="close" class="warn" title="nobody can change anything any more">Close entries</button>
+  <button id="people" style="display:none" title="who has joined; release a name">Who joined</button>
+  <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
   <span id="frozen">frozen</span>
   <span id="stats"></span>
 </div>
+<div id="panel" style="display:none; padding:10px 26px; background:#fff"></div>
 <div id="wall"></div>
 <div id="big"></div>
 <div id="hidden">The live view is hidden. Drawing goes on.</div>
@@ -76,6 +79,7 @@ document.getElementById("url").textContent = T.url.replace(/^https?:\/\//, "");
 document.getElementById("qr").innerHTML = T.qr;          // made by R from the address, not from viewers' data
 document.getElementById("mode").textContent = T.mode === "ego"
   ? "Everyone draws their own network" + (T.map ? " map" : "") + ". Drawings are shown small" + (T.names ? "." : ", without names.")
+  : T.roster ? "Everyone marks their ties; together they make one network. Circled: joined."
   : "Everyone draws one network together." + (T.identify ? " Circled: the people of this class." : "");
 function el(tag, a, parent) {
   const e = document.createElementNS(NS, tag);
@@ -102,7 +106,7 @@ function picture(view, big) {
     x0 = (a + b) / 2 - side / 2; y0 = (c + d) / 2 - side / 2; w = side; h = side;
   } else { x0 = -100; y0 = -100; w = 200; h = 200; }
   s.setAttribute("viewBox", `${x0} ${y0} ${w} ${h}`);
-  const u = view.map ? 1 : w / 216;                         // one unit of a map tile
+  const u = view.map ? 1 : w / 216 * Math.min(1, Math.sqrt(16 / (P.length || 1)));   // one unit of a map tile; smaller in large networks
   const r = (big ? 5.5 : 5.2) * u, lw = (big ? 1.2 : 1.3) * u;
   if (view.map) {
     const k = Math.max(1, view.rings), n = view.sectors.length;
@@ -122,6 +126,12 @@ function picture(view, big) {
   view.ties.forEach(t => {
     const a = P[t[0]], b = P[t[1]];
     if (!a || !b) return;
+    if (view.directed) {                                   // an arrowhead just before the target
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+      const x = b.x - ux * r * 1.6, y = b.y - uy * r * 1.6;
+      el("polygon", {points: `${x},${y} ${x - ux * r - uy * r * .5},${y - uy * r + ux * r * .5} ${x - ux * r + uy * r * .5},${y - uy * r - ux * r * .5}`,
+        fill: t[2] ? KINDCOLORS[t[2] - 1] : PLAIN}, s);
+    }
     el("line", {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: t[2] ? KINDCOLORS[t[2] - 1] : PLAIN, "stroke-width": lw}, s);
   });
   view.nodes.forEach((nd, i) => {
@@ -180,6 +190,8 @@ function render() {
     const joined = st.shared.nodes.filter(n => n.student).length;
     c.innerHTML = `<b>${joined}</b> joined`;
   } else c.innerHTML = `<b>${st.students.length}</b> drawing`;
+  if (T.roster) document.getElementById("people").style.display = "";
+  if (st.roster) showPeople(st.roster);
   document.getElementById("close").textContent = open ? "Close entries" : "Entries closed — reopen";
   document.getElementById("close").classList.toggle("on", !open);
   return show(frozen ? snap : st);
@@ -223,6 +235,38 @@ function showZoom() {
 document.getElementById("mclose").addEventListener("click", () => { zoomed = null; document.getElementById("modal").classList.remove("open"); });
 document.getElementById("modal").addEventListener("click", ev => { if (ev.target.id === "modal") document.getElementById("mclose").click(); });
 
+// release a name (wrong person, or another phone); what was entered is kept or set aside, never deleted
+let shown = "";
+function showPeople(list) {
+  document.getElementById("people").style.display = "";
+  const key = JSON.stringify(list);
+  if (key === shown) return;
+  shown = key;
+  const panel = document.getElementById("panel");
+  panel.textContent = "";
+  const send = (path, body) => fetch(T.base + path, {method: "POST", body: JSON.stringify(body)}).then(poll);
+  const button = (text, parent, act) => { const b = document.createElement("button"); b.textContent = text; b.style.marginLeft = "6px"; b.onclick = act; parent.appendChild(b); };
+  list.filter(p => p.claimed || p.aside).forEach(p => {
+    const row = document.createElement("div");
+    row.style.margin = "4px 0";
+    row.textContent = p.name + (p.claimed ? (p.done ? " · done" : " · joined") : " · released");
+    if (p.claimed) {
+      button("Release, set entries aside", row, () => { if (confirm("Release " + p.name + " and leave the entries out (you can restore them)?")) send("/release", {name: p.name, keep: false}); });
+      button("Release, keep entries", row, () => send("/release", {name: p.name, keep: true}));
+    }
+    if (p.aside) button("Restore entries", row, () => send("/restore", {name: p.name}));
+    panel.appendChild(row);
+  });
+  if (!panel.childNodes.length) panel.textContent = "Nobody has joined yet.";
+}
+document.getElementById("people").addEventListener("click", () => {
+  const p = document.getElementById("panel");
+  if (T.show !== "names") {
+    if (!people && !confirm("This list shows real names on the screen. Show it?")) return;
+    people = !people; p.style.display = people ? "" : "none"; shown = ""; poll(); return;
+  }
+  p.style.display = p.style.display === "none" ? "" : "none";
+});
 const toggle = (id, on) => document.getElementById(id).classList.toggle("on", on);
 document.getElementById("hide").addEventListener("click", () => { hidden = !hidden; document.body.classList.toggle("hide", hidden); toggle("hide", hidden); });
 document.getElementById("freeze").addEventListener("click", () => { frozen = !frozen; snap = last; document.body.classList.toggle("freeze", frozen); toggle("freeze", frozen); render(); });
@@ -234,11 +278,21 @@ document.getElementById("close").addEventListener("click", () => {
 });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape") document.getElementById("mclose").click(); });
 
+// aliases or no names: real names come from R only when asked for here
+let real = false, people = false;
+if (T.show === "none") document.getElementById("names").style.display = "none";
+if (T.show === "alias") document.getElementById("real").style.display = "";
+document.getElementById("real").addEventListener("click", () => {
+  if (!real && !confirm("Show the real names on this screen?")) return;
+  real = !real; toggle("real", real);
+  if (frozen) document.getElementById("freeze").click();
+  poll();
+});
 let busy = false;
 function poll() {
   if (busy) return;
   busy = true;
-  fetch(T.base + "/state", {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
+  fetch(T.base + "/state?real=" + (real ? 1 : 0) + "&people=" + (people ? 1 : 0), {cache: "no-store"}).then(r => r.json()).then(st => { last = st; render(); })
     .catch(() => { document.getElementById("stats").textContent = "R is not answering (was the class stopped?)"; })
     .finally(() => { busy = false; });
 }

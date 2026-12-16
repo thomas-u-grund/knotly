@@ -11,7 +11,7 @@ read_nwdraw(file)
 or by \code{nwdraw} of the nwcommands for Stata.}
 }
 \value{
-an igraph object; see \code{\link{nwdraw}} for its attributes.
+an igraph object; see \code{\link{knotly}} for its attributes.
 }
 \description{
 Read a drawing saved by the drawing page

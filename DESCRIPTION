@@ -1,4 +1,4 @@
-Package: nwdraw
+Package: knotly
 Type: Package
 Title: Draw a Network on Screen and Get It as an 'igraph' Object
 Version: 0.1.0

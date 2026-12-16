@@ -1,3 +1,3 @@
 library(testthat)
-library(nwdraw)
-test_check("nwdraw")
+library(knotly)
+test_check("knotly")

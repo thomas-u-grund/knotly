@@ -1,0 +1,136 @@
+// knotly relay on Cloudflare Workers: the same protocol as ../relay.py, one Durable Object per class.
+// Student requests wait in the object's memory until R has fetched them (a long poll) and sent the answers.
+// Stored: only the class secret, deleted when the class ends. Drawings and names are never written anywhere.
+import { DurableObject } from "cloudflare:workers";
+
+const MAX_BODY = 512 * 1024;             // bytes of one student request
+const MAX_ANSWERS = 32 * 1024 * 1024;    // bytes of one poll of R: many pages at once when a class starts
+const MAX_WAITING = 600;                 // student requests waiting for one class
+const ANSWER_WAIT = 25000, POLL_WAIT = 15000, EXPIRE = 60000;
+const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no I, O, 0, 1
+
+const reply = (status, type, body) => new Response(body, {status, headers: {"Content-Type": type, "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}});
+const text = (status, body) => reply(status, "text/plain; charset=utf-8", body);
+const json = (status, x) => reply(status, "application/json", JSON.stringify(x));
+const page = (status, body) => reply(status, "text/html; charset=utf-8",
+  "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>knotly relay</title>" +
+  "<p style='font:18px sans-serif;margin:40px'>" + body + "</p>");
+const random = (n, chars) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => chars[b % chars.length]).join("");
+
+// the body as text, or null if it is longer than max (it is read first: answering while it is still arriving fails)
+async function bodyText(request, max) {
+  const b = await request.arrayBuffer();
+  return b.byteLength > max ? null : new TextDecoder().decode(b);
+}
+
+function stub(env, code) {
+  const ns = env.JURISDICTION ? env.CLASSES.jurisdiction(env.JURISDICTION) : env.CLASSES;
+  return ns.get(ns.idFromName(code));
+}
+
+export default {
+  async fetch(request, env) {
+    const path = new URL(request.url).pathname;
+    if (path === "/") return page(200, "knotly relay. Open the address your teacher shows.");
+    if (path === "/_health") return json(200, {ok: true});
+    if (path === "/_tunnel/open" && request.method === "POST") {
+      const who = request.headers.get("CF-Connecting-IP") || "?";
+      if (env.OPEN_LIMIT && !(await env.OPEN_LIMIT.limit({key: who})).success)
+        return json(429, {error: "too many classes opened; wait a minute"});
+      for (let i = 0; i < 3; i++) {
+        const code = random(6, CHARS), secret = random(32, CHARS);
+        if (await stub(env, code).open(secret)) return json(200, {code, secret});
+      }
+      return json(503, {error: "no free class code"});
+    }
+    let code = null;
+    if (path === "/_tunnel/poll" || path === "/_tunnel/close") code = request.headers.get("X-Tunnel-Code");
+    else if (path.startsWith("/c/")) code = path.split("/")[2];
+    if (!code || !/^[A-Z2-9]{6}$/.test(code)) return path.startsWith("/c/") ? page(404, "This class is not running.") : text(404, "not found");
+    return stub(env, code).fetch(request);
+  }
+};
+
+export class Class extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.queue = []; this.waiting = new Map(); this.wake = null; this.lastPoll = Date.now(); this.secret = null;
+    ctx.blockConcurrencyWhile(async () => { this.secret = (await ctx.storage.get("secret")) || null; });
+  }
+
+  async open(secret) {
+    if (this.secret) return false;
+    this.secret = secret; this.lastPoll = Date.now();
+    await this.ctx.storage.put("secret", secret);
+    await this.ctx.storage.setAlarm(Date.now() + EXPIRE);
+    return true;
+  }
+
+  async alarm() {
+    if (!this.secret) return;
+    if (Date.now() - this.lastPoll >= EXPIRE) await this.end();
+    else await this.ctx.storage.setAlarm(this.lastPoll + EXPIRE);
+  }
+
+  async end() {
+    for (const p of [...this.queue, ...this.waiting.values()]) p.answer(text(503, "The class has ended."));
+    this.queue = []; this.waiting.clear(); this.secret = null;
+    if (this.wake) this.wake();
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url), path = url.pathname;
+    if (path.startsWith("/c/")) return this.forward(request, url);
+    const mine = this.secret && request.headers.get("X-Tunnel-Secret") === this.secret;
+    if (path === "/_tunnel/close") { if (mine) await this.end(); return json(200, {}); }
+    if (!mine) return json(404, {error: "no such class"});
+    return this.poll(request);
+  }
+
+  async poll(request) {
+    this.lastPoll = Date.now();
+    const raw = await bodyText(request, MAX_ANSWERS);
+    if (raw === null) return json(413, {error: "too large"});
+    let answers = [];
+    try { answers = JSON.parse(raw || "{}").responses || []; } catch (e) { answers = []; }
+    for (const a of answers) {
+      const p = this.waiting.get(String(a.id));
+      if (!p) continue;
+      this.waiting.delete(p.id);
+      p.answer(reply(Number(a.status) || 200, String(a.type || "text/plain; charset=utf-8"), String(a.body || "")));
+    }
+    if (this.wake) this.wake();                      // an older poll that is still waiting returns empty
+    if (!this.queue.length && this.secret) await new Promise(done => {
+      const timer = setTimeout(done, POLL_WAIT);
+      this.wake = () => { clearTimeout(timer); done(); };
+    });
+    this.wake = null;
+    this.lastPoll = Date.now();
+    const out = this.queue.splice(0);
+    for (const p of out) this.waiting.set(p.id, p);
+    return json(200, {requests: out.map(p => p.request)});
+  }
+
+  async forward(request, url) {
+    if (request.method !== "GET" && request.method !== "POST") return text(405, "not allowed");
+    const body = request.method === "POST" ? await bodyText(request, MAX_BODY) : "";
+    if (body === null) return text(413, "too large");
+    if (!this.secret) return page(404, "This class is not running (any more). Check the address your teacher shows.");
+    if (this.queue.length + this.waiting.size >= MAX_WAITING) return text(503, "busy, try again");
+    const id = random(16, CHARS);
+    return new Promise(done => {
+      const p = {id, request: {id, method: request.method, path: url.pathname, query: url.search.slice(1),
+                               type: request.headers.get("Content-Type") || "", body}};
+      const timer = setTimeout(() => {
+        this.queue = this.queue.filter(q => q !== p); this.waiting.delete(id);
+        done(text(504, "The teacher's computer did not answer."));
+      }, ANSWER_WAIT);
+      p.answer = response => { clearTimeout(timer); done(response); };
+      this.queue.push(p);
+      if (this.wake) this.wake();
+    });
+  }
+}

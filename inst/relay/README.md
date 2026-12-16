@@ -1,13 +1,25 @@
-# nwdraw relay
+# knotly relay
 
 For rooms where phones cannot reach the instructor's laptop (university and guest Wi-Fi often keep devices
 apart). R connects *out* to the relay; students open the relay's address. The relay only passes requests
 through: it stores nothing on disk, keeps no access log, and forgets a class when R stops it or stops polling
 for 60 seconds. All logic stays in R.
 
-    nwdraw_class("ego", relay = "https://draw.example.org")
+    knotly_class("ego", relay = "https://draw.example.org")
 
-## Run it
+## On Cloudflare (no server of your own)
+
+`cloudflare/` holds the same relay as a Worker with one Durable Object per class. With a Cloudflare account:
+
+    cd cloudflare
+    npx wrangler login
+    npx wrangler deploy                  # prints the address, https://knotly-relay.<you>.workers.dev
+
+    knotly_class("ego", relay = "https://knotly-relay.<you>.workers.dev")
+
+Try it first on your own computer (no account needed): `npx wrangler dev --var JURISDICTION: --port 8787`.
+
+## Run it on a server
 
 Python 3.8 or later, standard library only:
 
@@ -19,14 +31,14 @@ Put it behind HTTPS with a reverse proxy. With Caddy (it gets the certificate by
         reverse_proxy 127.0.0.1:8080
     }
 
-Keep it running with systemd (`/etc/systemd/system/nwdraw-relay.service`):
+Keep it running with systemd (`/etc/systemd/system/knotly-relay.service`):
 
     [Unit]
-    Description=nwdraw relay
+    Description=knotly relay
     After=network.target
 
     [Service]
-    ExecStart=/usr/bin/python3 /opt/nwdraw/relay.py --port 8080
+    ExecStart=/usr/bin/python3 /opt/knotly/relay.py --port 8080
     Restart=always
     DynamicUser=yes
 

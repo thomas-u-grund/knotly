@@ -11,7 +11,7 @@ R = 14
 
 def add_node(p, x, y, name):
     p.mouse.click(x, y)
-    p.keyboard.press("Control+A"); p.keyboard.type(name); p.keyboard.press("Enter")
+    p.keyboard.press("ControlOrMeta+A"); p.keyboard.type(name); p.keyboard.press("Enter")
 
 def tie(p, a, b):
     p.mouse.move(a[0] + R, a[1] - R); p.mouse.down()
@@ -61,7 +61,8 @@ with sync_playwright() as pw:
         tp.click("#hide"); time.sleep(0.3); tp.screenshot(path=str(out / "teacher_ego_hidden.png")); tp.click("#hide")
         tp.click(".tile >> nth=1"); time.sleep(0.5); tp.screenshot(path=str(out / "teacher_ego_zoom.png")); tp.click("#mclose")
         # close entries: a later change must not arrive
-        tp.click("#close"); time.sleep(6)
+        tp.click("#close"); time.sleep(1)
+        add_node(phones[5], cx - 40, cy + 40, "TooLate"); time.sleep(6)          # a phone learns it when it next sends
         phones[5].screenshot(path=str(out / "phone_ego_closed.png"))
         print("closed bar:", phones[5].inner_text("#classbar"))
     else:

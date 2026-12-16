@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knotly class</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2733; background: #f4f6f8; }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #d5dbe1; padding: 10px 14px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  #note { font-size: 14px; color: #5b6876; }
+  input { width: 100%; font: inherit; padding: 9px; margin-top: 8px; border: 1px solid #c3ccd5; border-radius: 8px; }
+  #kinds { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  button { font: inherit; padding: 8px 12px; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
+  button.on { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  button:disabled, button.taken { opacity: .45; }
+  #list { padding: 8px 14px 90px; }
+  .row { background: #fff; border: 1px solid #d5dbe1; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .row .name { font-weight: 600; margin-bottom: 6px; }
+  .row .two { display: flex; gap: 8px; }
+  .row .two button { flex: 1; font-size: 14px; }
+  button.pick { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #d5dbe1; padding: 10px 14px; display: none; }
+  #done { width: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div id="note"></div>
+  <div id="kinds"></div>
+  <input id="search" type="search" placeholder="Search a name" autocomplete="off">
+</header>
+<div id="list"></div>
+<footer><button id="done" class="on">I'm done</button></footer>
+<script>
+"use strict";
+const D = /*ROSTER_DATA*/{}/*END*/;
+const $ = id => document.getElementById(id);
+const here = location.pathname.replace(/\/+$/, "");
+let sid = null;
+try { sid = localStorage.getItem("knotly_sid_" + D.code); } catch (e) { sid = null; }
+if (!sid || !/^[a-z0-9]{8,40}$/.test(sid)) {
+  sid = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join("");
+  try { localStorage.setItem("knotly_sid_" + D.code, sid); } catch (e) { /* private window */ }
+}
+let misses = 0, me = null, roster = [], taken = [], open = true, done = false, gone = false;
+let ties = new Set(), kind = D.kinds.length ? 1 : 0;       // a tie: JSON [other, dir, kind]
+let changes = 0, sentAt = 0, sending = false, timer = null, failed = 0, message = "";
+
+function make(tag, props, parent) { const e = Object.assign(document.createElement(tag), props); if (parent) parent.appendChild(e); return e; }
+// with a PIN: R says when it wants it; asked once and remembered
+let pin = "", noPin = false;
+try { pin = localStorage.getItem("knotly_pin_" + D.code) || ""; } catch (e) { pin = ""; }
+function withPin(send) {
+  const used = pin;
+  return send(used).then(r => {
+    if (!r.pin) return r;
+    if (used === pin) {                               // not yet asked again by another request
+      const typed = noPin ? null : prompt((r.error ? r.error + " " : "") + "PIN (your teacher says it):");
+      if (typed === null) { noPin = true; throw new Error("no PIN"); }
+      pin = typed.trim();
+      try { localStorage.setItem("knotly_pin_" + D.code, pin); } catch (e) { /* private window */ }
+    }
+    return withPin(send);
+  });
+}
+const post = (path, body) => withPin(p => fetch(here + path, {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({pin: p}, body))})
+  .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }));
+
+function note() {
+  if (gone) return "This class has ended. Thank you!";
+  if (!open) return (me ? "You are " + me + ". " : "") + "Entries are closed. Thank you!";
+  if (failed) return "No connection; trying again…";
+  if (!me) return message || "Who are you? Tap your name.";
+  if (changes !== sentAt) return "You are " + me + ". Saving…";
+  return "You are " + me + ". " + (done ? "Sent ✓ — you can still change it." : "Tap what applies to each person.");
+}
+function render() {
+  $("note").textContent = note();
+  const list = $("list"), q = $("search").value.trim().toLowerCase(), off = !open || gone;
+  list.textContent = "";
+  $("kinds").textContent = "";
+  document.querySelector("footer").style.display = me && !off ? "block" : "none";
+  const names = roster.filter(n => n !== me && n.toLowerCase().includes(q));
+  if (!me) {
+    names.forEach(n => {
+      const t = taken.includes(n);
+      make("button", {className: t ? "pick taken" : "pick", textContent: t ? n + " (taken)" : n, disabled: off, onclick: () => claim(n)}, list);
+    });
+    return;
+  }
+  D.kinds.forEach((k, i) => make("button", {textContent: k, className: kind === i + 1 ? "on" : "", onclick: () => { kind = i + 1; render(); }}, $("kinds")));
+  names.forEach(n => {
+    const row = make("div", {className: "row"}, list);
+    make("div", {className: "name", textContent: n}, row);
+    const two = make("div", {className: "two"}, row);
+    ["out", "in"].forEach((dir, i) => {
+      const key = JSON.stringify([n, dir, kind]);
+      make("button", {textContent: D.labels[i], className: ties.has(key) ? "on" : "", disabled: off, onclick: () => {
+        if (ties.has(key)) ties.delete(key); else ties.add(key);
+        done = false; changed(3 * D.poll);
+      }}, two);
+    });
+  });
+}
+function take(r) {
+  open = r.open;
+  if (r.taken) taken = r.taken;
+  if (r.roster) roster = r.roster;
+  message = r.error || "";
+  if (r.me) { me = r.me; done = r.done; ties = new Set(r.ties.map(t => JSON.stringify([t.other, t.dir, t.kind]))); $("search").value = ""; }
+}
+function join(name, code) {
+  post("/join", name ? {sid: sid, name: name, code: code} : {sid: sid})
+    .then(r => {
+      failed = 0; take(r); render();
+      if (r.code) {                                     // this class gives every student a personal code
+        const typed = prompt((r.error ? r.error + " " : "") + "Your personal code:");
+        if (typed) join(name, typed);
+      }
+    })
+    .catch(() => { failed++; render(); if (!gone && !noPin) setTimeout(() => join(name, code), Math.min(20, 2 * failed) * D.poll); });
+}
+function claim(name) { if (confirm("You are " + name + "?")) join(name); }
+// send a little after the last tap; only while something is unsent is anything asked again
+function changed(delay) { changes++; schedule(delay); render(); }
+function schedule(delay) { clearTimeout(timer); timer = setTimeout(send, delay); }
+function send() {
+  if (sending || gone || !me || changes === sentAt) return;
+  sending = true;
+  const now = changes;
+  post("/report", {sid: sid, ties: Array.from(ties, k => { const t = JSON.parse(k); return {other: t[0], dir: t[1], kind: t[2]}; }), final: done})
+    .then(r => {
+      failed = 0; sentAt = now; open = r.open;
+      if (r.released) { me = null; ties = new Set(); done = false; message = "Your name was released. Who are you?"; join(); }
+      else if (changes !== sentAt) schedule(D.poll);
+    })
+    .catch(() => { failed++; schedule(Math.min(20, 2 * failed) * D.poll); })
+    .finally(() => { sending = false; render(); });
+}
+$("title").textContent = D.title;
+$("search").addEventListener("input", render);
+$("done").addEventListener("click", () => { done = true; changed(0); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) send(); });
+render();
+join();
+</script>
+</body>
+</html>

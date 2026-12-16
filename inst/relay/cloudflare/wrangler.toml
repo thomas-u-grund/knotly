@@ -1,0 +1,24 @@
+# knotly relay on Cloudflare: npx wrangler deploy (see ../README.md)
+name = "knotly-relay"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[vars]
+JURISDICTION = "eu"          # the class objects stay in the European Union
+
+[[durable_objects.bindings]]
+name = "CLASSES"
+class_name = "Class"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Class"]
+
+[[ratelimits]]               # classes opened per address and minute
+name = "OPEN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+[observability]
+enabled = false              # no request logs

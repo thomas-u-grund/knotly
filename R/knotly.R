@@ -2,7 +2,7 @@
 #'
 #' Opens a drawing page in the web browser. Draw with the mouse (or a finger): click on empty space to add a
 #' node, drag from the small circle of a node to another node to tie them, drag a node to move it, click a node
-#' or tie to change it. Press \strong{Send to R}, and \code{nwdraw()} returns the drawing. R waits while the page
+#' or tie to change it. Press \strong{Send to R}, and \code{knotly()} returns the drawing. R waits while the page
 #' is open; closing the page, or pressing Esc / Ctrl-C in R, cancels.
 #'
 #' The page is served by R itself, on this computer only (127.0.0.1), and nothing leaves the computer.
@@ -25,16 +25,16 @@
 #'   for a map \code{ring} (1 = innermost; one more than the number of rings = outside), \code{sector} and
 #'   \code{ego} (tied to "you"), and one attribute for each attribute added on the page (numeric if all its
 #'   values are numbers). Edge attributes: \code{weight}, and \code{kind} when there are kinds of ties (then
-#'   two nodes can have one edge of each kind; see \code{\link{nwdraw_kind}}).
+#'   two nodes can have one edge of each kind; see \code{\link{knotly_kind}}).
 #' @examples
 #' \dontrun{
-#' g <- nwdraw()
+#' g <- knotly()
 #' plot(g)                                   # where you put the nodes
-#' g <- nwdraw(g, attributes = "age")        # change it
-#' m <- nwdraw(map = TRUE, sectors = c("family", "friends", "work"), rings = c("very close", "close", "known"))
+#' g <- knotly(g, attributes = "age")        # change it
+#' m <- knotly(map = TRUE, sectors = c("family", "friends", "work"), rings = c("very close", "close", "known"))
 #' }
 #' @export
-nwdraw <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),
+knotly <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),
                    kinds = NULL, attributes = NULL, colors = NULL, browse = interactive(), timeout = Inf, .autosend = FALSE) {
   data <- page_data(g, directed, map, rings, sectors, kinds, attributes, colors)
   token <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")

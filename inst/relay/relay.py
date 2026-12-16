@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nwdraw relay: lets students reach an nwdraw class running in R on a laptop that phones cannot reach directly
+"""knotly relay: lets students reach an knotly class running in R on a laptop that phones cannot reach directly
 (university Wi-Fi often keeps devices apart). Python 3.8+, standard library only.
 
 How it works: R opens a tunnel (POST /_tunnel/open) and gets a class code. Students open /c/<code>. Each of their
@@ -11,7 +11,8 @@ the answer with its next poll. The relay keeps nothing on disk and knows nothing
 import argparse, json, secrets, threading, time, string
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-MAX_BODY = 512 * 1024        # bytes of one request
+MAX_BODY = 512 * 1024        # bytes of one student request
+MAX_ANSWERS = 32 * 1024 * 1024   # bytes of one poll of R: many pages at once when a class starts
 MAX_TUNNELS = 200            # classes at the same time
 MAX_WAITING = 600            # student requests waiting for one class
 ANSWER_WAIT = 25             # seconds a student request waits for R
@@ -69,7 +70,7 @@ def close_tunnel(t):          # with lock held
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "nwdraw-relay/1"
+    server_version = "knotly-relay/1"
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):      # no access log: student requests are nobody's business
@@ -88,9 +89,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def body(self):
+    def body(self, limit=MAX_BODY):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY:
+        if n > limit:
             return None
         return self.rfile.read(n).decode("utf-8", "replace") if n else ""
 
@@ -112,8 +113,8 @@ class Handler(BaseHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if path == "/":
             return self.send(200, "text/html; charset=utf-8",
-                             "<!doctype html><meta charset=utf-8><title>nwdraw relay</title>"
-                             "<p style='font:16px sans-serif;margin:40px'>nwdraw relay. Open the address your teacher shows.</p>")
+                             "<!doctype html><meta charset=utf-8><title>knotly relay</title>"
+                             "<p style='font:16px sans-serif;margin:40px'>knotly relay. Open the address your teacher shows.</p>")
         if path == "/_health":
             with lock:
                 n = len(tunnels)
@@ -141,7 +142,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def poll(self):
         t = self.tunnel_of()
-        raw = self.body()
+        raw = self.body(MAX_ANSWERS if t else MAX_BODY)
+        if raw is None:
+            self.close_connection = True
+            return self.send(413, "application/json", json.dumps({"error": "too large"}))
         if t is None:
             return self.send(404, "application/json", json.dumps({"error": "no such class"}))
         try:
@@ -194,14 +198,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="nwdraw relay")
+    ap = argparse.ArgumentParser(description="knotly relay")
     ap.add_argument("--host", default="127.0.0.1", help="address to listen on (127.0.0.1 behind a reverse proxy)")
     ap.add_argument("--port", type=int, default=8080)
     a = ap.parse_args()
     threading.Thread(target=reaper, daemon=True).start()
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     srv.daemon_threads = True
-    print(f"nwdraw relay on http://{a.host}:{a.port}", flush=True)
+    print(f"knotly relay on http://{a.host}:{a.port}", flush=True)
     srv.serve_forever()
 
 

@@ -14,7 +14,7 @@ SHAPES <- c("circle", "square", "triangle", "diamond")
 #'
 #' @param file a \code{.nwdraw} file, as saved by the drawing page (\code{drawing.nwdraw} in the downloads)
 #'   or by \code{nwdraw} of the nwcommands for Stata.
-#' @return an igraph object; see \code{\link{nwdraw}} for its attributes.
+#' @return an igraph object; see \code{\link{knotly}} for its attributes.
 #' @export
 read_nwdraw <- function(file) {
   parse_nwdraw(readLines(file, encoding = "UTF-8", warn = FALSE))
@@ -31,9 +31,9 @@ split_tab <- function(line) {
 parse_nwdraw <- function(lines) {
   lines <- sub("\r$", "", lines)
   lines <- lines[nzchar(lines)]
-  if (length(lines) < 4) stop("this is not a drawing made by nwdraw", call. = FALSE)
+  if (length(lines) < 4) stop("this is not a drawing made by knotly or nwdraw", call. = FALSE)
   h <- split_tab(lines[1])
-  if (length(h) < 4 || h[1] != "nwdraw") stop("this is not a drawing made by nwdraw", call. = FALSE)
+  if (length(h) < 4 || h[1] != "nwdraw") stop("this is not a drawing made by knotly or nwdraw", call. = FALSE)
   directed <- h[3] == "1"
   is_map <- h[4] == "1"
   rest_of <- function(l) { f <- split_tab(l); f <- f[-1]; f[nzchar(f)] }
@@ -78,10 +78,10 @@ parse_nwdraw <- function(lines) {
                        kind = ifelse(k[ok] > 0, kinds[pmax(k[ok], 1)], NA_character_), stringsAsFactors = FALSE)
   }
   g <- graph_from_data_frame(ties, directed = directed, vertices = nodes)
-  igraph::graph_attr(g, "nwdraw_map") <- is_map
-  igraph::graph_attr(g, "nwdraw_kinds") <- kinds
+  igraph::graph_attr(g, "knotly_map") <- is_map
+  igraph::graph_attr(g, "knotly_kinds") <- kinds
   if (is_map) {
-    igraph::graph_attr(g, "nwdraw_rings") <- rings
+    igraph::graph_attr(g, "knotly_rings") <- rings
   }
   g
 }
@@ -89,11 +89,11 @@ parse_nwdraw <- function(lines) {
 #' The ties of one kind
 #'
 #' A drawing with several kinds of ties gives one igraph object whose edges have the attribute \code{kind}.
-#' \code{nwdraw_kind()} keeps the edges of one kind (all nodes stay).
-#' @param g an igraph object returned by \code{nwdraw()} or \code{read_nwdraw()}
+#' \code{knotly_kind()} keeps the edges of one kind (all nodes stay).
+#' @param g an igraph object returned by \code{knotly()} or \code{read_nwdraw()}
 #' @param kind the name of a kind of tie
 #' @export
-nwdraw_kind <- function(g, kind) {
+knotly_kind <- function(g, kind) {
   k <- edge_attr(g, "kind")
   if (is.null(k)) stop("the network has no kinds of ties", call. = FALSE)
   igraph::delete_edges(g, which(is.na(k) | k != kind))

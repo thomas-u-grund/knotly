@@ -1,4 +1,4 @@
-// Class mode of the drawing page: a student's phone or laptop. Inserted into nwdraw.html by nwdraw_class().
+// Class mode of the drawing page: a student's phone or laptop. Inserted into knotly.html by knotly_class().
 // DATA.classmode = {mode: "ego" | "shared", code, poll (ms)}; all requests go to the same origin.
 // ego:    the student draws an own network; the page sends it (as a draft every few seconds, and when Send is pressed).
 // shared: everyone edits one network; changes go to the server as records, the server's state comes back.
@@ -10,23 +10,41 @@ function startClass() {
   const status = document.getElementById("status");
   sendBtn.removeEventListener("click", send);
   let sid = null;
-  try { sid = localStorage.getItem("nwdraw_sid_" + C.code); } catch (e) { sid = null; }
+  try { sid = localStorage.getItem("knotly_sid_" + C.code); } catch (e) { sid = null; }
   if (!sid || !/^[a-z0-9]{8,40}$/.test(sid)) {
     sid = rid() + rid();
-    try { localStorage.setItem("nwdraw_sid_" + C.code, sid); } catch (e) { /* private window: a new id on reload */ }
+    try { localStorage.setItem("knotly_sid_" + C.code, sid); } catch (e) { /* private window: a new id on reload */ }
   }
-  let me = null, number = null, open = true, busy = false, changes = 1, sentAt = -1, wantFinal = false, lost = 0;
+  let me = null, number = null, open = true, busy = false, changes = 1, sentAt = -1, wantFinal = false, lost = 0, gone = false, misses = 0;
+  // Requests cost money on a relay, so the page asks only when there is a reason to. Times are multiples of C.poll.
   if (!kinds.length) document.getElementById("kinds").closest("section").style.display = "none";
   // relative to the page, so that it works the same directly and through a relay
   const here = location.pathname.replace(/\/+$/, "");
-  const post = (path, body) => fetch(here + path, {method: "POST", cache: "no-store",
-    headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  // with a PIN: R says when it wants it; asked once and remembered
+  let pin = "", noPin = false;
+  try { pin = localStorage.getItem("knotly_pin_" + C.code) || ""; } catch (e) { pin = ""; }
+  function withPin(send) {
+    const used = pin;
+    return send(used).then(r => {
+      if (!r.pin) return r;
+      if (used === pin) {                               // not yet asked again by another request
+        const typed = noPin ? null : prompt((r.error ? r.error + " " : "") + "PIN (your teacher says it):");
+        if (typed === null) { noPin = true; throw new Error("no PIN"); }
+        pin = typed.trim();
+        try { localStorage.setItem("knotly_pin_" + C.code, pin); } catch (e) { /* private window */ }
+      }
+      return withPin(send);
+    });
+  }
+  const post = (path, body) => withPin(p => fetch(here + path, {method: "POST", cache: "no-store",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(Object.assign({pin: p}, body))})
+    .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }));
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const HOW = "<b>Tap</b> empty space to add a person and type the name. <b>Drag</b> from the small circle to another person" +
     (isMap ? " or to the middle (you)" : "") + " to tie them. Drag a person to move them.";
   function info() {
     const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
+    if (gone) { bar.innerHTML = who + "<b>This class has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the teacher's computer; trying again…"; return; }
     bar.innerHTML = who + HOW + "<br>" + (C.mode === "ego"
@@ -65,10 +83,11 @@ function startClass() {
       if (names.some(n => !n) || new Set(names).size !== names.length) { status.textContent = "Every person needs their own name."; return; }
       wantFinal = true; changes++; push();
     });
+    let asked = 0;                                   // time of the last request
     function push() {
-      if (busy || !open) return;
+      if (busy || gone) return;
       if (changes === sentAt) return;
-      busy = true;
+      busy = true; asked = Date.now();
       const now = changes, fin = wantFinal;
       post("/draft", {sid: sid, text: serialize(), view: view(), final: fin})
         .then(r => {
@@ -80,9 +99,14 @@ function startClass() {
         .finally(() => { busy = false; });
     }
     touch = () => { changes++; if (wantFinal) { wantFinal = false; sendBtn.textContent = "Send"; status.textContent = "Changed since you sent it: press Send again."; } };
-    setInterval(push, C.poll);
-    // closed by the teacher? (also when nothing changes)
-    setInterval(() => { if (!busy && open) post("/draft", {sid: sid}).then(done).catch(fail); }, 5000);
+    // only a changed drawing is sent, at most every 3 polls (Send at once). A phone that is not drawing asks
+    // nothing: it learns that entries are closed when it next sends; R refuses late changes anyway.
+    setInterval(() => {
+      if (busy || gone || document.hidden || changes === sentAt) return;
+      if ((wantFinal && !lost) || Date.now() - asked >= 3 * C.poll) push();
+    }, C.poll);
+    // screen locked or tab left: send what is there; back again: look at once
+    document.addEventListener("visibilitychange", () => { if (document.hidden) push(); });
     push();
     info();
     return;
@@ -90,7 +114,7 @@ function startClass() {
 
   // ------------------------------------------------------------ shared: one network for everybody
   sendBtn.style.display = "none";
-  let v = -1, pending = [], first = true;
+  let v = -1, pending = [], first = true, wait = 2, next = 0;
   const rec = x => x.a
     ? {id: x.id, a: x.a.id, b: x.b.id, value: x.value, kind: x.kind}
     : {id: x.id, name: clean(x.name), group: x.group, shape: x.shape, x: +x.x.toFixed(1), y: +x.y.toFixed(1), attrs: x.attrs};
@@ -116,6 +140,7 @@ function startClass() {
     }
   }
   function applyState(st) {
+    const before = nodes.length;
     const byId = new Map(nodes.map(n => [n.id, n]));
     nodes = st.nodes.map(r => {
       const n = byId.get(r.id) || {id: r.id, ego: false, attrs: {}};
@@ -135,16 +160,21 @@ function startClass() {
     draw();
     // the panel is rebuilt only when needed, so that typing a name is not interrupted
     if (selGone) panel();
-    if (first && nodes.length) fit();
+    if (nodes.length && (first || (nodes.length > before && !drag))) fit();     // newcomers stay in view
     first = false;
   }
   function sync() {
-    if (busy) return;
+    if (busy || gone) return;
     busy = true;
     const ops = pending.splice(0);
     post("/sync", {sid: sid, since: v, ops: ops})
-      .then(r => { done(r); if (r.state) { v = r.v; applyState(r.state); } })
-      .catch(() => { pending = ops.concat(pending); fail(); })
+      .then(r => {
+        done(r); if (r.state) { v = r.v; applyState(r.state); }
+        // others are drawing: every 2 polls; nothing new: more rarely, up to every 4
+        wait = !open ? 40 : (r.state || ops.length) ? 2 : Math.min(4, wait * 1.5);
+        next = Date.now() + wait * C.poll;
+      })
+      .catch(() => { pending = ops.concat(pending); fail(); next = Date.now() + Math.min(20, 2 * lost) * C.poll; })
       .finally(() => { busy = false; });
   }
   // with identify: every student is a person of the network; ties a student draws are recorded as theirs
@@ -176,7 +206,11 @@ function startClass() {
     input.addEventListener("keydown", ev => { if (ev.key === "Enter") join(); });
     if (input.focus) input.focus();
   }
-  setInterval(() => { if (!C.identify || me) sync(); }, C.poll);
+  setInterval(() => {                               // own changes go out at the next tick
+    if ((C.identify && !me) || (document.hidden && !pending.length)) return;
+    if ((pending.length && !lost) || Date.now() >= next) sync();
+  }, C.poll);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) next = 0; });
   if (C.identify) post("/join", {sid: sid}).then(r => { done(r); if (!me) ask(); else sync(); }).catch(() => { fail(); ask(); });
   else sync();
   info();
