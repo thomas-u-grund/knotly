@@ -376,7 +376,11 @@ function createClass(cfg, saved, opts) {
     const line = a => a.join("\t");
     if (cfg.mode === "ego") {
       return Object.values(c.students).filter(s => typeof s.text === "string").sort((a, b) => a.number - b.number)
-        .map(s => line(["E", s.number, s.final ? 1 : 0]) + "\n" + s.text.replace(/\n*$/, "") + "\n").join("") +
+        .map(s => {                                 // who drew it travels as a node variable: it links the drawings
+          const who = clean(s.view && s.view.me) || "#" + s.number;
+          const text = s.text.replace(/\n*$/, "").split("\n").map(l => /^A(\t|$)/.test(l) ? l + "\tparticipant" : /^N\t/.test(l) ? l + "\t" + who : l).join("\n");
+          return line(["E", s.number, s.final ? 1 : 0]) + "\n" + text + "\n";
+        }).join("") +
         line(["V", Math.round(now() * 1000)]) + "\n";
     }
     const nodes = Object.values(c.nodes), taken = new Set(), label = new Map(), at = new Map();

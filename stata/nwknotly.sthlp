@@ -34,6 +34,9 @@
 {cmd:nwknotly using} {it:filename} [{cmd:,} {opt name(name)} {opt replace} {opt nwclear}]
 
 {p 8 17 2}
+{cmd:nwknotly merge} [{cmd:,} {opt name(name)} {opt replace} {opt same("name = name" ...)}]
+
+{p 8 17 2}
 {cmd:nwknotly stop}
 
 {synoptset 28 tabbed}{...}
@@ -74,6 +77,13 @@
 {opt nwclear}; {cmd:nwsave} then keeps everything in one {cmd:.nwdta} file. A person in the third drawing is the node
 {it:name}{cmd:_3}; the variables {cmd:person} and {cmd:drawing} say who and where, {cmd:nwd_x}, {cmd:nwd_y} and
 {cmd:nwd_ring} where they were placed.{p_end}
+
+
+{pstd}{cmd:nwknotly merge} makes one network, {cmd:merged} (or {opt name()}), from {cmd:ego1}, {cmd:ego2}, ...: the same
+name is the same person, whatever the capitals, accents or punctuation. Each participant is tied to those they tied
+to themselves. Words such as "Mum" or "boss" are never joined. {opt same("T Grund = Thomas Grund")} joins spellings
+you accept. Variables: {cmd:person}, {cmd:tookpart} and {cmd:mentions} (how many others named the person).
+The personal networks stay.{p_end}
 
 
 {marker description}{...}

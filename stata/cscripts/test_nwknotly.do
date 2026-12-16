@@ -31,6 +31,13 @@ nwuse "`one'"
 nwname ego2
 assert r(nodes) == 2
 confirm variable person drawing nwd_x nwd_ring
+nwknotly merge
+assert r(drawings) == 3 & r(nodes) > 0
+assert r(netname) == "merged"
+capture noisily nwknotly merge
+assert _rc == 110
+nwknotly merge, replace
+confirm variable tookpart mentions
 set obs `=_N+1'
 capture noisily nwknotly using cscripts/data/ego.nwdraw
 assert _rc == 4

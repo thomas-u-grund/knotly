@@ -7,12 +7,17 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
 		if c(os) == "Windows" local home : environment USERPROFILE
 		local downloads `"`home'/Downloads"'
+	}
+	if `"`sub'"' == "merge" {
+		_nwknotly_merge, name(`name') same(`same') `replace'
+		return add
+		exit
 	}
 	if `"`using'"' != "" {
 		if `"`sub'"' != "" {
@@ -43,7 +48,7 @@ program define nwknotly, rclass
 		exit
 	}
 	if !inlist(`"`sub'"', "ego", "shared") {
-		di as err "say {bf:nwknotly ego}, {bf:nwknotly shared}, {bf:nwknotly get}, {bf:nwknotly stop} or {bf:nwknotly using} {it:file}"
+		di as err "say {bf:nwknotly ego}, {bf:nwknotly shared}, {bf:nwknotly get}, {bf:nwknotly merge}, {bf:nwknotly stop} or {bf:nwknotly using} {it:file}"
 		exit 198
 	}
 	local mode `sub'
@@ -245,6 +250,56 @@ program define nwknotly, rclass
 end
 
 // loads what the class screen saved
+// ego1, ego2, ... as one network: the same name is the same person
+capture program drop _nwknotly_merge
+program define _nwknotly_merge, rclass
+	version 17.0
+	syntax [, name(string) same(string asis) replace ]
+	if "`name'" == "" local name merged
+	local n 0
+	local i 1
+	capture nwname ego1
+	while !_rc {
+		local labs`i' `"`r(labs)'"'
+		local directed = "`r(directed)'" == "true"
+		local n `i'
+		local ++i
+		capture nwname ego`i'
+	}
+	capture confirm string variable person drawing
+	capture confirm string variable person
+	local rc = _rc
+	capture confirm numeric variable drawing
+	if !`n' | `rc' | _rc {
+		di as err "load the personal networks first: {bf:nwknotly using} {it:file}{bf:, nwclear}"
+		exit 198
+	}
+	capture nwname `name'
+	if !_rc {
+		if "`replace'" == "" {
+			di as err "network `name' already exists; use {bf:replace} or {bf:name()}"
+			exit 110
+		}
+		quietly nwdrop `name'
+	}
+	local k 0
+	foreach pair of local same {
+		local ++k
+		local same`k' `"`pair'"'
+	}
+	mata: _nwk_merge(`n', `k')
+	quietly nwset, mat(_nwk_A) name(`name') `=cond(`directed', "directed", "undirected")' nodenames(_nwk_N)
+	quietly _nwdatasync `name'
+	mata: _nwk_merge_vars()
+	mata: mata drop _nwk_A _nwk_N _nwk_took _nwk_seen
+	quietly nwname `name'
+	di as txt "Network " as res "`name'" as txt ": " as res r(nodes) as txt " people from " as res `n' as txt " drawings."
+	di as txt "Node variables: {res:person}, {res:tookpart} (drew a network), {res:mentions} (how many others named them)."
+	return local netname `name'
+	return scalar nodes = r(nodes)
+	return scalar drawings = `n'
+end
+
 capture program drop _nwknotly_load
 program define _nwknotly_load, rclass
 	version 17.0
@@ -585,6 +640,132 @@ void _nwk_read(string scalar file)
 }
 
 // one .nwdraw file for each student of an ego class
+// the same spelling rules as the merged view on the screen: capitals, accents and punctuation do not count
+string scalar _nwk_key(string scalar s)
+{
+	string scalar k
+
+	k = ustrregexra(ustrnormalize(s, "nfd"), "\p{M}", "")
+	return(ustrtrim(ustrregexra(ustrlower(k), "[^\p{L}\p{N}]+", " ")))
+}
+// words that mean somebody else in every drawing
+real scalar _nwk_lone(string scalar k)
+{
+	string rowvector words
+
+	words = tokens("me you i mum mom mother mama dad father papa sister brother partner wife husband girlfriend boyfriend friend boss supervisor colleague neighbour neighbor flatmate roommate ich mutter vater schwester bruder freund freundin chef chefin")
+	return(k == "" | ustrregexm(k, "^n[0-9]+$") | anyof(words, ustrregexra(k, "^(my|mein|meine) ", "")))
+}
+void _nwk_merge(real scalar n, real scalar pairs)
+{
+	external real matrix _nwk_A
+	external string rowvector _nwk_N
+	external real colvector _nwk_took, _nwk_seen
+	transmorphic same, id, in, used
+	string colvector node, person, who, key, shown
+	string rowvector labs
+	string scalar a, b, pair, me
+	real colvector ego, took, seen, rows
+	real matrix M, E
+	real scalar d, i, j, p, q, r, k
+
+	node = st_sdata(., "_nwnode")
+	person = st_sdata(., "person")
+	who = J(st_nobs(), 1, "")
+	if (_st_varindex("participant") < .) who = st_sdata(., "participant")
+	ego = J(st_nobs(), 1, .)
+	if (_st_varindex("nwd_ego") < .) ego = st_data(., "nwd_ego")
+
+	same = asarray_create()                                   // accepted spellings, from same()
+	for (i = 1; i <= pairs; i++) {
+		pair = st_local("same" + strofreal(i))
+		p = strpos(pair, "=")
+		if (!p) _error(198, "same() takes pairs like " + char(34) + "T. Grund = Thomas Grund" + char(34))
+		a = _nwk_key(substr(pair, 1, p - 1))
+		b = _nwk_key(substr(pair, p + 1, .))
+		if (a != b) asarray(same, a, b)
+	}
+	id = asarray_create()
+	key = shown = J(0, 1, "")
+	took = seen = J(0, 1, 0)
+	E = J(0, 2, .)
+	for (d = 1; d <= n; d++) {
+		labs = tokens(st_local("labs" + strofreal(d)), ",")
+		labs = select(labs, labs :!= ",")
+		if (!cols(labs)) continue
+		stata("quietly nwtomata ego" + strofreal(d) + ", mat(_nwk_M)")
+		M = *findexternal("_nwk_M")
+		in = asarray_create("real")
+		me = ""
+		rows = J(cols(labs), 1, .)
+		for (i = 1; i <= cols(labs); i++) {
+			r = selectindex(node :== labs[i])[1]
+			rows[i] = r
+			if (me == "") me = who[r]
+		}
+		// the participant first, then everybody in the drawing
+		for (i = 0; i <= cols(labs); i++) {
+			a = i ? person[rows[i]] : me
+			b = _nwk_key(a)
+			for (k = 0; asarray_contains(same, b) & k < 50; k++) b = asarray(same, b)
+			if (_nwk_lone(b) | (!i & substr(a, 1, 1) == "#")) b = char(1) + strofreal(d) + " " + (i ? b : "participant")
+			if (!asarray_contains(id, b)) {
+				key = key \ b
+				shown = shown \ (i ? a : (a == "" ? "#" + strofreal(d) : a))
+				took = took \ 0
+				seen = seen \ 0
+				asarray(id, b, rows(key))
+			}
+			q = asarray(id, b)
+			asarray(in, i, q)
+			if (!i) took[q] = 1
+		}
+		p = asarray(in, 0)
+		for (i = 1; i <= cols(labs); i++) {
+			q = asarray(in, i)
+			seen[q] = seen[q] + 1
+			if (p != q & ego[rows[i]] != 0) E = E \ (p, q)
+			for (j = 1; j <= cols(labs); j++) {
+				if (M[i, j] != 0 & M[i, j] < . & asarray(in, j) != q) E = E \ (q, asarray(in, j))
+			}
+		}
+	}
+	_nwk_A = J(rows(key), rows(key), 0)
+	for (i = 1; i <= rows(E); i++) {
+		_nwk_A[E[i, 1], E[i, 2]] = 1
+		if (!strtoreal(st_local("directed"))) _nwk_A[E[i, 2], E[i, 1]] = 1
+	}
+	used = asarray_create()                                  // every node needs a name of its own
+	for (i = 1; i <= rows(key); i++) {
+		a = subinstr(shown[i], ",", " ")
+		b = a
+		for (k = 2; asarray_contains(used, b); k++) b = a + "_" + strofreal(k)
+		asarray(used, b, 1)
+		shown[i] = b
+	}
+	_nwk_N = shown'
+	_nwk_took = took
+	_nwk_seen = seen
+}
+void _nwk_merge_vars()
+{
+	external string rowvector _nwk_N
+	external real colvector _nwk_took, _nwk_seen
+	string colvector node
+	real scalar i, r, w
+
+	node = st_sdata(., "_nwnode")
+	w = max(strlen(_nwk_N))
+	if (strtoreal(substr(st_vartype("person"), 4, .)) < w) stata("quietly recast str" + strofreal(w) + " person")
+	if (_st_varindex("tookpart") >= .) (void) st_addvar("byte", "tookpart")
+	if (_st_varindex("mentions") >= .) (void) st_addvar("long", "mentions")
+	for (i = 1; i <= cols(_nwk_N); i++) {
+		r = selectindex(node :== _nwk_N[i])[1]
+		st_sstore(r, "person", _nwk_N[i])
+		st_store(r, "tookpart", _nwk_took[i])
+		st_store(r, "mentions", _nwk_seen[i])
+	}
+}
 // "Anna" in the third drawing is the node "Anna_3": what is known about her there stays apart from what is
 // known in other drawings; the variables person and drawing keep who and where
 string scalar _nwk_own(string scalar line, real scalar k)
@@ -597,7 +778,7 @@ string scalar _nwk_own(string scalar line, real scalar k)
 	rest = substr(line, 3, .)
 	p = strpos(rest, char(9))
 	if (!p) return(line)
-	name = substr(rest, 1, p - 1)
+	name = subinstr(substr(rest, 1, p - 1), ",", " ")          // commas separate names in nwcommands
 	return("N" + char(9) + name + "_" + strofreal(k) + substr(rest, p, .) + char(9) + name + char(9) + strofreal(k))
 }
 void _nwk_split_ego(string scalar folder)
