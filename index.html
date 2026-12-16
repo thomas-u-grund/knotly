@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knotly</title><link rel="icon" href="img/knotly-icon.png">
+<style>
+body { margin: 0; font: 17px/1.55 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #3e4046; }
+main { max-width: 920px; margin: 0 auto; padding: 36px 20px 60px; }
+header img { height: 120px; } h1 { font-size: 30px; line-height: 1.25; margin: 18px 0; } h2 { margin-top: 44px; }
+.shot { width: 100%; border: 1px solid #e2e5ea; border-radius: 12px; }
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.way { border: 1px solid #e2e5ea; border-radius: 14px; padding: 18px; }
+.way .logo { height: 100px; display: flex; align-items: center; } .way .logo img { max-height: 100px; max-width: 100%; }
+a.button { display: inline-block; background: #ff8f00; color: #fff; padding: 9px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+a { color: #b46500; } pre { background: #f5f6f8; border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 14px; }
+.two { display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; } .two img { width: 240px; border: 1px solid #e2e5ea; border-radius: 12px; }
+.two div { flex: 1; min-width: 260px; } footer { margin-top: 50px; color: #6b7380; font-size: 15px; }
+</style></head>
+<body><main>
+<header><img src="img/knotly-web.png" alt="knotly web"></header>
+<h1>A class builds a network together on their phones, and it grows on your screen.</h1>
+<p><a class="button" href="web/index.html">Start a class in your browser</a></p>
+<img class="shot" src="img/teacher-screen.png" alt="The teacher's screen with a QR code and the network of the class">
+
+<h2>Three ways to use it</h2>
+<div class="ways">
+<div class="way"><div class="logo"><img src="img/knotly-web.png" alt="knotly web"></div><p>No software. Paste or upload your class list and start. Save the network for R, Stata, Gephi or a spreadsheet.</p><p><a href="web/index.html">Open the form</a></p></div>
+<div class="way"><div class="logo"><img src="img/knotly-r-hex.png" alt="knotly R package"></div><p>Set up the class in R and get the result as an <code>igraph</code> or <code>network</code> object. You can also draw networks yourself.</p><p><a href="https://github.com/thomas-u-grund/knotly-r">R package</a></p></div>
+<div class="way"><div class="logo"><img src="img/nwknotly.png" alt="nwknotly"></div><p>Set up the class in Stata and load the network into nwcommands.</p><p><a href="https://github.com/thomas-u-grund/nwknotly">Stata package</a></p></div>
+</div>
+
+<h2>R</h2>
+<pre>remotes::install_github("thomas-u-grund/knotly-r")
+library(knotly)
+cl &lt;- knotly_class("shared", roster = c("Anna", "Ben", "Carla", "David"))
+g &lt;- knotly_collect(cl)</pre>
+<h2>Stata</h2>
+<p>Needs nwcommands 3.57.1 or later.</p>
+<pre>net install nwknotly, from("https://raw.githubusercontent.com/thomas-u-grund/nwknotly/main/") replace
+nwknotly shared, roster(Anna Ben Carla David)
+nwknotly get, nwclear</pre>
+
+<h2>What students do</h2>
+<div class="two"><img src="img/phone.png" alt="The phone of a student"><div>
+<p>They scan the code, tap their name and mark their classmates. No app and no account.</p>
+<p>You can ask your own questions, several in turn, questions about the students themselves, and who they think is tied to whom among the others.</p>
+</div></div>
+
+<h2>Data</h2>
+<p>Your computer runs the class. Phones and your computer talk through a relay; the content is encrypted with a key that is in the QR code and never reaches the relay. The relay sees class codes, IP addresses, times and message sizes, and whoever controls it could alter the page it delivers. Tell students what you collect and why, and check your university's rules before using the answers for research.</p>
+<footer>Thomas U. Grund, RWTH Aachen University. Free software under GPL-3.</footer>
+</main></body></html>
