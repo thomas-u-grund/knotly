@@ -74,6 +74,7 @@ function withPin(send) {
   return send(used).then(r => {
     if (!r.pin) return r;
     if (used === pin) {                               // not yet asked again by another request
+      if (/Too many/.test(r.error || "")) throw new Error("wait");      // no new prompt at once: the page tries again later
       const typed = noPin ? null : prompt((r.error ? r.error + " " : "") + "PIN (the organiser says it):");
       if (typed === null) { noPin = true; throw new Error("no PIN"); }
       pin = typed.trim();
@@ -91,6 +92,7 @@ function note() {
   if (wire.problem) return wire.problem;
   if (gone) return "This session has ended. Thank you!";
   if (!open) return (me ? "You are " + me + ". " : "") + "Entries are closed. Thank you!";
+  if (noPin) return "A PIN is needed. Reload this page (keeping the link) to enter it.";
   if (failed) return "No connection; trying again…";
   if (!me) return message || (needCode ? "Type your personal code." : "Who are you? Tap your name.");
   if (changes !== sentAt && !drawing) return "You are " + me + ". Saving…";

@@ -110,8 +110,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", "*")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):       # the client left: nothing to tell
+            self.close_connection = True
 
     def body(self, limit=MAX_BODY):
         raw = (self.headers.get("Content-Length") or "0").strip()
@@ -238,6 +241,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def forward(self, method, path, query):
         code = path.split("/")[2] if len(path.split("/")) > 2 else ""
+        asked = (self.headers.get("Content-Length") or "0").strip()
+        with lock:
+            t0 = tunnels.get(code)
+            if t0 and method == "POST" and asked.isdigit() and int(asked) <= MAX_BODY and t0.queued + int(asked) > MAX_QUEUED:
+                self.close_connection = True
+                return self.send(503, "text/plain", "busy, try again")
         body = self.body() if method == "POST" else ""
         if body is None:
             self.close_connection = True      # what is left of the body must not be read as the next request

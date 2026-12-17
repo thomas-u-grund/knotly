@@ -252,15 +252,17 @@ function createClass(cfg, saved, opts) {
       const r = op.node;
       if (!r || typeof r !== "object" || !id(r.id) || Object.keys(c.nodes).length >= 2000) return;
       const old = c.nodes[r.id], kept = {};
+      if (!(c.claimed[r.id] && old) && !(typeof r.name === "string" && r.name.trim())) return;      // a person needs a name
       attrs.forEach(a => { if (r.attrs && typeof r.attrs === "object" && has(r.attrs, a)) kept[a] = typeof r.attrs[a] === "number" ? r.attrs[a] : text(r.attrs[a], 80); });
       c.nodes[r.id] = {id: r.id, name: c.claimed[r.id] && old ? old.name : text(r.name, 80),
         group: whole(r.group, 1) || 1, shape: whole(r.shape, 1) || 1, x: num(r.x, 0), y: num(r.y, 0),
         attrs: kept, by: old ? old.by : by};
     } else if (op.tie) {
       const r = op.tie;
-      if (!r || typeof r !== "object" || !id(r.id) || typeof r.a !== "string" || typeof r.b !== "string" || !c.nodes[r.a] || !c.nodes[r.b] ||
+      if (!r || typeof r !== "object" || !id(r.id) || typeof r.a !== "string" || typeof r.b !== "string" || r.a === r.b || !c.nodes[r.a] || !c.nodes[r.b] ||
           Object.keys(c.ties).length >= 10000) return;
-      const old = c.ties[r.id], kind = Math.max(0, Math.min(kinds.length, whole(r.kind, 0)));
+      const old = c.ties[r.id], kind = r.kind === undefined || r.kind === null ? 0 : whole(r.kind, -1);
+      if (kind < 0 || kind > kinds.length) return;                    // a kind that does not exist: no tie
       // two students drawing the same tie (same kind; in an undirected network in either direction): keep one
       if (Object.values(c.ties).some(t => t.id !== r.id && t.kind === kind &&
           (t.a === r.a && t.b === r.b || !directed && t.a === r.b && t.b === r.a))) return;

@@ -73,3 +73,13 @@ test_that("one odd survey answer does not spoil the others", {
   expect_s3_class(g, "igraph")
   expect_equal(igraph::ecount(g), 1L)
 })
+
+test_that("a person needs a name, no tie to oneself, a tie kind must exist", {
+  cl <- mk_session(mode = "shared", identify = FALSE, kinds = c("a", "b"))
+  send(cl, "/sync", '{"sid":"aaaaaaaa1","ops":[{"node":{"id":"n1","name":"A"}},{"node":{"id":"n2","name":"B"}},{"node":{"id":"n3","name":[]}},{"node":{"id":"n4","name":"  "}},
+    {"tie":{"id":"t1","a":"n1","b":"n1"}},{"tie":{"id":"t2","a":"n1","b":"n2","kind":99}},{"tie":{"id":"t3","a":"n1","b":"n2","kind":"x"}},{"tie":{"id":"t4","a":"n1","b":"n2","kind":2}}]}')
+  g <- knotly_collect(cl)
+  expect_equal(igraph::vcount(g), 2L); expect_equal(igraph::ecount(g), 1L)
+  knotly_stop(cl)
+  expect_error(suppressMessages(knotly_session(mode = "shared", host = "127.0.0.1", browse = FALSE, relay = FALSE, autosave = file.path(tempdir(), "nofolder", "x.rds"))), "does not exist")
+})

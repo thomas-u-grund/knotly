@@ -222,6 +222,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$list_mode <- list_mode
   cl$about <- about
   cl$first <- list()                  # tie -> the order in which it appeared
+  if (is.character(autosave) && !dir.exists(dirname(autosave))) stop("autosave: the folder ", dirname(autosave), " does not exist", call. = FALSE)
   cl$file <- if (isFALSE(autosave)) NULL else if (is.character(autosave)) autosave else
     file.path(tempdir(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
@@ -325,6 +326,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       r <- op$node
       if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || length(cl$nodes) >= 2000) return()
       old <- cl$nodes[[r$id]]
+      if (!(!is.null(cl$claimed[[r$id]]) && !is.null(old)) && !nzchar(trimws(one_str(r$name, 80L)))) return()      # a person needs a name
       name <- if (!is.null(cl$claimed[[r$id]]) && !is.null(old)) old$name else one_str(r$name, 80L)
       kept <- list()
       if (is.list(r$attrs) && !is.null(names(r$attrs)))
@@ -335,10 +337,11 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                attrs = kept, by = if (is.null(old)) by else old$by)
     } else if (!is.null(op$tie)) {
       r <- op$tie
-      if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || !one_id(r$a) || !one_id(r$b) ||
+      if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || !one_id(r$a) || !one_id(r$b) || identical(r$a, r$b) ||
           is.null(cl$nodes[[r$a]]) || is.null(cl$nodes[[r$b]]) || length(cl$ties) >= 10000) return()
       old <- cl$ties[[r$id]]
-      kind <- max(0L, min(length(cl$kinds), one_int(r$kind, 0L)))
+      kind <- if (is.null(r$kind)) 0L else one_int(r$kind, -1L)
+      if (kind < 0L || kind > length(cl$kinds)) return()                 # a kind that does not exist: no tie
       # two participants drawing the same tie (same kind; in an undirected network in either direction): keep one
       same <- vapply(cl$ties, function(t) !identical(t$id, r$id) && t$kind == kind &&
                        ((t$a == r$a && t$b == r$b) || (!cl$directed && t$a == r$b && t$b == r$a)), TRUE)

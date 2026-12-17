@@ -28,6 +28,7 @@ function startClass() {
     return send(used).then(r => {
       if (!r.pin) return r;
       if (used === pin) {                               // not yet asked again by another request
+        if (/Too many/.test(r.error || "")) throw new Error("wait");      // no new prompt at once: the page tries again later
         const typed = noPin ? null : prompt((r.error ? r.error + " " : "") + "PIN (the organiser says it):");
         if (typed === null) { noPin = true; throw new Error("no PIN"); }
         pin = typed.trim();
@@ -50,6 +51,7 @@ function startClass() {
     const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
     if (gone) { bar.innerHTML = who + "<b>This session has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
+    if (noPin) { bar.innerHTML = who + "<b>A PIN is needed.</b> <a href=\"#\" onclick=\"location.reload();return false\">Tap here to enter it</a>."; return; }
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the organiser's computer; trying again…"; return; }
     bar.innerHTML = (C.question ? "<b style=\"font-size:15px\">" + esc(C.question) + "</b><br>" : "") + who + HOW + "<br>" + (C.mode === "ego"
       ? "Your screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the organiser turns names on)" : "") + ", and may link everybody's drawings by the names in them. Press <b>Send</b> when you are done; you can still change it."
