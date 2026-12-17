@@ -122,6 +122,8 @@ sapply(maps, igraph::vcount)
 
 Participants give their name before they draw (see [Merging personal networks](#merging-personal-networks)). Your screen shows one small picture per participant, without names.
 
+Before a class, read "Planning a session" on the knotly website (help/plan.html): which kind of session, what it costs on a relay, and when to use your own relay.
+
 ## One common canvas
 
 ```{r, eval = FALSE}

@@ -14,6 +14,10 @@ Collect network data: live in a room, or inside your survey. For research and fo
 | <img src="docs/img/knotly-r-hex.png" alt="knotly R package" height="90"> | R package, results as `igraph` or `network` | [r/](r/) |
 | <img src="docs/img/nwknotly.png" alt="nwknotly" height="60"> | Stata, part of the nwcommands family | [stata/](stata/) |
 
+## Planning a session
+
+[Which kind of session, what it costs on a relay, when to use the live view or your own relay](https://thomas-u-grund.github.io/knotly/help/plan.html).
+
 ## Host it yourself
 
 [knotly-selfhost.zip](docs/knotly-selfhost.zip) (or the folder [selfhost/](selfhost/)): the web version and the relay on your own server.

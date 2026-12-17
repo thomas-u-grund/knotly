@@ -1,3 +1,7 @@
+# knotly 0.3.2
+
+* New help page "Planning a session": which kind of session, what each choice costs on a relay, live view, limits of the public relay, what the relay sees, a checklist for the lesson.
+
 # knotly 0.3.1
 
 * A phone of a class that is over its relay budget says so, instead of "No connection".

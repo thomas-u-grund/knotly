@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning a session: knotly</title><link rel="icon" href="../img/knotly-icon.png">
+<link rel="stylesheet" href="help.css"></head>
+<body><main>
+<nav><a href="../index.html">knotly</a><a href="web.html">knotly web</a><a href="r.html">R</a><a href="stata.html">Stata</a><a href="participants.html">Participants and your screen</a><a href="local.html">Without the public relay</a><a href="plan.html" class="on">Planning a session</a></nav>
+<h1>Planning a session</h1>
+<p>Read this before a class or a study. It helps you choose the kind of session, shows what each choice costs on a relay, and tells you when to use your own relay. The same options exist in knotly web, in R (<code>knotly_session()</code>) and in Stata (<code>nwknotly</code>).</p>
+
+<h2>1. Which kind of session?</h2>
+<table>
+<tr><th>You want</th><th>Choose</th><th>What a phone does</th></tr>
+<tr><td>The network of the group itself (who asks whom, who is friends with whom)</td><td><b>A list of names</b> (roster)</td><td>Taps their own name, then taps the people they are tied to</td></tr>
+<tr><td>Everybody's personal network: the people around them</td><td><b>Personal networks</b> (ego)</td><td>Draws their own map; sees only their own drawing</td></tr>
+<tr><td>A group maps something together and there is no list yet</td><td><b>One shared drawing</b> (common canvas)</td><td>Draws; by default sees only their own drawing</td></tr>
+</table>
+<p>Extras you can add to any of them: questions about each person (<code>about</code>), several rounds, a PIN or personal codes, a consent text, colour, shape and size by an answer.</p>
+
+<h2>2. What does it cost on a relay?</h2>
+<p>Phones reach your computer through a relay. On the public relay, which is a free service, every request counts against a daily allowance, so it is worth knowing how many a session uses. These numbers are from tests with simulated phones.</p>
+<table>
+<tr><th>Setting</th><th>Requests while a phone is idle</th><th>When the owner draws or taps</th></tr>
+<tr><td>List of names, personal networks</td><td>None to speak of</td><td>One request per change, bundled</td></tr>
+<tr><td>Shared drawing (default)</td><td><b>None</b></td><td>One request per change, bundled</td></tr>
+<tr><td>Shared drawing with <b>live view</b></td><td>About 9 a minute per phone</td><td>The same, plus the pushes of others</td></tr>
+</table>
+<p>Your own computer also asks the relay a few times a minute (about 4 when idle). A class of 50 phones in the default settings therefore uses a few thousand requests in a whole lesson; the same class in live view uses tens of thousands an hour.</p>
+
+<h2>3. The live view</h2>
+<p>By default a phone in a shared drawing shows only what its owner draws, and <b>your screen</b> shows everybody's network. That keeps the phones calm in a large class and keeps the load small. Switch on <b>live view</b> (<code>live = TRUE</code> in R, <code>live</code> in Stata, the checkbox in the web form) when a small group should build on each other's entries on their own phones. The first 30 phones get it; change that with <code>live = 50</code>, <code>livemax(50)</code> or the number in the form. Later phones show their own drawing only.</p>
+
+<h2>4. Limits of the public relay</h2>
+<ul>
+<li>It is meant for <b>teaching and for trying knotly out</b>, without a guarantee of availability.</li>
+<li>To protect the free allowance, one class may use at most 30,000 requests, and 12,000 in an hour; the relay opens at most 12 classes a day. A phone in a class over its limit says so.</li>
+<li>If your class is large, many sessions run on the same day, or the study is serious: <a href="local.html">use your own relay</a> (a small server, or the folder <code>selfhost/</code>). Nothing else changes.</li>
+</ul>
+
+<h2>5. What the relay can see</h2>
+<p>What participants send and the answers they get are encrypted; the key is in the QR code and in the link, and never reaches the relay. The relay sees IP addresses, the session code, times and the sizes of messages. The page that phones first load is not encrypted. For a research study, host your own relay, or use the <a href="../web/survey.html">survey question</a>, which needs none. You remain responsible for informing participants, consent, ethics approval, storage and deletion.</p>
+
+<h2>6. A checklist before the lesson</h2>
+<ol>
+<li>Open the session once on the day and scan it with your own phone.</li>
+<li>Large class or many phones on one Wi-Fi: check that the Wi-Fi accepts that many devices, or let some use mobile data.</li>
+<li>Decide on names on your screen (<code>show</code>: names, stand-ins such as P07, or none) before you project it.</li>
+<li>Set a PIN or personal codes if people outside the room could find the link.</li>
+<li>Save the network at the end; it is gone from the relay when you stop the session.</li>
+</ol>
+</main></body></html>

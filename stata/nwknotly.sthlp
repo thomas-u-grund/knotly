@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.3.1  17dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.3.2  17dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -194,6 +194,10 @@ university's rules before using the answers for research.
 {phang2}{cmd:. nwknotly ego}{p_end}
 {phang2}{cmd:. nwknotly get}{p_end}
 
+
+{title:Planning a session}
+
+{pstd}Which kind of session, what each choice costs on a relay, when to use {opt live} or your own relay: https://thomas-u-grund.github.io/knotly/help/plan.html{p_end}
 
 {title:Author}
 

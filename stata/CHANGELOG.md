@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.2] - 2026-12-17
+
+- New help page "Planning a session".
+
 ## [0.3.1] - 2026-12-17
 
 - Clearer phone message when a class is over its relay budget; docs for live.
