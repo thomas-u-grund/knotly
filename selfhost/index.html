@@ -119,7 +119,7 @@ function createClass(cfg, saved, opts) {
   // ---------------------------------------------------------------- the state
   const c = saved ? JSON.parse(JSON.stringify(saved)) : {
     open: true, students: {}, nodes: {}, ties: {}, claimed: {}, reports: {}, aside: {}, subset: {}, first: {},
-    alias: {}, passed: [], wrong: [], consented: {}, joined: {}, v: 0, codes: null};
+    alias: {}, passed: [], wrong: {}, consented: {}, joined: {}, v: 0, codes: null};
   ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "consented", "joined"].forEach(k => { c[k] = revive(c[k]); });
 
   if (!saved && listMode) {
@@ -159,16 +159,44 @@ function createClass(cfg, saved, opts) {
   }
 
   // ---------------------------------------------------------------- who may ask
-  const tooMany = () => { c.wrong = c.wrong.filter(t => t > now() - 60); return c.wrong.length >= 30; };
+  // at most 30 wrong tries a minute for each phone, and 300 for all of them (a phone can have any number of ids).
+  // The right PIN or code is always accepted: one phone cannot lock out the others.
+  const recent = a => (Array.isArray(a) ? a : []).filter(t => t > now() - 60);
+  const tooMany = sid => {
+    if (Array.isArray(c.wrong)) c.wrong = {};                       // an older save
+    const all = recent(c.wrong["*"]); c.wrong["*"] = all;
+    const mine = recent(c.wrong[sid]); c.wrong[sid] = mine;
+    return mine.length >= 30 || all.length >= 300;
+  };
+  const wrongTry = sid => { tooMany(sid); c.wrong[sid].push(now()); c.wrong["*"].push(now()); };
   function pinCheck(sid, pin) {
     if (typeof sid !== "string") return {pin: true};
     if (c.passed.includes(sid)) return null;
-    if (tooMany()) return {pin: true, error: "Too many wrong tries. Wait a minute."};
     const given = str(pin).trim().toUpperCase();
-    if (given === String(cfg.pin).toUpperCase()) { c.passed.push(sid); return null; }
-    if (given) c.wrong.push(now());
+    if (given && given === String(cfg.pin).toUpperCase()) { c.passed.push(sid); return null; }
+    if (tooMany(sid)) return {pin: true, error: "Too many wrong tries. Wait a minute."};
+    if (given) wrongTry(sid);
     return given ? {pin: true, error: "That PIN is not right."} : {pin: true};
   }
+  // what a phone sends is checked field by field: one value of the right kind, or nothing
+  const text = (x, n) => typeof x === "string" ? x.slice(0, n) : "";
+  const num = (x, d) => typeof x === "number" && isFinite(x) ? x : d;
+  const whole = (x, d) => typeof x === "number" && isFinite(x) ? Math.trunc(x) : d;
+  const id = x => typeof x === "string" && x.length > 0 && x.length <= 80 ? x : null;
+  // the small description of a drawing for the teacher's screen; anything else is dropped
+  function cleanView(v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const pt = n => Array.isArray(n) && n.length >= 6 && [0, 1, 2, 3, 4].every(i => typeof n[i] === "number" && isFinite(n[i])) && typeof n[5] === "string";
+    if (!Array.isArray(v.nodes) || v.nodes.length > 2000 || !v.nodes.every(pt)) return null;
+    const nodes = v.nodes.map(n => [n[0], n[1], n[2], n[3], n[4], n[5].slice(0, 80)]);
+    if (!Array.isArray(v.ties) || v.ties.length > 10000) return null;
+    const ties = v.ties.filter(t => Array.isArray(t) && Number.isInteger(t[0]) && Number.isInteger(t[1]) && t[0] >= 0 && t[1] >= 0 &&
+      t[0] < nodes.length && t[1] < nodes.length).map(t => [t[0], t[1], whole(t[2], 0)]);
+    return {me: text(v.me, 80), map: v.map ? 1 : 0, rings: Math.max(1, Math.min(10, whole(v.rings, 1))), directed: v.directed ? 1 : 0,
+      sectors: Array.isArray(v.sectors) ? v.sectors.slice(0, 12).map(x => text(x, 40)) : [], nodes: nodes, ties: ties};
+  }
+  // the drawing as text: only the lines of the file format, so that nothing else can be written into the export
+  const drawingText = s => s.slice(0, 512 * 1024).split("\n").filter(l => /^(nwdraw|A|K|R|N|T)(\t|$)/.test(l)).join("\n") + "\n";
   function student(sid) {
     if (typeof sid !== "string" || !/^[a-z0-9]{8,40}$/.test(sid)) return null;
     if (!has(c.students, sid)) {
@@ -213,10 +241,10 @@ function createClass(cfg, saved, opts) {
     if (!c.open) return hide({open: false, error: "Entries are closed.", taken: taken()});
     let id = asked ? rosterId(String(name)) : null;
     if (c.codes) {                                                  // the code says who it is
-      if (tooMany()) return hide({open: c.open, error: "Too many wrong tries. Wait a minute."});
       const owner = given ? Object.keys(c.codes).find(n => c.codes[n] === given) : undefined;
+      if (!owner && tooMany(sid)) return hide({open: c.open, error: "Too many wrong tries. Wait a minute."});
       if (!owner || asked && owner !== String(name)) {
-        if (given) c.wrong.push(now());
+        if (given) wrongTry(sid);
         return hide({open: c.open, error: given ? "That code is not right." : undefined});
       }
       id = rosterId(owner);
@@ -301,9 +329,10 @@ function createClass(cfg, saved, opts) {
     return {number: s.number, open: c.open, me: s.me};
   }
   function applyOp(op, by) {
-    if (!op) return;
+    if (!op || typeof op !== "object") return;
     if (op.del !== undefined && op.del !== null) {
-      const id = String(op.del);
+      if (typeof op.del !== "string") return;
+      const id = op.del;
       if (c.claimed[id]) return;
       if (op.what === "tie") delete c.ties[id];
       else {
@@ -312,20 +341,21 @@ function createClass(cfg, saved, opts) {
       }
     } else if (op.node) {
       const r = op.node;
-      if (typeof r.id !== "string" || Object.keys(c.nodes).length >= 2000) return;
+      if (!r || typeof r !== "object" || !id(r.id) || Object.keys(c.nodes).length >= 2000) return;
       const old = c.nodes[r.id], kept = {};
-      attrs.forEach(a => { if (r.attrs && has(r.attrs, a)) kept[a] = r.attrs[a]; });
-      c.nodes[r.id] = {id: r.id, name: c.claimed[r.id] && old ? old.name : String(r.name || "").slice(0, 80),
-        group: Math.trunc(Number(r.group) || 1), shape: Math.trunc(Number(r.shape) || 1), x: Number(r.x) || 0, y: Number(r.y) || 0,
+      attrs.forEach(a => { if (r.attrs && typeof r.attrs === "object" && has(r.attrs, a)) kept[a] = typeof r.attrs[a] === "number" ? r.attrs[a] : text(r.attrs[a], 80); });
+      c.nodes[r.id] = {id: r.id, name: c.claimed[r.id] && old ? old.name : text(r.name, 80),
+        group: whole(r.group, 1) || 1, shape: whole(r.shape, 1) || 1, x: num(r.x, 0), y: num(r.y, 0),
         attrs: kept, by: old ? old.by : by};
     } else if (op.tie) {
       const r = op.tie;
-      if (typeof r.id !== "string" || !c.nodes[str(r.a)] || !c.nodes[str(r.b)] || Object.keys(c.ties).length >= 10000) return;
-      const old = c.ties[r.id], kind = Math.trunc(Number(r.kind) || 0);
+      if (!r || typeof r !== "object" || !id(r.id) || typeof r.a !== "string" || typeof r.b !== "string" || !c.nodes[r.a] || !c.nodes[r.b] ||
+          Object.keys(c.ties).length >= 10000) return;
+      const old = c.ties[r.id], kind = Math.max(0, Math.min(kinds.length, whole(r.kind, 0)));
       // two students drawing the same tie (same kind; in an undirected network in either direction): keep one
       if (Object.values(c.ties).some(t => t.id !== r.id && t.kind === kind &&
           (t.a === r.a && t.b === r.b || !directed && t.a === r.b && t.b === r.a))) return;
-      c.ties[r.id] = {id: r.id, a: r.a, b: r.b, value: Number(r.value === undefined ? 1 : r.value), kind: kind, by: old ? old.by : by};
+      c.ties[r.id] = {id: r.id, a: r.a, b: r.b, value: num(r.value, 1), kind: kind, by: old ? old.by : by};
     }
   }
 
@@ -422,7 +452,7 @@ function createClass(cfg, saved, opts) {
       c.consented[b.sid] = now();
     }
     if (path === "/draft") {
-      if (typeof b.text === "string" && c.open) { s.text = b.text; s.view = b.view; s.final = b.final === true; }
+      if (typeof b.text === "string" && c.open) { s.text = drawingText(b.text); s.view = cleanView(b.view); s.final = b.final === true; }
       return ok({number: s.number, open: c.open});
     }
     if (listMode) return ok(path === "/join" ? join(b.sid, b.name, b.code) : report(b.sid, b));

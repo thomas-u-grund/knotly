@@ -161,7 +161,8 @@ test_that("PIN and personal codes keep others out, and wrong tries are limited",
   expect_equal(call(sid = a, name = "Mia", code = tolower(code$code[1]))$me, "Mia")
   expect_equal(call(sid = "dddddddddd", pin = "4711", code = code$code[2])$me, "Ben")     # the code alone says who it is
   for (i in 1:30) call(sid = "bbbbbbbbbb", pin = "0000")
-  expect_match(call(sid = "cccccccccc", pin = "4711")$error, "Too many")
+  expect_match(call(sid = "bbbbbbbbbb", pin = "0001")$error, "Too many")         # that phone is slowed down
+  expect_null(call(sid = "cccccccccc", pin = "4711")$error)                     # the others are not locked out
 })
 
 test_that("by default a class goes through the relay, unless an address is given", {

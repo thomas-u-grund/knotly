@@ -1,0 +1,55 @@
+# What a phone sends is checked: odd values never break a session, and one phone cannot lock out the others.
+mk_session <- function(...) suppressWarnings(suppressMessages(knotly_session(host = "127.0.0.1", browse = FALSE, autosave = FALSE, relay = FALSE, ...)))
+send <- function(cl, what, body) {
+  body <- charToRaw(enc2utf8(body))
+  cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what), QUERY_STRING = "",
+                   rook.input = list(read = function(...) body)))
+}
+screen_state <- function(cl)
+  cl$app$call(list(REQUEST_METHOD = "GET", PATH_INFO = paste0(sub("^http://[^/]+", "", cl$teacher), "/state"), QUERY_STRING = ""))
+
+test_that("odd operations on a shared drawing are dropped and the session keeps working", {
+  bad <- c('[{"tie":{"id":"t1","a":"n1","b":"n2","kind":[1,2]}}]', '[{"tie":{"id":"t1","a":"n1","b":"n2","kind":"x"}}]',
+    '[{"tie":{"id":"t1","a":"n1","b":"n2","value":[1,2]}}]', '[{"tie":{"id":"t1","a":1,"b":2}}]', '[{"tie":{"id":"t1","a":["n1"],"b":"n2"}}]',
+    '[{"node":{"id":"n3","name":["a","b"]}}]', '[{"node":{"id":"n3","name":"c","group":[1,2],"x":"abc"}}]', '[{"node":{"id":5,"name":"c"}}]',
+    '["x"]', '[5]', '[{"del":["n1","n2"]}]', '[{"node":{"id":"n3","name":"c","attrs":"zz"}}]', '{"a":{"node":{"id":"n3","name":"c"}}}')
+  for (b in bad) {
+    cl <- mk_session(mode = "shared", identify = FALSE)
+    send(cl, "/sync", '{"sid":"aaaaaaaa1","ops":[{"node":{"id":"n1","name":"A"}},{"node":{"id":"n2","name":"B"}}]}')
+    expect_equal(send(cl, "/sync", paste0('{"sid":"aaaaaaaa1","ops":', b, '}'))$status, 200L, info = b)
+    expect_equal(send(cl, "/sync", '{"sid":"bbbbbbbb1","ops":[]}')$status, 200L, info = b)
+    expect_equal(screen_state(cl)$status, 200L, info = b)
+    expect_s3_class(knotly_collect(cl), "igraph")
+    knotly_stop(cl)
+  }
+  cl <- mk_session(mode = "shared", identify = FALSE)
+  for (b in c('"x"', "5", "a\\u0000b")) expect_true(send(cl, "/sync", b)$status %in% c(200L, 400L))
+  knotly_stop(cl)
+})
+
+test_that("a malformed drawing or view does not break the results, and cannot add lines to them", {
+  good <- paste(c("nwdraw\t1\t0\t0", "A", "K", "R", "N\ta\t1\t1\t1\t\t\t1\t", "N\tb\t1\t1\t1\t\t\t1\t", "T\t1\t2\t1\t0"), collapse = "\n")
+  J <- function(...) as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE))
+  for (b in c(J(sid = "aaaaaaaa1", text = good, view = "hi"), J(sid = "aaaaaaaa1", text = good, view = list(me = c("a", "b"))),
+              '{"sid":"aaaaaaaa1","text":["x","y"]}', '{"sid":"aaaaaaaa1","text":5}')) {
+    cl <- mk_session(mode = "ego")
+    expect_true(send(cl, "/draft", b)$status %in% c(200L, 400L))
+    expect_no_error(knotly_collect(cl))
+    expect_equal(screen_state(cl)$status, 200L)
+    knotly_stop(cl)
+  }
+  expect_equal(drawing_text("N\tx\nE\t9\t1\nB\ta\tb\nT\t1\t1"), "N\tx\nT\t1\t1\n")
+})
+
+test_that("one phone cannot lock out the others, but is slowed down itself", {
+  cl <- mk_session(mode = "shared", roster = c("A", "B"), pin = "1234")
+  for (i in 1:35) send(cl, "/join", paste0('{"sid":"prankster001","pin":"x', i, '"}'))
+  expect_false(grepl("pin\":true", send(cl, "/join", '{"sid":"honest000001","pin":"1234"}')$body))
+  expect_match(send(cl, "/join", '{"sid":"prankster001","pin":"zzz"}')$body, "Too many")
+  knotly_stop(cl)
+  cl <- mk_session(mode = "shared", roster = c("A", "B"), codes = TRUE)
+  for (i in 1:35) send(cl, "/join", paste0('{"sid":"prankster001","code":"x', i, '"}'))
+  expect_match(send(cl, "/join", paste0('{"sid":"honest000001","code":"', knotly_codes(cl)$code[1], '"}'))$body, '"me"')
+  knotly_stop(cl)
+  expect_error(mk_session(mode = "shared", roster = c("A", "B"), pin = NA), "pin")
+})

@@ -22,8 +22,8 @@ css_set <- function(cl, id, ties) switch(cl$css,
 clean_css <- function(cl, id, ties, css) {
   set <- css_set(cl, id, ties)
   out <- lapply(utils::head(css, 20000), function(t) {
-    from <- roster_id(cl, as.character(t$from %||% "")); to <- roster_id(cl, as.character(t$to %||% ""))
-    kind <- suppressWarnings(as.integer(t$kind %||% 0))
+    from <- roster_id(cl, one_str(t$from, 200L)); to <- roster_id(cl, one_str(t$to, 200L))
+    kind <- kind_of(t$kind)
     if (is.null(from) || is.null(to) || identical(from, to) || !(from %in% set) || !(to %in% set)) return(NULL)
     if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
     list(from = from, to = to, kind = kind)

@@ -34,7 +34,44 @@ test("PIN, codes, wrong tries", () => {
   assert.strictEqual(call(cl, "/join", {sid: A, pin: "1234", name: "Ana", code: "zzz"}).code, true);
   assert.strictEqual(call(cl, "/join", {sid: A, name: "Ana", code: "ABC"}).me, "Ana");
   for (let i = 0; i < 40; i++) call(cl, "/join", {sid: B, pin: "0000"});
-  assert.match(call(cl, "/join", {sid: B, pin: "1234"}).error, /Too many/);
+  assert.match(call(cl, "/join", {sid: B, pin: "0001"}).error, /Too many/);     // this phone is slowed down
+  assert.notStrictEqual(call(cl, "/join", {sid: "cccccccccc", pin: "1234"}).pin, true);    // the right PIN is always taken, from any phone
+  assert.notStrictEqual(call(cl, "/join", {sid: B, pin: "1234"}).pin, true);
+});
+test("one phone cannot lock out the others with wrong codes", () => {
+  const cl = roster({codes: {Ana: "abc", Ben: "DEF", Cem: "GHI"}});
+  for (let i = 0; i < 40; i++) call(cl, "/join", {sid: B, code: "x" + i});
+  assert.strictEqual(call(cl, "/join", {sid: A, code: "ABC"}).me, "Ana");
+});
+test("what a phone sends is checked: odd values are dropped and never break the session", () => {
+  const cl = make({mode: "shared", kinds: ["a", "b"]});
+  const sync = (sid, ops) => cl.student("/sync", {sid: sid, ops: ops});
+  sync("aaaaaaaa1", [{node: {id: "n1", name: "A"}}, {node: {id: "n2", name: "B"}}]);
+  const bad = [[{tie: {id: "t1", a: "n1", b: "n2", kind: [1, 2]}}], [{tie: {id: "t1", a: "n1", b: "n2", kind: "x"}}],
+    [{tie: {id: "t1", a: "n1", b: "n2", value: [1, 2]}}], [{tie: {id: "t1", a: 1, b: 2}}], [{tie: {id: "t1", a: ["n1"], b: "n2"}}],
+    [{node: {id: "n3", name: ["a", "b"]}}], [{node: {id: "n3", name: "c", group: [1, 2], x: "abc", y: {a: 1}}}], [{node: {id: 5, name: "c"}}],
+    [{node: {id: "", name: "c"}}], [{node: "x"}], ["x"], [5], [null], [{del: ["n1", "n2"]}], [{del: {a: 1}}], [{node: {id: "n3", name: "c", attrs: "zz"}}],
+    {a: 1}, "x", 5];
+  bad.forEach(ops => assert.strictEqual(sync("aaaaaaaa1", ops).status, 200));
+  const out = sync("bbbbbbbb1", []);
+  assert.strictEqual(out.status, 200);
+  const nodes = Object.values(cl.screen({}).shared.nodes);
+  assert.ok(nodes.every(v => typeof v.name === "string" && Number.isFinite(v.x) && Number.isFinite(v.y)));
+  cl.screen({}).shared.ties.forEach(t => assert.ok(Number.isInteger(t.kind)));
+  assert.doesNotThrow(() => JSON.stringify(cl.screen({})));
+});
+test("a drawing from a phone: a malformed view is dropped, and lines that are not part of the file format never reach the export", () => {
+  const cl = make({mode: "ego"});
+  const good = ["nwdraw\t1\t0\t0", "A", "K", "R", "N\ta\t1\t1\t1\t\t\t1\t", "T\t1\t1\t1\t0"].join("\n");
+  ["hi", 5, null, {nodes: 5}, {me: ["a", "b"], nodes: [], ties: []}, {nodes: [[0, 1, 1, 0, 0, "x"]], ties: [[0, 7, 0]]}].forEach(v =>
+    assert.strictEqual(cl.student("/draft", {sid: "aaaaaaaa1", text: good, view: v, final: true}).status, 200));
+  const s = cl.screen({});
+  assert.doesNotThrow(() => JSON.stringify(s));
+  cl.student("/draft", {sid: "evil00000001", text: "N\tfake\t1\nE\t99\t1\nB\ta\tb\t0\t1\t1\nN\tinjected\t1", view: {me: "x\nE\t98\t1", nodes: [], ties: []}, final: true});
+  cl.student("/draft", {sid: "evil00000002", text: ["x"], view: null, final: true});
+  const out = cl.stata();
+  assert.ok(!/^E\t99/m.test(out) && !/^E\t98/m.test(out) && !/^B\t/m.test(out));
+  assert.strictEqual(out.split("\n").filter(l => /^E\t/.test(l)).length, 2);
 });
 
 test("release, restore, closing", () => {

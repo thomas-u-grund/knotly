@@ -164,6 +164,9 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     cl$directed <- isTRUE(as.logical(data$directed)); cl$attrs <- as.character(data$attrs); cl$about <- about; cl$css <- css
     cl$students <- list(); cl$nodes <- list(); cl$ties <- list(); cl$claimed <- list()
     if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
+  if (!isTRUE(pin) && !isFALSE(pin) && !is.null(pin) &&
+      !(length(pin) == 1L && !is.na(pin) && nchar(trimws(as.character(pin))) >= 4L))
+    stop("pin must be TRUE, FALSE or a text of at least 4 characters", call. = FALSE)
     cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
     if (!isFALSE(codes)) cl$codes <- make_codes(codes, roster)
     page_settings <- data[setdiff(names(data), "classmode")]
@@ -227,12 +230,16 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$alias <- character(0)           # by node id
   cl$relay <- relay
   if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
+  if (!isTRUE(pin) && !isFALSE(pin) && !is.null(pin) &&
+      !(length(pin) == 1L && !is.na(pin) && nchar(trimws(as.character(pin))) >= 4L))
+    stop("pin must be TRUE, FALSE or a text of at least 4 characters", call. = FALSE)
   cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
   cl$passed <- character(0)          # phones that gave the PIN
   cl$consent <- consent
   cl$consented <- list()             # by participant id: when they agreed
   cl$joined <- list()                # by node id: when the name was taken
-  cl$wrong <- numeric(0)             # times of wrong PINs and codes
+  cl$wrong <- list()                 # times of wrong PINs and codes, by phone
+  cl$wrong_all <- numeric(0)         # and of all phones together
   if (!isFALSE(codes)) {
     if (!list_mode) stop("codes need a roster", call. = FALSE)
     cl$codes <- make_codes(codes, roster)
@@ -258,8 +265,11 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   read_body <- function(req) {
     b <- req$rook.input$read()
     if (length(b) > 512 * 1024) return(NULL)
-    s <- rawToChar(b); Encoding(s) <- "UTF-8"
-    tryCatch(jsonlite::fromJSON(s, simplifyVector = FALSE), error = function(e) NULL)
+    tryCatch({
+      s <- rawToChar(b); Encoding(s) <- "UTF-8"
+      x <- jsonlite::fromJSON(s, simplifyVector = FALSE)
+      if (is.list(x) && !is.null(names(x))) x else NULL            # a body is an object
+    }, error = function(e) NULL)
   }
   student <- function(sid) {
     if (!is.character(sid) || length(sid) != 1 || !grepl("^[a-z0-9]{8,40}$", sid)) return(NULL)
@@ -297,8 +307,10 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     list(number = s$number, open = cl$open, me = s$me)
   }
   apply_op <- function(op, by) {
+    if (!is.list(op) || is.null(names(op))) return()
     if (!is.null(op$del)) {
-      id <- as.character(op$del)
+      if (!one_id(op$del)) return()
+      id <- op$del
       if (!is.null(cl$claimed[[id]])) return()
       if (identical(op$what, "tie")) cl$ties[[id]] <- NULL
       else {
@@ -308,24 +320,27 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       }
     } else if (!is.null(op$node)) {
       r <- op$node
-      if (!is.character(r$id) || length(cl$nodes) >= 2000) return()
+      if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || length(cl$nodes) >= 2000) return()
       old <- cl$nodes[[r$id]]
-      name <- if (!is.null(cl$claimed[[r$id]]) && !is.null(old)) old$name else substr(as.character(r$name %||% ""), 1, 80)
+      name <- if (!is.null(cl$claimed[[r$id]]) && !is.null(old)) old$name else one_str(r$name, 80L)
+      kept <- list()
+      if (is.list(r$attrs) && !is.null(names(r$attrs)))
+        for (a in intersect(names(r$attrs), cl$attrs)) kept[[a]] <- if (is.numeric(r$attrs[[a]]) && length(r$attrs[[a]]) == 1L) r$attrs[[a]] else one_str(r$attrs[[a]], 80L)
       cl$nodes[[r$id]] <- list(id = r$id, name = name,
-                               group = as.integer(r$group %||% 1), shape = as.integer(r$shape %||% 1),
-                               x = as.numeric(r$x %||% 0), y = as.numeric(r$y %||% 0),
-                               attrs = if (is.list(r$attrs)) r$attrs[names(r$attrs) %in% cl$attrs] else list(),
-                               by = if (is.null(old)) by else old$by)
+                               group = one_int(r$group, 1L), shape = one_int(r$shape, 1L),
+                               x = one_num(r$x, 0), y = one_num(r$y, 0),
+                               attrs = kept, by = if (is.null(old)) by else old$by)
     } else if (!is.null(op$tie)) {
       r <- op$tie
-      if (!is.character(r$id) || is.null(cl$nodes[[r$a %||% ""]]) || is.null(cl$nodes[[r$b %||% ""]]) || length(cl$ties) >= 10000) return()
+      if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || !one_id(r$a) || !one_id(r$b) ||
+          is.null(cl$nodes[[r$a]]) || is.null(cl$nodes[[r$b]]) || length(cl$ties) >= 10000) return()
       old <- cl$ties[[r$id]]
-      kind <- as.integer(r$kind %||% 0)
+      kind <- max(0L, min(length(cl$kinds), one_int(r$kind, 0L)))
       # two participants drawing the same tie (same kind; in an undirected network in either direction): keep one
       same <- vapply(cl$ties, function(t) !identical(t$id, r$id) && t$kind == kind &&
                        ((t$a == r$a && t$b == r$b) || (!cl$directed && t$a == r$b && t$b == r$a)), TRUE)
       if (any(same)) return()
-      cl$ties[[r$id]] <- list(id = r$id, a = r$a, b = r$b, value = as.numeric(r$value %||% 1), kind = as.integer(r$kind %||% 0),
+      cl$ties[[r$id]] <- list(id = r$id, a = r$a, b = r$b, value = one_num(r$value, 1), kind = kind,
                               by = if (is.null(old)) by else old$by)
     }
   }
@@ -348,8 +363,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (m == "POST" && p == paste0(sp, "/draft") && mode == "ego") {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
-      if (!is.null(b$text) && cl$open) {
-        s$text <- as.character(b$text); s$view <- b$view; s$final <- isTRUE(b$final); s$time <- Sys.time()
+      if (is.character(b$text) && length(b$text) == 1L && !is.na(b$text) && cl$open) {
+        s$text <- drawing_text(b$text); s$view <- clean_view(b$view); s$final <- isTRUE(b$final); s$time <- Sys.time()
         cl$students[[b$sid]] <- s
       }
       return(json(list(number = s$number, open = cl$open)))
@@ -371,19 +386,21 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       if (is.null(s)) return(reply(400L, "{}"))
       if (is.null(b$name)) return(json(list(number = s$number, open = cl$open, me = s$me)))
       if (!cl$open) return(json(list(error = "Entries are closed.", open = FALSE)))
-      return(json(join(b$sid, s, as.character(b$name))))
+      if (!is.character(b$name) || length(b$name) != 1L || is.na(b$name)) return(json(list(error = "Please give your name.")))
+      return(json(join(b$sid, s, b$name)))
     }
     if (m == "POST" && p == paste0(sp, "/sync") && mode == "shared" && !list_mode) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
-      if (cl$open && length(b$ops) && (!identify || !is.null(s$me))) {    # say who you are first
-        for (op in b$ops) apply_op(op, s$number)
+      ops <- if (is.list(b$ops) && is.null(names(b$ops))) b$ops else list()
+      if (cl$open && length(ops) && (!identify || !is.null(s$me))) {    # say who you are first
+        for (op in ops) apply_op(op, s$number)
         cl$v <- cl$v + 1
         s$time <- Sys.time(); cl$students[[b$sid]] <- s
       }
       if (identify && is.null(s$me)) return(json(list(number = s$number, open = cl$open)))
       out <- list(number = s$number, open = cl$open, v = cl$v, me = s$me)
-      if (!identical(as.numeric(b$since), cl$v)) out$state <- shared_state()
+      if (!identical(one_num(b$since, NA_real_), as.numeric(cl$v))) out$state <- shared_state()
       return(json(out))
     }
     if (m == "GET" && p == paste0(tp, "/state")) {
@@ -407,8 +424,9 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   app <- local({                        # after what participants send: note the new ties, and save
     inner <- app$call
     list(call = function(req) {
-      res <- inner(req)
-      if (req$REQUEST_METHOD == "POST") { if (mode == "shared") stamp(cl); if (!endsWith(req$PATH_INFO, "/join") || list_mode) save_soon(cl) }
+      res <- tryCatch(inner(req), error = function(e) reply(400L, "{}"))      # whatever a phone sends, the answer says nothing of R
+      tryCatch(if (req$REQUEST_METHOD == "POST") { if (mode == "shared") stamp(cl); if (!endsWith(req$PATH_INFO, "/join") || list_mode) save_soon(cl) },
+               error = function(e) NULL)
       res
     })
   })
@@ -476,16 +494,60 @@ anonymise <- function(cl, g) {
 # the public relay (inst/relay/cloudflare)
 RELAY <- "https://relay.knotly.workers.dev"
 
-# at most 30 wrong PINs or codes a minute, so that they cannot be tried one after another
-too_many <- function(cl) { cl$wrong <- cl$wrong[cl$wrong > as.numeric(Sys.time()) - 60]; length(cl$wrong) >= 30 }
+# What a phone sends is checked field by field: one value of the right kind, or nothing.
+one_str <- function(x, n = 80L) if (is.character(x) && length(x) == 1L && !is.na(x)) substr(x, 1L, n) else ""
+one_num <- function(x, d) if (is.numeric(x) && length(x) == 1L && is.finite(x)) as.numeric(x) else d
+one_int <- function(x, d) { v <- one_num(x, NA_real_); if (is.na(v)) d else as.integer(max(-1e6, min(1e6, trunc(v)))) }
+one_id <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x) && nchar(x) <= 80L
+# an absent kind is 0; anything else that is not one whole number is NA
+kind_of <- function(x) if (is.null(x)) 0L else one_int(x, NA_integer_)
+# a list of records (an array of objects); anything else is empty
+rows <- function(x) if (is.list(x) && is.null(names(x))) Filter(function(t) is.list(t) && !is.null(names(t)), x) else list()
+# the small description of a drawing for the teacher's screen; anything else is dropped
+clean_view <- function(v) {
+  if (!is.list(v) || is.null(names(v)) || !is.list(v$nodes) || !is.null(names(v$nodes)) || length(v$nodes) > 2000L) return(NULL)
+  ok <- function(n) is.list(n) && length(n) >= 6L && all(vapply(n[1:5], function(z) is.numeric(z) && length(z) == 1L && is.finite(z), TRUE)) &&
+    is.character(n[[6]]) && length(n[[6]]) == 1L && !is.na(n[[6]])
+  if (!all(vapply(v$nodes, ok, TRUE))) return(NULL)
+  nodes <- lapply(v$nodes, function(n) list(n[[1]], n[[2]], n[[3]], n[[4]], n[[5]], substr(n[[6]], 1L, 80L)))
+  ties <- list()
+  for (t in utils::head(if (is.list(v$ties)) v$ties else list(), 10000L))
+    if (is.list(t) && length(t) >= 2L && is.numeric(t[[1]]) && is.numeric(t[[2]]) && length(t[[1]]) == 1L && length(t[[2]]) == 1L &&
+        is.finite(t[[1]]) && is.finite(t[[2]]) && t[[1]] >= 0 && t[[2]] >= 0 && t[[1]] < length(nodes) && t[[2]] < length(nodes))
+      ties[[length(ties) + 1L]] <- list(as.integer(t[[1]]), as.integer(t[[2]]), if (length(t) >= 3L) one_int(t[[3]], 0L) else 0L)
+  list(me = one_str(v$me), map = if (isTRUE(v$map) || identical(v$map, 1L) || identical(v$map, 1)) 1L else 0L,
+       rings = max(1L, min(10L, one_int(v$rings, 1L))), directed = if (isTRUE(v$directed) || identical(v$directed, 1L) || identical(v$directed, 1)) 1L else 0L,
+       sectors = lapply(utils::head(if (is.list(v$sectors)) v$sectors else list(), 12L), one_str, 40L), nodes = nodes, ties = ties)
+}
+# the drawing as text: only the lines of the file format, so that nothing else can be written into the results
+drawing_text <- function(s) {
+  l <- strsplit(substr(s, 1L, 512L * 1024L), "\n", fixed = TRUE)[[1]]
+  paste0(paste(l[grepl("^(nwdraw|A|K|R|N|T)(\t|$)", l)], collapse = "\n"), "\n")
+}
+
+# At most 30 wrong PINs or codes a minute for each phone, and 300 for all of them (a phone can have any number of ids),
+# so that they cannot be tried one after another. The right PIN or code is always accepted: one phone cannot lock out the others.
+too_many <- function(cl, sid = "") {
+  t <- as.numeric(Sys.time()) - 60
+  if (!is.list(cl$wrong)) cl$wrong <- list()
+  cl$wrong_all <- Filter(function(x) x > t, as.numeric(cl$wrong_all))
+  mine <- Filter(function(x) x > t, as.numeric(cl$wrong[[sid]]))
+  length(mine) >= 30L || length(cl$wrong_all) >= 300L
+}
+wrong_try <- function(cl, sid) {
+  too_many(cl, sid)
+  now <- as.numeric(Sys.time())
+  cl$wrong[[sid]] <- c(Filter(function(x) x > now - 60, as.numeric(cl$wrong[[sid]])), now)
+  cl$wrong_all <- c(cl$wrong_all, now)
+}
 pin_check <- function(cl, sid, pin) {
-  if (!is.character(sid) || length(sid) != 1) return(list(pin = TRUE))
+  if (!is.character(sid) || length(sid) != 1 || is.na(sid) || !nzchar(sid) || nchar(sid) > 64) return(list(pin = TRUE))
   if (sid %in% cl$passed) return(NULL)
-  if (too_many(cl)) return(list(pin = TRUE, error = "Too many wrong tries. Wait a minute."))
-  given <- toupper(trimws(as.character(pin %||% "")))
-  if (identical(given, cl$pin)) { cl$passed <- c(cl$passed, sid); return(NULL) }
-  if (length(given) == 1 && nzchar(given)) cl$wrong <- c(cl$wrong, as.numeric(Sys.time()))
-  list(pin = TRUE, error = if (any(nzchar(given))) "That PIN is not right." else NULL)
+  given <- toupper(trimws(one_str(pin, 200L)))
+  if (nzchar(given) && identical(given, cl$pin)) { cl$passed <- c(cl$passed, sid); return(NULL) }
+  if (too_many(cl, sid)) return(list(pin = TRUE, error = "Too many wrong tries. Wait a minute."))
+  if (nzchar(given)) wrong_try(cl, sid)
+  list(pin = TRUE, error = if (nzchar(given)) "That PIN is not right." else NULL)
 }
 
 `%||%` <- function(a, b) if (is.null(a)) b else a

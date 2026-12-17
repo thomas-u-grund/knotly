@@ -83,16 +83,17 @@ roster_join <- function(cl, sid, name, code = NULL) {
   if (!is.null(id)) return(state(id))                 # one phone, one name, until you release it
   # with personal codes nobody sees the list without one
   hide <- function(x) { if (!is.null(cl$codes)) { x$roster <- NULL; x$taken <- NULL; x$code <- TRUE }; x }
-  given <- toupper(trimws(as.character(code %||% "")))
+  given <- toupper(trimws(one_str(code, 200L)))
+  if (!is.null(name) && !(is.character(name) && length(name) == 1L && !is.na(name))) name <- ""
   asked <- !is.null(name)
   if (!asked && !(!is.null(cl$codes) && any(nzchar(given)))) return(hide(list(open = cl$open, roster = everyone, taken = taken())))
   if (!cl$open) return(hide(list(open = FALSE, error = "Entries are closed.", taken = taken())))
   id <- if (asked) roster_id(cl, as.character(name))
   if (!is.null(cl$codes)) {                           # the code says who it is
-    if (too_many(cl)) return(hide(list(open = cl$open, error = "Too many wrong tries. Wait a minute.")))
     owner <- if (any(nzchar(given))) names(cl$codes)[match(given[1], cl$codes)] else NA_character_
+    if (is.na(owner) && too_many(cl, sid)) return(hide(list(open = cl$open, error = "Too many wrong tries. Wait a minute.")))
     if (is.na(owner) || (asked && !identical(owner, as.character(name)))) {
-      if (any(nzchar(given))) cl$wrong <- c(cl$wrong, as.numeric(Sys.time()))
+      if (any(nzchar(given))) wrong_try(cl, sid)
       return(hide(list(open = cl$open, error = if (any(nzchar(given))) "That code is not right.")))
     }
     id <- roster_id(cl, owner)
@@ -110,10 +111,10 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
   id <- held_by(cl, sid)
   if (is.null(id)) return(list(open = cl$open, released = TRUE))
   if (!cl$open) return(list(open = FALSE))
-  clean <- lapply(utils::head(ties, 4000), function(t) {
-    other <- roster_id(cl, as.character(t$other %||% ""))
-    kind <- suppressWarnings(as.integer(t$kind %||% 0))
-    dir <- as.character(t$dir %||% "")
+  clean <- lapply(utils::head(rows(ties), 4000), function(t) {
+    other <- roster_id(cl, one_str(t$other, 200L))
+    kind <- kind_of(t$kind)
+    dir <- one_str(t$dir, 10L)
     # one label: only ties from the participant (in a full css drawing arrows towards them are drawn too)
     dirs <- if (isTRUE(cl$one_way) && !identical(cl$css, "full")) "out" else c("out", "in")
     if (is.null(other) || identical(other, id) || !(dir %in% dirs)) return(NULL)
@@ -122,10 +123,10 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
   })
   r <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done), at = as.numeric(Sys.time()))
   if (!is.null(cl$css)) {
-    r$css <- clean_css(cl, id, r$ties, css)
-    r$unsure <- unlist(lapply(utils::head(unsure, 2000), function(n) roster_id(cl, as.character(n))))
+    r$css <- clean_css(cl, id, r$ties, rows(css))
+    r$unsure <- unlist(lapply(utils::head(if (is.list(unsure)) unsure else list(), 2000), function(n) roster_id(cl, one_str(n, 200L))))
   }
-  if (length(cl$about)) r$about <- clean_about(cl, about)
+  if (length(cl$about)) r$about <- clean_about(cl, if (is.list(about)) about else list())
   cl$reports[[id]] <- r
   list(open = cl$open)
 }
