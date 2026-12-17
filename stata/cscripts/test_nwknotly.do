@@ -82,6 +82,12 @@ nwknotly shared, roster(Ana Ben Cem) pick(type) nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "type") :> 0) > 0)
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "maxTies" + char(34) + ":5") :> 0) > 0)
 nwknotly stop
+nwknotly shared, roster(Ana Ben Cem) question("Whom do you ask?") nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "type") :> 0) > 0)
+nwknotly stop
+nwknotly shared, roster(Ana Ben Cem) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "list") :> 0) > 0)
+nwknotly stop
 capture noisily nwknotly shared, maxties(2) nobrowse
 assert _rc == 198
 capture noisily nwknotly shared, roster(Ana Ben Cem) maxties(2) minties(3) nobrowse
