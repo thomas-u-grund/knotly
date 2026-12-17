@@ -37,7 +37,7 @@
 knotly <- function(g = NULL, directed = FALSE, map = FALSE, rings = 3, sectors = c("family", "friends", "work", "others"),
                    kinds = NULL, attributes = NULL, colors = NULL, tie_colors = NULL, browse = interactive(), timeout = Inf, .autosend = FALSE) {
   data <- page_data(g, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
-  token <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
+  token <- rand_chars(24L, c(letters, 0:9))
   port <- httpuv::randomPort(host = "127.0.0.1")
   base <- paste0("http://127.0.0.1:", port)
   data$endpoint <- base

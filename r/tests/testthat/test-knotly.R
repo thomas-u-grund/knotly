@@ -205,14 +205,16 @@ test_that("behind a relay only sealed requests are read, and nothing readable co
                                           rook.input = list(read = function(...) charToRaw(text))))
   msg <- '{"sid":"aaaaaaaaaa","name":"Mia"}'
   expect_equal(send(msg)$status, 400L)                                   # not sealed
-  e <- knotly:::seal(cl$key, msg, "up")
+  e <- knotly:::seal(cl$key, msg, "up", "/join")
+  expect_equal(send(paste0('{"e":"', knotly:::seal(cl$key, msg, "up", "/report"), '"}'))$status, 400L)     # made for another route
   res <- send(paste0('{"e":"', e, '"}'))
   expect_equal(res$status, 200L)
   expect_false(grepl("Mia|Ben", res$body))
-  expect_match(knotly:::unseal(cl$key, jsonlite::fromJSON(res$body)$e, "down"), "Mia")
+  expect_match(knotly:::unseal(cl$key, jsonlite::fromJSON(res$body)$e, "down", "/join", knotly:::seal_iv(e)), "Mia")
+  expect_null(knotly:::unseal(cl$key, jsonlite::fromJSON(res$body)$e, "down", "/join", knotly:::seal_iv(knotly:::seal(cl$key, msg, "up", "/join"))))   # the answer to another request
   b <- openssl::base64_decode(e); b[20] <- xor(b[20], as.raw(1))
-  expect_null(knotly:::unseal(cl$key, openssl::base64_encode(b), "up"))     # changed on the way
-  expect_null(knotly:::unseal(cl$key, e, "down"))                           # sent back to the sender
+  expect_null(knotly:::unseal(cl$key, openssl::base64_encode(b), "up", "/join"))     # changed on the way
+  expect_null(knotly:::unseal(cl$key, e, "down", "/join"))                           # sent back to the sender
 })
 
 test_that("css: who is asked about, what is accepted, and consensus and accuracy", {

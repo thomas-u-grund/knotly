@@ -14,16 +14,17 @@ function sealer(wanted) {
   const keys = Promise.all([part("enc", "AES-CBC", ["encrypt", "decrypt"]), part("mac", {name: "HMAC", hash: "SHA-256"}, ["sign", "verify"])]);
   return {
     problem: "",
-    async seal(obj) {
+    // the MAC covers the direction, the route and, for an answer, the iv of the request it answers (see R/seal.R)
+    async seal(obj, route) {
       const [enc, mac] = await keys, iv = crypto.getRandomValues(new Uint8Array(16));
       const x = join(iv, new Uint8Array(await crypto.subtle.encrypt({name: "AES-CBC", iv: iv}, enc, text.encode(JSON.stringify(obj)))));
-      const all = join(x, new Uint8Array(await crypto.subtle.sign("HMAC", mac, join(text.encode("up"), x))));
+      const all = join(x, new Uint8Array(await crypto.subtle.sign("HMAC", mac, join(text.encode("up\n" + route + "\n"), x))));
       let s = ""; all.forEach(b => { s += String.fromCharCode(b); });
       return {e: btoa(s)};
     },
-    async open(answer) {
-      const [enc, mac] = await keys, b = bytes(answer.e), x = b.slice(0, -32);
-      if (!await crypto.subtle.verify("HMAC", mac, b.slice(-32), join(text.encode("down"), x))) throw new Error("changed on the way");
+    async open(answer, sent, route) {
+      const [enc, mac] = await keys, b = bytes(answer.e), x = b.slice(0, -32), iv = bytes(sent.e).slice(0, 16);
+      if (!await crypto.subtle.verify("HMAC", mac, b.slice(-32), join(text.encode("down\n" + route + "\n"), iv, x))) throw new Error("changed on the way");
       return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-CBC", iv: x.slice(0, 16)}, enc, x.slice(16))));
     }
   };

@@ -39,17 +39,18 @@
   const part = async (name, algorithm, use) => crypto.subtle.importKey("raw",
     await crypto.subtle.digest("SHA-256", concat(key, utf.encode(name))), algorithm, false, use);
   const enc = await part("enc", "AES-CBC", ["encrypt", "decrypt"]), mac = await part("mac", {name: "HMAC", hash: "SHA-256"}, ["sign", "verify"]);
-  async function unseal(e) {
+  // the MAC covers the direction, the route, and for an answer the iv of the request it answers
+  async function unseal(e, route) {
     try {
       const b = bytes(e), x = b.slice(0, -32);
-      if (!await crypto.subtle.verify("HMAC", mac, b.slice(-32), concat(utf.encode("up"), x))) return null;
-      return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-CBC", iv: x.slice(0, 16)}, enc, x.slice(16)));
+      if (!await crypto.subtle.verify("HMAC", mac, b.slice(-32), concat(utf.encode("up\n" + route + "\n"), x))) return null;
+      return {text: new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-CBC", iv: x.slice(0, 16)}, enc, x.slice(16))), iv: x.slice(0, 16)};
     } catch (err) { return null; }
   }
-  async function seal(text) {
+  async function seal(text, route, requestIv) {
     const iv = crypto.getRandomValues(new Uint8Array(16));
     const x = concat(iv, new Uint8Array(await crypto.subtle.encrypt({name: "AES-CBC", iv: iv}, enc, utf.encode(text))));
-    return b64(concat(x, new Uint8Array(await crypto.subtle.sign("HMAC", mac, concat(utf.encode("down"), x)))));
+    return b64(concat(x, new Uint8Array(await crypto.subtle.sign("HMAC", mac, concat(utf.encode("down\n" + route + "\n"), requestIv, x)))));
   }
 
   // ---- the tunnel
@@ -94,12 +95,13 @@
     try {
       if (r.method === "GET" && r.path === sp) return reply(200, "text/html; charset=utf-8", studentPage);
       if (r.method !== "POST" || !r.path.startsWith(sp + "/")) return reply(404, "text/plain", "not found");
-      const text = r.body.length <= 700 * 1024 ? await unseal(JSON.parse(r.body).e) : null;
-      if (text === null) return reply(400, "text/plain", "not sealed with the key of this session");
-      const res = engine.student(r.path.slice(sp.length), JSON.parse(text));
+      const route = r.path.slice(sp.length);
+      const opened = r.body.length <= 700 * 1024 ? await unseal(JSON.parse(r.body).e, route) : null;
+      if (opened === null) return reply(400, "text/plain", "not sealed with the key of this session");
+      const res = engine.student(route, JSON.parse(opened.text));
       save();
       if (res.status !== 200) return reply(res.status, "application/json", "{}");
-      return reply(200, "application/json", JSON.stringify({e: await seal(JSON.stringify(res.body))}));
+      return reply(200, "application/json", JSON.stringify({e: await seal(JSON.stringify(res.body), route, opened.iv)}));
     } catch (e) { console.error(e); return reply(500, "text/plain", "error"); }
   }
 

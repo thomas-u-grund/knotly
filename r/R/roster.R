@@ -49,7 +49,7 @@ roster_ties <- function(cl) {
 make_codes <- function(codes, roster) {
   if (isTRUE(codes)) {
     chars <- c(LETTERS[-c(9, 12, 15)], 2:9)
-    repeat { x <- vapply(roster, function(n) paste(sample(chars, 5, replace = TRUE), collapse = ""), ""); if (!anyDuplicated(x)) break }
+    repeat { x <- vapply(roster, function(n) rand_chars(5L, chars), ""); if (!anyDuplicated(x)) break }
   } else {
     if (is.null(names(codes)) || !all(roster %in% names(codes))) stop("codes must give a code for every name of the roster (name = code)", call. = FALSE)
     x <- toupper(trimws(as.character(codes[roster])))

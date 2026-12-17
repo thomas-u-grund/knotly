@@ -163,15 +163,15 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     cl$mode <- mode; cl$open <- TRUE; cl$list_mode <- list_mode; cl$kinds <- as.character(data$kinds)
     cl$directed <- isTRUE(as.logical(data$directed)); cl$attrs <- as.character(data$attrs); cl$about <- about; cl$css <- css
     cl$students <- list(); cl$nodes <- list(); cl$ties <- list(); cl$claimed <- list()
-    if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
-  if (!isTRUE(pin) && !isFALSE(pin) && !is.null(pin) &&
-      !(length(pin) == 1L && !is.na(pin) && nchar(trimws(as.character(pin))) >= 4L))
-    stop("pin must be TRUE, FALSE or a text of at least 4 characters", call. = FALSE)
+    if (isTRUE(pin)) pin <- rand_chars(4L, as.character(0:9))
+    if (!isTRUE(pin) && !isFALSE(pin) && !is.null(pin) &&
+        !(length(pin) == 1L && !is.na(pin) && nchar(trimws(as.character(pin))) >= 4L))
+      stop("pin must be TRUE, FALSE or a text of at least 4 characters", call. = FALSE)
     cl$pin <- if (isFALSE(pin) || is.null(pin)) NULL else toupper(as.character(pin))
     if (!isFALSE(codes)) cl$codes <- make_codes(codes, roster)
     page_settings <- data[setdiff(names(data), "classmode")]
     return(browser_start(cl, list(
-      id = paste(sample(c(letters, 0:9), 12, replace = TRUE), collapse = ""),
+      id = rand_chars(12L, c(letters, 0:9)),
       relay = sub("/+$", "", if (is.null(relay)) getOption("knotly.relay", RELAY) else relay),
       mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
       directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
@@ -180,8 +180,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                    identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
       screen = c(for_screen, saves = TRUE)), browse))
   }
-  code <- paste(sample(c(LETTERS[-c(9, 15)], 2:9), 6, replace = TRUE), collapse = "")   # no I, O, 0, 1
-  tt <- paste(sample(c(letters, 0:9), 24, replace = TRUE), collapse = "")
+  code <- rand_chars(6L, c(LETTERS[-c(9, 15)], 2:9))   # no I, O, 0, 1
+  tt <- rand_chars(24L, c(letters, 0:9))
   if (is.null(relay)) relay <- if (is.null(host) && is.null(url)) getOption("knotly.relay", RELAY) else FALSE
   if (isFALSE(relay)) relay <- NULL
   tun <- NULL
@@ -229,7 +229,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$show <- show
   cl$alias <- character(0)           # by node id
   cl$relay <- relay
-  if (isTRUE(pin)) pin <- paste(sample(0:9, 4, replace = TRUE), collapse = "")
+  if (isTRUE(pin)) pin <- rand_chars(4L, as.character(0:9))
   if (!isTRUE(pin) && !isFALSE(pin) && !is.null(pin) &&
       !(length(pin) == 1L && !is.na(pin) && nchar(trimws(as.character(pin))) >= 4L))
     stop("pin must be TRUE, FALSE or a text of at least 4 characters", call. = FALSE)
@@ -295,7 +295,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (length(hit)) id <- hit[1]
     else {
       if (length(cl$nodes) >= 2000) return(list(error = "The network is full."))
-      id <- paste(sample(c(letters, 0:9), 10, replace = TRUE), collapse = "")
+      id <- rand_chars(10L, c(letters, 0:9))
       k <- length(cl$nodes); a <- k * 2.399963; r <- 70 * sqrt(k + 0.6)     # a sunflower: nobody on top of another
       cl$nodes[[id]] <- list(id = id, name = name, group = 1L, shape = 1L, x = 450 + r * cos(a), y = 400 + r * sin(a),
                              attrs = list(), by = s$number)
@@ -716,6 +716,9 @@ relay_start <- function(cl, app, relay, tun) {
   hdr <- list("X-Tunnel-Code" = tun$code, "X-Tunnel-Secret" = tun$secret)
   handle <- function(r) {
     body <- if (is.null(r$body)) "" else enc2utf8(as.character(r$body))
+    sp <- paste0("/c/", cl$code)                      # only what participants may reach, never the screen of the organiser
+    if (!is.character(r$path) || !(identical(r$path, sp) || startsWith(r$path, paste0(sp, "/"))))
+      return(list(id = r$id, status = 404L, type = "text/plain", body = "not found"))
     req <- list(REQUEST_METHOD = r$method, PATH_INFO = r$path, QUERY_STRING = r$query %||% "",
                 rook.input = list(read = function(...) charToRaw(body)))
     res <- tryCatch(app$call(req), error = function(e) list(status = 500L, headers = list("Content-Type" = "text/plain"), body = "error"))

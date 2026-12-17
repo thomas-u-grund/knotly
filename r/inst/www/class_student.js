@@ -37,9 +37,9 @@ function startClass() {
     });
   }
   const wire = sealer(C.sealed);
-  const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body)).then(sent => fetch(here + path, {method: "POST", cache: "no-store",
-    headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)}))
-    .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(wire.open));
+  const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body), path).then(sent => fetch(here + path, {method: "POST", cache: "no-store",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)})
+    .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
   const routes = {"/join": consentGate(sendTo("/join")), "/draft": consentGate(sendTo("/draft")), "/sync": consentGate(sendTo("/sync"))};
   const post = (path, body) => routes[path](body);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
