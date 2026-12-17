@@ -1,3 +1,9 @@
+# knotly 0.5.1
+
+* People combined by hand are kept when the instructor reloads the page.
+* **Send to R** in a personal-network session also gives `<result>_merged`: the merged network with the combined people (an `igraph`; `student` marks those who took part).
+* A browser test for merging, combining, undo and reload (`tools/classroom_sim/combine_test.py`).
+
 # knotly 0.5.0
 
 * Personal networks: after "Merge the networks" the instructor can combine people by hand: "Combine two people…" (behind the gear), click two people, choose the name that stays. A list shows what was combined, with Undo. Saved networks and pictures contain the combined people.

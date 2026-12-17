@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.1] - 2026-12-18
+
+- Combined people are kept after a reload; documentation: use the merged network file in Stata.
+
 ## [0.5.0] - 2026-12-18
 
 - Personal networks: combine two people by hand in the merged view (instructor screen).

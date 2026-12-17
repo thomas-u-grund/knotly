@@ -291,7 +291,9 @@ In a map, everybody a participant adds is tied to "you" in the middle, unless th
 This is an experiment rather than a measurement. One person may be written in several ways, and two people may
 share a name. Capitals, accents and punctuation are ignored; words such as "Mum" or "boss" are never joined; **Check
 similar names** offers pairs such as "T. Grund" and "Thomas Grund" for you to decide. To save the merged network, or every
-drawing in one file, use **Export** behind the gear. `knotly_collect()` returns the drawings one by one.
+drawing in one file, use **Export** behind the gear. With **Combine two people…** you click two people who are the same and
+say which name stays; the combination is kept when you reload the page, and it is in the saved network and in
+`<result>_merged`, which **Send to R** adds to the drawings. `knotly_collect()` returns the drawings one by one.
 
 # Collecting data for research
 

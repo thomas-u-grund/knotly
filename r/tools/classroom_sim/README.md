@@ -9,3 +9,4 @@ all phones must end with the same network.
 
 Through a relay: start `python3 ../../inst/relay/relay.py --port 8790` and add `http://127.0.0.1:8790` as 4th argument of serve.R.
 Screenshots of the instructor's screen and a phone go to <outdir>.
+ego: combine_test.py checks merging, combining by hand, undo and a reload (python3 combine_test.py).

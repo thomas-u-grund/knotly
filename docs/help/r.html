@@ -22,7 +22,7 @@ cl &lt;- knotly_session(&quot;ego&quot;)        # everyone draws their own perso
 maps &lt;- knotly_collect(cl)             # a list, one igraph object per drawing
 sapply(maps, igraph::vcount)
 igraph::graph_attr(maps[[1]], &quot;name&quot;)  # who drew the first one</code></pre>
-<p>For the <b>merged</b> network, use <b>Export</b> behind the gear on your screen, then for example:</p><pre><code>g &lt;- read_nwdraw(&quot;knotly-network.nwdraw&quot;)</code></pre>
+<p>For the <b>merged</b> network, merge on your screen (behind the gear); if you also combined people by hand, they are in it. <b>Send to R</b> then also gives <code>&lt;result&gt;_merged</code> (an <code>igraph</code>, with <code>student</code> marking those who took part). Or use <b>Export</b> behind the gear, then for example:</p><pre><code>g &lt;- read_nwdraw(&quot;knotly-network.nwdraw&quot;)</code></pre>
 <h2>Questions and settings</h2><p>Several questions go into <code>rounds</code>, as a named vector. Each name becomes a type of tie, and your screen has a button for each.</p><pre><code>cl &lt;- knotly_session("shared", roster = names,
   rounds = c(advice = "Whom do you ask for advice?",
              friends = "Who are your friends?"))</code></pre><pre><code>cl &lt;- knotly_session(&quot;shared&quot;, roster = names,

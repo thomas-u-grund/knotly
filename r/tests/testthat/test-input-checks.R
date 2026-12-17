@@ -115,3 +115,17 @@ test_that("max_ties and pick are checked and limit what a phone can send", {
   expect_equal(cl$max_ties, 5L)
   knotly_stop(cl)
 })
+
+test_that("Send to R also hands over the merged personal networks", {
+  cl <- mk_session("ego", map = FALSE)
+  tp <- sub("^http://[^/]+", "", cl$teacher)
+  body <- charToRaw('{"merged":{"directed":false,"nodes":[{"name":"Anna","student":true},{"name":"Thomas Grund","student":false},{"name":"Thomas Grund","student":false}],"ties":[{"a":1,"b":2,"kind":0},{"a":1,"b":3,"kind":0},{"a":1,"b":1},{"a":9,"b":1}]}}')
+  r <- cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0(tp, "/send"), QUERY_STRING = "", rook.input = list(read = function(...) body)))
+  expect_true(jsonlite::fromJSON(r$body)$ok)
+  g <- get(paste0(cl$result, "_merged"), envir = cl$workspace)
+  expect_equal(igraph::vcount(g), 3L)
+  expect_equal(igraph::ecount(g), 2L)                  # no tie to oneself, none to a missing person
+  expect_equal(igraph::V(g)$name, c("Anna", "Thomas Grund", "Thomas Grund_1"))
+  expect_equal(igraph::V(g)$student, c(TRUE, FALSE, FALSE))
+  knotly_stop(cl)
+})

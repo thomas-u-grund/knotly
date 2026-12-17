@@ -388,7 +388,9 @@ function similarNames(keys) {
 let merged = false;
 const sameName = {}, notSame = new Set();
 // people the teacher combined by hand: {id of the one that goes: id of the one that stays}
-const joined = {}, joinedNames = {};
+const joined = {}, joinedNames = {}, joinKey = "knotly-joined-" + (T.url || T.base || "");
+try { const k = JSON.parse(localStorage.getItem(joinKey) || "{}"); Object.assign(joined, k.joined || {}); Object.assign(joinedNames, k.names || {}); } catch (e) { /* none kept */ }
+const keepJoins = () => { try { localStorage.setItem(joinKey, JSON.stringify({joined: joined, names: joinedNames})); } catch (e) { /* not kept then */ } };
 let combining = false, firstPick = null;
 function applyJoins(m) {
   if (!Object.keys(joined).length) return m;
@@ -422,7 +424,7 @@ function joinPanel(message) {
   say(message || (combining ? "Click the two people who are the same person." : "Combined by hand:"), true);
   Object.keys(joined).forEach(id => {
     const row = say((joinedNames[id] || [id, id])[0] + "  →  " + (joinedNames[id] || [id, id])[1]);
-    button("Undo", row, () => { delete joined[id]; delete joinedNames[id]; render(); joinPanel(); });
+    button("Undo", row, () => { delete joined[id]; delete joinedNames[id]; keepJoins(); render(); joinPanel(); });
   });
   const end = panel.appendChild(document.createElement("div"));
   button(combining ? "Done" : "Close", end, () => { combining = false; firstPick = null; document.getElementById("combine").textContent = "Combine two people…"; panel.style.display = "none"; render(); });
@@ -438,7 +440,7 @@ function pickToCombine(v) {
   line.textContent = "One person. Which name stays?";
   const choice = (keep, drop) => {
     const x = document.createElement("button"); x.textContent = keep.name; x.style.marginLeft = "6px";
-    x.onclick = () => { joined[drop.id] = keep.id; joinedNames[drop.id] = [drop.name, keep.name]; firstPick = null; render(); joinPanel(); };
+    x.onclick = () => { joined[drop.id] = keep.id; joinedNames[drop.id] = [drop.name, keep.name]; keepJoins(); firstPick = null; render(); joinPanel(); };
     line.appendChild(x);
   };
   choice(a, b); choice(b, a);
@@ -1216,9 +1218,16 @@ document.getElementById("gear").addEventListener("click", ev => { ev.stopPropaga
 menu.addEventListener("click", ev => { ev.stopPropagation(); if (ev.target.tagName === "BUTTON") menu.classList.remove("open"); });
 menu.addEventListener("change", ev => { if (ev.target.type !== "checkbox") menu.classList.remove("open"); });
 document.addEventListener("click", () => menu.classList.remove("open"));
+// what Send to R sends along: the merged networks, with people combined by hand; R keeps them as <result>_merged
+function sendBody() {
+  if (!(T.mode === "ego" && merged)) return "{}";
+  const m = mergedState(frozen ? snap : last), at = new Map(m.shared.nodes.map((v, i) => [v.id, i + 1]));
+  return JSON.stringify({merged: {directed: !!T.directed, nodes: m.shared.nodes.map(v => ({name: v.name, student: !!v.student})),
+    ties: m.shared.ties.filter(t => at.has(t.a) && at.has(t.b)).map(t => ({a: at.get(t.a), b: at.get(t.b), kind: t.kind}))}});
+}
 document.getElementById("send").addEventListener("click", () => {
   const said = document.getElementById("said");
-  fetch(T.base + "/send", {method: "POST"}).then(r => r.json())
+  fetch(T.base + "/send", {method: "POST", headers: {"Content-Type": "application/json"}, body: sendBody()}).then(r => r.json())
     .then(r => { said.textContent = r.ok ? r.note || "In R: " + r.what : r.error; })
     .catch(() => { said.textContent = "R did not answer"; })
     .finally(() => setTimeout(() => { said.textContent = ""; }, 8000));
@@ -1369,7 +1378,7 @@ if (T.client === "web") {
       select.value = "full:backup"; select.dispatchEvent(new Event("change"));
       close(); setTimeout(leave, 1200);                      // the download gets going first
     } else {
-      fetch(T.base + "/send", {method: "POST"}).then(r => r.json())
+      fetch(T.base + "/send", {method: "POST", headers: {"Content-Type": "application/json"}, body: sendBody()}).then(r => r.json())
         .then(r => { if (r.ok) leave(); else { close(); document.getElementById("said").textContent = r.error; } })
         .catch(() => { close(); document.getElementById("said").textContent = to + " did not answer"; });
     }

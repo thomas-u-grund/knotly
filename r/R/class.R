@@ -447,7 +447,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       if (list_mode && (cl$show == "names" || grepl("people=1", q))) out$roster <- roster_status(cl)
       return(json(out))
     }
-    if (m == "POST" && p == paste0(tp, "/send")) return(json(send_to_r(cl)))       # your screen only
+    if (m == "POST" && p == paste0(tp, "/send")) return(json(send_to_r(cl, b$merged)))       # your screen only
     if (m == "POST" && p %in% paste0(tp, c("/close", "/open"))) {
       cl$open <- endsWith(p, "/open")
       return(json(list(open = cl$open)))
@@ -475,10 +475,28 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
 }
 
 # the button on your screen: the result as it is now goes into the workspace knotly_session() was called from
-send_to_r <- function(cl) tryCatch({
+# the merged personal networks of the instructor's screen (people combined by hand included) as one graph
+merged_graph <- function(m, mode = "ego") {
+  nodes <- rows(m$nodes); ties <- rows(m$ties)
+  if (!length(nodes) || length(nodes) > 5000L) return(NULL)
+  name <- make.unique(vapply(nodes, function(v) { n <- one_str(v$name, 200L); if (nzchar(n)) n else "?" }, ""), sep = "_")
+  student <- vapply(nodes, function(v) isTRUE(v$student), TRUE)
+  from <- vapply(ties, function(t) one_int(t$a, NA_integer_), 1L); to <- vapply(ties, function(t) one_int(t$b, NA_integer_), 1L)
+  ok <- !is.na(from) & !is.na(to) & from >= 1L & to >= 1L & from <= length(nodes) & to <= length(nodes) & from != to
+  edges <- data.frame(from = name[from[ok]], to = name[to[ok]], kind = vapply(ties[ok], function(t) one_int(t$kind, 0L), 1L), stringsAsFactors = FALSE)
+  igraph::graph_from_data_frame(edges, directed = isTRUE(m$directed), vertices = data.frame(name = name, student = student, stringsAsFactors = FALSE))
+}
+send_to_r <- function(cl, merged = NULL) tryCatch({
   got <- knotly_collect(cl)
   assign(cl$result, got, envir = cl$workspace)
   what <- cl$result
+  if (cl$mode == "ego" && is.list(merged) && length(rows(merged$nodes))) {
+    g <- merged_graph(merged)
+    if (!is.null(g)) {
+      assign(paste0(cl$result, "_merged"), g, envir = cl$workspace)
+      what <- paste(what, "and", paste0(cl$result, "_merged"))
+    }
+  }
   if (!is.null(cl$css)) {
     assign(paste0(cl$result, "_css"), knotly_css(cl), envir = cl$workspace)
     what <- paste(what, "and", paste0(cl$result, "_css"))

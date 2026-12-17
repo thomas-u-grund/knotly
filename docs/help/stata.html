@@ -29,7 +29,7 @@ nwknotly merge, same("T Grund = Thomas Grund") replace
 nwplot merged, label(person)</code></pre>
 <p>The same name is the same person, whatever the capitals, accents or punctuation; "Mum", "boss" and the like stay separate. <code>same()</code> joins spellings you accept. The variables <code>isego</code> and <code>mentions</code> say who drew a network and how many others named a person. It uses <code>nwegomerge</code> of nwcommands, which works on ego networks from any source. This is an illustration more than a measurement: two people may share a name.</p>
 
-<h2>Files from the web screen</h2><pre><code>cd ~/Downloads
+<h2>Files from the web screen</h2><p>If you combined people by hand on your screen, use the merged network file below: <code>nwknotly merge</code> works on the separate drawings and does not know your combinations.</p><pre><code>cd ~/Downloads
 nwknotly using &quot;knotly-network.nwdraw&quot;, nwclear     // the merged network
 nwknotly using &quot;knotly-drawings.nwdraw&quot;, nwclear    // every drawing</code></pre>
 <p><code>.nwdraw</code> is the file that carries a drawing from the browser; <code>nwsave</code> turns it into Stata's <code>.nwdta</code>.</p>
