@@ -26,6 +26,10 @@
 #' @param title the heading of the instructor's screen
 #' @inheritParams knotly
 #' @param names show names on the instructor's screen at the start (it can be switched there)
+#' @param live shared mode without a roster: \code{TRUE} lets the phones see what the others draw, as it happens, for the
+#'   first 30 phones (or give the number); later phones show only their own drawing. The default \code{FALSE} shows each
+#'   phone only its own drawing, while your screen shows everybody's network together. Live view needs every phone to ask
+#'   now and then, which costs many requests on a relay; it suits small groups
 #' @param identify shared mode: every participant first says who they are and becomes a person of the network;
 #'   the ties a participant draws are recorded as theirs (edge attribute \code{added_by})
 #' @param roster shared mode with \code{identify}: the names of the group. Everybody is a node from the start, and
@@ -104,7 +108,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          autosave = getOption("knotly.autosave", TRUE),
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
-                         ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5) {
+                         ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE) {
+  live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
   ask_name <- if (mode == "ego" && is.character(ask_name) && nzchar(trimws(paste(ask_name, collapse = " ")))) trimws(paste(ask_name, collapse = " ")) else FALSE
   if (mode == "shared" && isTRUE(map)) stop("a shared network is drawn on a plain canvas: use map = FALSE", call. = FALSE)
@@ -179,7 +184,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
       directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
       consent = consent, pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
-      student = if (list_mode) for_phones else list(mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), names = isTRUE(names),
+      student = if (list_mode) for_phones else list(mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), live = live_max, names = isTRUE(names),
                                                    identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
       screen = c(for_screen, saves = TRUE)), browse))
   }
@@ -209,11 +214,12 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
     if (anyDuplicated(tolower(roster))) stop("two names of the roster differ only in capital letters; please make them different", call. = FALSE)
   }
-  data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), names = isTRUE(names),
+  data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), live = live_max, names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
   cl$result <- result
   cl$workspace <- parent.frame()      # where Send to R puts the result
+  cl$live_max <- live_max
   cl$mode <- mode; cl$identify <- identify; cl$code <- code; cl$url <- url; cl$open <- TRUE; cl$started <- Sys.time()
   cl$students <- list()            # by participant id: number, text, view, final, time
   cl$nodes <- list(); cl$ties <- list(); cl$v <- 0
@@ -407,7 +413,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       }
       if (identify && is.null(s$me)) return(json(list(number = s$number, open = cl$open)))
       out <- list(number = s$number, open = cl$open, v = cl$v, me = s$me)
-      if (!identical(one_num(b$since, NA_real_), as.numeric(cl$v))) out$state <- shared_state()
+      if (isTRUE(cl$live_max > 0L)) out$live <- s$number <= cl$live_max
+      if (!isTRUE(b$quiet) && !identical(one_num(b$since, NA_real_), as.numeric(cl$v))) out$state <- shared_state()
       return(json(out))
     }
     if (m == "GET" && p == paste0(tp, "/state")) {

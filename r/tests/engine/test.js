@@ -192,3 +192,14 @@ test("a cut never splits an emoji", () => {
   assert.strictEqual(Array.from(name).length, 80);
   assert.ok(!/[\ud800-\udbff]$/.test(name));
 });
+test("a quiet phone gets no state back", () => {
+  const cl = make({mode: "shared", kinds: ["a"], identify: false});
+  const r = cl.student("/sync", {sid: "aaaaaaaa1", since: -1, ops: [{node: {id: "n1", name: "A"}}], quiet: true}).body;
+  assert.strictEqual(r.state, undefined);
+  assert.ok(cl.student("/sync", {sid: "aaaaaaaa1", since: -1, ops: []}).body.state);
+});
+test("the live view is for the first phones only", () => {
+  const cl = make({mode: "shared", identify: false, kinds: ["a"], student: {live: 2}});
+  const live = n => cl.student("/sync", {sid: "aaaaaaaa" + n, since: -1, ops: []}).body.live;
+  assert.deepStrictEqual([1, 2, 3].map(live), [true, true, false]);
+});

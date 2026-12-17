@@ -83,3 +83,21 @@ test_that("a person needs a name, no tie to oneself, a tie kind must exist", {
   knotly_stop(cl)
   expect_error(suppressMessages(knotly_session(mode = "shared", host = "127.0.0.1", browse = FALSE, relay = FALSE, autosave = file.path(tempdir(), "nofolder", "x.rds"))), "does not exist")
 })
+
+test_that("a quiet phone gets no state back, a normal one does", {
+  cl <- mk_session(mode = "shared", identify = FALSE)
+  body <- send(cl, "/sync", '{"sid":"aaaaaaaa1","since":-1,"quiet":true,"ops":[{"node":{"id":"n1","name":"A"}}]}')$body
+  expect_null(jsonlite::fromJSON(body)$state)
+  expect_false(is.null(jsonlite::fromJSON(send(cl, "/sync", '{"sid":"aaaaaaaa1","since":-1,"ops":[]}')$body)$state))
+  knotly_stop(cl)
+})
+
+test_that("the live view is for the first phones only", {
+  cl <- mk_session(mode = "shared", identify = FALSE, live = 2)
+  live <- function(n) jsonlite::fromJSON(send(cl, "/sync", paste0('{"sid":"aaaaaaaa', n, '","since":-1,"ops":[]}'))$body)$live
+  expect_equal(c(live(1), live(2), live(3)), c(TRUE, TRUE, FALSE))
+  knotly_stop(cl)
+  cl <- mk_session(mode = "shared", identify = FALSE)
+  expect_null(jsonlite::fromJSON(send(cl, "/sync", '{"sid":"aaaaaaaa1","since":-1,"ops":[]}')$body)$live)
+  knotly_stop(cl)
+})

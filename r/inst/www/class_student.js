@@ -55,7 +55,8 @@ function startClass() {
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the organiser's computer; trying again…"; return; }
     bar.innerHTML = (C.question ? "<b style=\"font-size:15px\">" + esc(C.question) + "</b><br>" : "") + who + HOW + "<br>" + (C.mode === "ego"
       ? "Your screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the organiser turns names on)" : "") + ", and may link everybody's drawings by the names in them. Press <b>Send</b> when you are done; you can still change it."
-      : "Everyone draws <b>one network together</b>; what you add appears on all screens.");
+      : C.live && liveOk ? "Everyone draws <b>one network together</b>; what you add appears on all screens."
+      : "What you draw is sent to the organiser's screen, where <b>everybody's network</b> is shown together.");
   }
   function lock() {
     if (open) return;
@@ -172,7 +173,7 @@ function startClass() {
 
   // ------------------------------------------------------------ shared: one network for everybody
   sendBtn.style.display = "none";
-  let v = -1, pending = [], first = true, wait = 2, next = 0;
+  let v = -1, pending = [], first = true, wait = 2, next = 0, restored = false, liveOk = true;
   const rec = x => x.a
     ? {id: x.id, a: x.a.id, b: x.b.id, value: x.value, kind: x.kind}
     : {id: x.id, name: clean(x.name), group: x.group, shape: x.shape, x: +x.x.toFixed(1), y: +x.y.toFixed(1), attrs: x.attrs};
@@ -225,12 +226,21 @@ function startClass() {
     if (busy || gone) return;
     busy = true;
     const ops = pending.splice(0);
-    post("/sync", {sid: sid, since: v, ops: ops})
+    // without live view the phone gets its own drawing once (after a reload) and then only sends: it never asks "anything new?"
+    const quiet = C.mode === "shared" && !(C.live && liveOk), onlyMine = quiet && !restored;
+    post("/sync", {sid: sid, since: v, ops: ops, quiet: quiet && restored})
       .then(r => {
-        done(r); if (r.state) { v = r.v; applyState(r.state); }
+        done(r);
+        if (typeof r.live === "boolean" && r.live !== liveOk) { liveOk = r.live; info(); }      // the live view is for the first phones only
+        if (r.state) {
+          v = r.v;
+          const mine = st => ({nodes: st.nodes.filter(n => n.by === number), ties: st.ties.filter(t => t.by === number)});
+          applyState(onlyMine ? mine(r.state) : r.state);
+        }
+        if (quiet && (r.state || r.number)) restored = true;
         // others are drawing: every 2 polls; nothing new: more rarely, up to every 8 (a relay is paid by the request)
         wait = !open ? 40 : (r.state || ops.length) ? 2 : Math.min(8, wait * 1.5);
-        next = Date.now() + wait * C.poll;
+        next = quiet && restored ? Infinity : Date.now() + wait * C.poll;
       })
       .catch(() => { pending = ops.concat(pending); fail(); next = Date.now() + Math.min(20, 2 * lost) * C.poll; })
       .finally(() => { busy = false; });

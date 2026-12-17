@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.0] - 2026-12-17
+
+- Common canvas: phones show only their own drawing by default; new options live and livemax().
+
 ## [0.2.2] - 2026-12-17
 
 - Fewer requests to a relay (see the R package news).

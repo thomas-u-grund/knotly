@@ -1,4 +1,4 @@
-*! version 0.2.2  17dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.3.0  17dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -7,7 +7,7 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify LIVE LIVEMax(integer 30) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
@@ -556,7 +556,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(question),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
 		"about", about, "labels", labels, "kinds", kinds))
-	else student = _nwk_obj(("mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "names", _nwk_bool(mode == "shared" & show != "none"),
+	else student = _nwk_obj(("mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "live", (st_local("live") != "" ? st_local("livemax") : "0"), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify)))
 	screen = _nwk_obj(("mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify), "roster", _nwk_bool(list), "show", _nwk_q(show), "css", _nwk_bool(css != ""), "kinds", kinds,

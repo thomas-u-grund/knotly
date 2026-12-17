@@ -6,6 +6,9 @@ workers_dev = true
 
 [vars]
 JURISDICTION = "eu"          # the class objects stay in the European Union
+DAY_CLASSES = "12"           # classes this relay opens per day (UTC)
+CLASS_TOTAL = "30000"        # requests one class may use in all
+CLASS_HOUR = "12000"         # and in one hour
 
 [[durable_objects.bindings]]
 name = "CLASSES"

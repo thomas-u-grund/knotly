@@ -7,6 +7,9 @@ const MAX_BODY = 512 * 1024;             // bytes of one student request
 const MAX_ANSWERS = 32 * 1024 * 1024;    // bytes of one poll of R: many pages at once when a class starts
 const MAX_WAITING = 600;                 // student requests waiting for one class
 const ANSWER_WAIT = 25000, POLL_WAIT = 15000, EXPIRE = 60000, BATCH = 500;    // BATCH: the first request waits for others, so that R asks less often
+// Budgets, so that a free Cloudflare account is not used up by one class or one runaway page (set DAY_CLASSES, CLASS_TOTAL
+// and CLASS_HOUR under [vars] to change them). A class that is over its budget answers 429; the organiser sees it in R.
+const num = (v, d) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d;
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no I, O, 0, 1
 
 const reply = (status, type, body) => new Response(body, {status, headers: {"Content-Type": type, "Cache-Control": "no-store",
@@ -61,6 +64,8 @@ export default {
       const who = request.headers.get("CF-Connecting-IP") || "?";
       if (env.OPEN_LIMIT && !(await env.OPEN_LIMIT.limit({key: who})).success)
         return json(429, {error: "too many classes opened; wait a minute"});
+      const day = await env.CLASSES.get(env.CLASSES.idFromName("gate-" + new Date().toISOString().slice(0, 10))).take(num(env.DAY_CLASSES, 12));
+      if (!day) return json(429, {error: "this relay has opened its classes for today; try again tomorrow or use your own relay"});
       for (let i = 0; i < 3; i++) {
         const code = random(6, CHARS), secret = random(32, CHARS);
         if (await stub(env, code).open(secret)) return json(200, {code, secret});
@@ -78,8 +83,25 @@ export default {
 export class Class extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.used = 0; this.hourStart = Date.now(); this.hourUsed = 0; this.opened = 0;
     this.queue = []; this.waiting = new Map(); this.wake = null; this.pollId = 0; this.lastPoll = Date.now(); this.secret = null;
     ctx.blockConcurrencyWhile(async () => { this.secret = (await ctx.storage.get("secret")) || null; });
+  }
+
+  // the gate of one day: how many classes this relay opens (stored under a name of its own, no class data)
+  async take(max) {
+    this.opened = (await this.ctx.storage.get("n")) || 0;
+    if (this.opened >= max) return false;
+    await this.ctx.storage.put("n", ++this.opened);
+    await this.ctx.storage.setAlarm(Date.now() + 36 * 3600 * 1000);
+    return true;
+  }
+
+  over() {                                           // true when the class has used its budget
+    const now = Date.now();
+    if (now - this.hourStart >= 3600000) { this.hourStart = now; this.hourUsed = 0; }
+    this.used++; this.hourUsed++;
+    return this.used > num(this.env.CLASS_TOTAL, 30000) || this.hourUsed > num(this.env.CLASS_HOUR, 12000);
   }
 
   async open(secret) {
@@ -91,7 +113,7 @@ export class Class extends DurableObject {
   }
 
   async alarm() {
-    if (!this.secret) return;
+    if (!this.secret) { await this.ctx.storage.deleteAll(); return; }      // an old gate is removed
     if (Date.now() - this.lastPoll >= EXPIRE) await this.end();
     else await this.ctx.storage.setAlarm(this.lastPoll + EXPIRE);
   }
@@ -151,6 +173,7 @@ export class Class extends DurableObject {
     if (body === null) return text(413, "too large");
     if (!this.secret) return page(404, "This class is not running (any more). Check the address your teacher shows.");
     if (this.queue.length + this.waiting.size >= MAX_WAITING) return text(503, "busy, try again");
+    if (this.over()) return text(429, "This class has used its share of the free relay for now. Please tell your teacher.");
     const id = random(16, CHARS);
     return new Promise(done => {
       const p = {id, request: {id, method: request.method, path: url.pathname, query: url.search.slice(1),

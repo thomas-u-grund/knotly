@@ -78,6 +78,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <div data-for="canvas">
     <label class="inline"><input type="checkbox" id="directed"> Ties have a direction</label>
     <label class="inline"><input type="checkbox" id="identify" checked> Participants give their name</label>
+    <label class="inline"><input type="checkbox" id="live"> Phones show what the others draw, live, for the first <input type="number" id="livemax" value="30" min="2" max="200" style="width:4em"> phones (many more requests to the relay; your screen always shows everybody)</label>
   </div>
   <div data-for="roster canvas">
     <label for="show">Names on your screen</label>

@@ -1,3 +1,9 @@
+# knotly 0.3.0
+
+* Common canvas: phones now show only their own drawing, and your screen shows everybody's network. A phone talks to the relay only when its owner draws; idle phones cost nothing (measured: 0 requests a minute, down from 17). New option `live` (R, Stata and the web form) gives the first 30 phones (`livemax()`, or `live = <number>` in R) the old live view of what the others draw.
+* Budgets on the Cloudflare relay, so that the free allowance is not used up: at most 12 classes a day, 30000 requests in all and 12000 an hour for one class (changeable under [vars] in wrangler.toml). A class over its budget answers its phones with a short message.
+* Phones without live view still get their own drawing back after a reload.
+
 # knotly 0.2.2
 
 * Fewer requests to a relay: phones of a shared canvas ask less often when nothing changes (at most every 12 seconds), and the relay collects requests for half a second before handing them to R or the browser. Measured with ten simulated phones: about 9 relay requests a phone and minute instead of 17.

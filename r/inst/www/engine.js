@@ -379,7 +379,9 @@ function createClass(cfg, saved, opts) {
     }
     if (identify && !s.me) return ok({number: s.number, open: c.open});
     const out = {number: s.number, open: c.open, v: c.v, me: s.me};
-    if (Number(b.since) !== c.v || b.since === undefined || b.since === null) out.state = sharedState();
+    const liveMax = cfg.student && Number(cfg.student.live) > 0 ? Number(cfg.student.live) : 0;
+    if (liveMax) out.live = s.number <= liveMax;                    // a live view for the first phones only
+    if (b.quiet !== true && (Number(b.since) !== c.v || b.since === undefined || b.since === null)) out.state = sharedState();
     return ok(out);
   }
 

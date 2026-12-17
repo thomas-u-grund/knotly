@@ -62,6 +62,7 @@ BEGIN
   TEXT tx_rel 15 206 250 ., label("Your own relay (empty: the public one)")
   EDIT ed_rel 275 206 355 ., nomem
   CHECKBOX ck_now 15 238 600 ., label("Do not wait for the result (get it later)")
+  CHECKBOX ck_live 15 268 600 ., label("Common canvas: phones show what the others draw, live (many more requests to the relay)")
 END
 
 LIST showlist
@@ -165,6 +166,9 @@ BEGIN
 		}
 		if main.ck_noid {
 			put " noidentify"
+		}
+		if screen.ck_live {
+			put " live"
 		}
 		if screen.cb_show {
 			put " show(" screen.cb_show ")"
