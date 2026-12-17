@@ -110,10 +110,10 @@ export class Class extends DurableObject {
     const mine = this.secret && same(request.headers.get("X-Tunnel-Secret"), this.secret);
     if (path === "/_tunnel/close") { if (mine) await this.end(); return json(200, {}); }
     if (!mine) return json(404, {error: "no such class"});
-    return this.poll(request);
+    return this.poll(request, url.searchParams.get("wait") === "0");
   }
 
-  async poll(request) {
+  async poll(request, quick) {
     this.lastPoll = Date.now();
     const raw = await bodyText(request, MAX_ANSWERS);
     if (raw === null) return json(413, {error: "too large"});
@@ -129,7 +129,7 @@ export class Class extends DurableObject {
     }
     if (this.wake) this.wake();                      // an older poll that is still waiting returns empty
     let mine = null;
-    if (!this.queue.length && this.secret) await new Promise(done => {
+    if (!quick && !this.queue.length && this.secret) await new Promise(done => {
       const timer = setTimeout(done, POLL_WAIT);
       mine = () => { clearTimeout(timer); done(); };
       this.wake = mine;

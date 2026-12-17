@@ -228,7 +228,7 @@ class Handler(BaseHTTPRequestHandler):
                     ty = ty if isinstance(ty, str) and CTYPE.match(ty) else "text/plain; charset=utf-8"
                     p.answer = (st, ty, str(a.get("body", "")))
                     p.done.set()
-            end = time.time() + POLL_WAIT
+            end = time.time() + (0 if "wait=0" in self.path else POLL_WAIT)       # wait=0: only look whether the class is there
             while not t.queue and not t.closed and time.time() < end:
                 t.cond.wait(end - time.time())
             out = []

@@ -30,6 +30,7 @@ split_tab <- function(line) {
 
 parse_nwdraw <- function(lines) {
   lines <- sub("\r$", "", lines)
+  if (length(lines)) lines[1] <- sub("^\ufeff", "", lines[1])        # a byte order mark
   lines <- lines[nzchar(lines)]
   if (length(lines) < 4) stop("this is not a drawing made by knotly or nwdraw", call. = FALSE)
   h <- split_tab(lines[1])

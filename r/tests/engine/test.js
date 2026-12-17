@@ -185,3 +185,10 @@ test("only consenters, IDs for names, and removing a person", () => {
   assert.equal(cl.full().ties.length, 1);
   assert.equal(cl.screen({}).shared.nodes.length, 2);
 });
+test("a cut never splits an emoji", () => {
+  const cl = make({mode: "shared", kinds: ["a"], identify: false});
+  cl.student("/sync", {sid: "aaaaaaaa1", ops: [{node: {id: "n1", name: "😀".repeat(100)}}]});
+  const name = Object.values(cl.screen({}).shared.nodes)[0].name;
+  assert.strictEqual(Array.from(name).length, 80);
+  assert.ok(!/[\ud800-\udbff]$/.test(name));
+});

@@ -207,6 +207,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     roster <- unique(trimws(as.character(roster))); roster <- roster[!is.na(roster) & nzchar(roster)]
     if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
+    if (anyDuplicated(tolower(roster))) stop("two names of the roster differ only in capital letters; please make them different", call. = FALSE)
   }
   data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)

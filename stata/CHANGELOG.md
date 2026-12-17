@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.0] - 2026-12-17
+
+- The page file is installed onto the ado-path (a fresh `net install` works).
+- A path with `~` in PERSONAL, the name of the consensus network, a damaged `V` line, and results of an earlier session in the frames `knotly_ties` and `knotly_css`.
+
 ## [0.1.0] - 2026-12-16
 
 First version (not released).

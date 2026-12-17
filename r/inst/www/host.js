@@ -67,7 +67,7 @@
     save();
   }
   if (tunnel) {                                              // still there?
-    const r = await post("/_tunnel/poll", '{"responses":[]}', true).catch(() => null);
+    const r = await post("/_tunnel/poll?wait=0", '{"responses":[]}', true).catch(() => null);
     if (!r || !r.ok) tunnel = null;
   }
   try { if (!tunnel) await open(); }

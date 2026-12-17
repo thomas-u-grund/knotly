@@ -88,7 +88,8 @@ function createClass(cfg, saved, opts) {
     return given ? {pin: true, error: "That PIN is not right."} : {pin: true};
   }
   // what a phone sends is checked field by field: one value of the right kind, or nothing
-  const text = (x, n) => typeof x === "string" ? x.slice(0, n) : "";
+  const cut = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0, n).join("") : s; };      // never in the middle of an emoji
+  const text = (x, n) => typeof x === "string" ? cut(x, n) : "";
   const num = (x, d) => typeof x === "number" && isFinite(x) ? x : d;
   const whole = (x, d) => typeof x === "number" && isFinite(x) ? Math.trunc(x) : d;
   const id = x => typeof x === "string" && x.length > 0 && x.length <= 80 ? x : null;
@@ -97,7 +98,7 @@ function createClass(cfg, saved, opts) {
     if (!v || typeof v !== "object" || Array.isArray(v)) return null;
     const pt = n => Array.isArray(n) && n.length >= 6 && [0, 1, 2, 3, 4].every(i => typeof n[i] === "number" && isFinite(n[i])) && typeof n[5] === "string";
     if (!Array.isArray(v.nodes) || v.nodes.length > 2000 || !v.nodes.every(pt)) return null;
-    const nodes = v.nodes.map(n => [n[0], n[1], n[2], n[3], n[4], n[5].slice(0, 80)]);
+    const nodes = v.nodes.map(n => [n[0], n[1], n[2], n[3], n[4], cut(n[5], 80)]);
     if (!Array.isArray(v.ties) || v.ties.length > 10000) return null;
     const ties = v.ties.filter(t => Array.isArray(t) && Number.isInteger(t[0]) && Number.isInteger(t[1]) && t[0] >= 0 && t[1] >= 0 &&
       t[0] < nodes.length && t[1] < nodes.length).map(t => [t[0], t[1], whole(t[2], 0)]);
@@ -220,7 +221,7 @@ function createClass(cfg, saved, opts) {
   const sharedState = () => ({nodes: Object.values(c.nodes).map(v => Object.assign({student: !!c.claimed[v.id]}, v)),
                               ties: Object.values(c.ties)});
   function canvasJoin(sid, s, name) {
-    name = String(name).replace(/[\t\r\n]+/g, " ").trim().slice(0, 60);
+    name = cut(String(name).replace(/[\t\r\n]+/g, " ").trim(), 60);
     if (!name) return {error: "Please give your name."};
     const same = Object.keys(c.nodes).filter(i => c.nodes[i].name.toLowerCase() === name.toLowerCase());
     const free = same.filter(i => !c.claimed[i] || c.claimed[i] === sid);

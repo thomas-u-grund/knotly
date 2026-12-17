@@ -1,3 +1,15 @@
+# knotly 0.2.0
+
+Security and robustness, after an independent test.
+
+* Everything a participant's phone sends is checked; odd or hostile data no longer breaks a session or reaches the results.
+* One phone can no longer lock out the others with wrong PINs or codes.
+* The encrypted messages are tied to their route and request; the tunnel serves participants' pages only; PINs, codes and
+  tokens come from the system's random source.
+* The relay refuses malformed requests and limits its load.
+* Input checks: duplicate questions, codes or names, poll, NA values; one odd survey answer no longer spoils an import.
+* The version is shown at the bottom of the web version.
+
 # knotly 0.1.0
 
 First version.

@@ -36,6 +36,7 @@ function knotlyConfig(f, random) {
   const mode = f.type === "ego" ? "ego" : "shared", list = f.type === "roster";
   const roster = list ? unique(lines(f.roster).map(x => x.slice(0, 60))) : [];
   if (list && roster.length < 2) fail("The list of names needs at least two different names.");
+  if (list && new Set(roster.map(n => n.toLowerCase())).size < roster.length) fail("Two names differ only in capital letters. Please make them different, for example Anna B and Anna K.");
   const about = !list ? [] : lines(f.about).map(line => {
     const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
     const choices = i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim()).filter(x => x));
@@ -202,6 +203,7 @@ $("setupexport").addEventListener("click", () => {
   a.href = URL.createObjectURL(new Blob([JSON.stringify({knotlySetup: 1, name: name, values: setupNow()}, null, 1)], {type: "application/json"}));
   a.download = "knotly-" + name.replace(/[^\p{L}\p{N}_-]+/gu, "-") + ".json"; a.click();
 });
+$("setupload").addEventListener("click", () => $("setupfile").click());      // a button: it can be reached with the keyboard
 $("setupfile").addEventListener("change", async ev => {
   const file = ev.target.files[0];
   if (!file) return;

@@ -1,4 +1,4 @@
-*! version 0.1.0  16dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.2.0  17dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -370,6 +370,9 @@ program define _nwknotly_load, rclass
 				capture nwname `name'
 			}
 		}
+	}
+	foreach f in knotly_ties knotly_css {                  // from an earlier result: they would be taken for this one
+		capture frame drop `f'
 	}
 	nwdraw using `"`file'"', name(`name') `replace'
 	local kindnets `r(kindnets)'

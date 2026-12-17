@@ -3,6 +3,7 @@
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..", ".."), www = path.join(root, "inst", "www");
 const read = f => fs.readFileSync(path.join(www, f), "utf8");
+const version = fs.readFileSync(path.join(__dirname, "..", "..", "..", "VERSION"), "utf8").trim();
 const inline = x => JSON.stringify(x).replace(/</g, "\\u003c");
 const safe = s => s.replace(/<\/script/gi, "<\\/script");
 const script = s => "<script>\n" + safe(s) + "\n</script>";
@@ -39,7 +40,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <h2>Saved setups</h2>
 <div class="saved"><select id="setups" aria-label="Saved setups"></select><button type="button" id="setupdelete">Delete</button></div>
 <div class="saved"><input type="text" id="setupname" placeholder="Name, e.g. Monday team" aria-label="Name of this setup"><button type="button" id="setupsave">Save this setup</button></div>
-<small>Your settings and list of names, kept in this browser until you delete them. <button type="button" class="link" id="setupexport">Save as a file</button> · <label class="link" for="setupfile">Load a file</label><input type="file" id="setupfile" accept=".json" hidden> <span id="setupsaid" role="status"></span></small>
+<small>Your settings and list of names, kept in this browser until you delete them. <button type="button" class="link" id="setupexport">Save as a file</button> · <button type="button" class="link" id="setupload">Load a file</button><input type="file" id="setupfile" accept=".json" hidden> <span id="setupsaid" role="status"></span></small>
 <h2>What kind of session?</h2>
 <label class="inline"><input type="radio" name="type" value="roster" checked> Participants pick their name and mark their ties</label>
 <label class="inline"><input type="radio" name="type" value="canvas"> Everyone draws one network together</label>
@@ -103,6 +104,7 @@ ${script(read("qr.js"))}
 ${safe(read("host.js"))}
 </script>
 ${script(fs.readFileSync(path.join(__dirname, "setup.js"), "utf8"))}
+<p style="color:#6b7785;font:12px sans-serif;margin:24px 14px">knotly ${version}</p>
 </body></html>
 `;
 fs.writeFileSync(path.join(root, "..", "docs", "web", "index.html"), page);
