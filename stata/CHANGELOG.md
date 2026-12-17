@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.1] - 2026-12-18
+
+- Roster sessions with one question: typing a name is the default; pick(list) shows the whole list.
+
 ## [0.4.0] - 2026-12-18
 
 - Roster sessions: maxties(), minties(), pick(type), noshowall.

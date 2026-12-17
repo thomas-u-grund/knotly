@@ -45,7 +45,7 @@ knotly_session(
   live = FALSE,
   max_ties = NULL,
   min_ties = NULL,
-  pick = c("list", "type"),
+  pick = NULL,
   show_all = TRUE
 )
 }
@@ -162,9 +162,10 @@ now and then, which costs many requests on a relay; it suits small groups}
 \item{min_ties}{session with a roster: the least people a participant must choose for a question before going on
 (checked on the phone only)}
 
-\item{pick}{session with a roster: \code{"list"} (default) shows every name; \code{"type"} shows empty places where the
-participant types a few letters and taps the matching name from the roster (up to \code{max_ties}, 5 if not given;
-only the first direction is asked)}
+\item{pick}{session with a roster: \code{"type"} shows empty places where the participant types a few letters and
+taps the matching name from the roster (up to \code{max_ties}, 5 if not given; only the first direction is asked);
+\code{"list"} shows every name. The default is \code{"type"} with one question and \code{"list"} when there are two
+directions (\code{labels} of length two, such as "I support" and "supports me")}
 
 \item{show_all}{with \code{pick = "type"}: keep a link "Show everyone" for those who cannot recall a name}
 }

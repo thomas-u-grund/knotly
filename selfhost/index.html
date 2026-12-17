@@ -55,7 +55,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <summary>More options</summary>
   <div data-for="roster">
     <label for="pick">How participants choose people</label>
-    <select id="pick"><option value="list">From the whole list</option><option value="type">They type a few letters and tap the name (no full list)</option></select>
+    <select id="pick"><option value="">They type a few letters and tap the name (with two directions: the whole list)</option><option value="list">From the whole list</option><option value="type">Always type, also with two directions</option></select>
     <label for="maxties">At most this many people per question (empty: no limit; typing: 5 if empty)</label><input type="number" id="maxties" min="1" max="200">
     <label for="minties">At least this many people before going on (empty: none)</label><input type="number" id="minties" min="1" max="200">
     <label class="inline"><input type="checkbox" id="showall" checked> A link "Show everyone" when they type</label>
@@ -1006,12 +1006,6 @@ function knotlyConfig(f, random) {
   const mode = f.type === "ego" ? "ego" : "shared", list = f.type === "roster";
   const roster = list ? unique(lines(f.roster).map(x => x.slice(0, 60))) : [];
   if (list && roster.length < 2) fail("The list of names needs at least two different names.");
-  const whole = x => { const n = Number(x); return x === "" || x === undefined || x === null ? 0 : Number.isInteger(n) && n >= 1 && n <= 200 ? n : NaN; };
-  const pick = list && f.pick === "type" ? "type" : "list";
-  let maxTies = list ? whole(f.maxTies) : 0, minTies = list ? whole(f.minTies) : 0;
-  if (Number.isNaN(maxTies) || Number.isNaN(minTies)) fail("The number of people must be a whole number from 1 to 200.");
-  if (pick === "type" && !maxTies) maxTies = 5;
-  if (minTies && maxTies && minTies > maxTies) fail("At least cannot be more than at most.");
   if (list && new Set(roster.map(n => n.toLowerCase())).size < roster.length) fail("Two names differ only in capital letters. Please make them different, for example Anna B and Anna K.");
   const about = !list ? [] : lines(f.about).map(line => {
     const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
@@ -1033,6 +1027,12 @@ function knotlyConfig(f, random) {
   const typed = [String(f.label1 || "").trim(), String(f.label2 || "").trim()].filter(x => x);
   const plainLabels = !typed.length;
   const labels = typed.length ? typed : String(f.question || "").trim() || rounds.length ? ["Select"] : ["I support", "supports me"];
+  const whole = x => { const n = Number(x); return x === "" || x === undefined || x === null ? 0 : Number.isInteger(n) && n >= 1 && n <= 200 ? n : NaN; };
+  const pick = list && (f.pick === "type" || (f.pick !== "list" && labels.length === 1)) ? "type" : "list";
+  let maxTies = list ? whole(f.maxTies) : 0, minTies = list ? whole(f.minTies) : 0;
+  if (Number.isNaN(maxTies) || Number.isNaN(minTies)) fail("The number of people must be a whole number from 1 to 200.");
+  if (pick === "type" && !maxTies) maxTies = 5;
+  if (minTies && maxTies && minTies > maxTies) fail("At least cannot be more than at most.");
   const css = list && ["full", "random", "alters"].includes(f.css) ? f.css : null;
   const title = String(f.title || "").trim() || (mode === "ego" ? "Draw your network" : "Draw our network");
   const question = String(f.question || "").trim() || null;
@@ -1228,5 +1228,5 @@ $("form").addEventListener("submit", ev => {
 })(typeof globalThis !== "undefined" ? globalThis : this);
 
 </script>
-<p style="color:#6b7785;font:12px sans-serif;margin:24px 14px">knotly 0.4.0</p>
+<p style="color:#6b7785;font:12px sans-serif;margin:24px 14px">knotly 0.4.1</p>
 </body></html>

@@ -29,7 +29,7 @@
 <h3>1. Fill in the form</h3>
 <p>Choose <b>Participants pick their name and mark their ties</b> and give a title, the question and one name per line, as in the next session. Then open <b>More options</b>:</p>
 <ul>
-<li>Under <b>How participants choose people</b> choose <b>They type a few letters and tap the name</b>.</li>
+<li><b>How participants choose people</b> is already set to <b>They type a few letters and tap the name</b>. That is the default when you ask one question or several.</li>
 <li><b>At most this many people per question</b>: for example 3 (5 if you leave it empty). The program enforces the limit, not only the phone.</li>
 <li><b>At least this many people before going on</b>: for example 1, so that nobody sends an empty answer.</li>
 <li>Leave <b>A link "Show everyone"</b> ticked if people who cannot recall a name should be able to see the list; untick it to remove the link.</li>
@@ -40,11 +40,11 @@
 <h3>3. What you see</h3>
 <p>The same as with the whole list: the network builds up as people answer. Here eight people each named two or three others.</p>
 <p><img src="../img/help/web-t-run.png" alt="Your screen after eight people answered" loading="lazy"></p>
-<p class="note">Typing lets people recall names first, which is how name generators in surveys work. The same limits (at most, at least) are available with the whole list: leave "How participants choose people" at "From the whole list". In R: <code>max_ties</code>, <code>min_ties</code>, <code>pick = "type"</code>; in Stata: <code>maxties()</code>, <code>minties()</code>, <code>pick(type)</code>. With two labels (such as "I support" and "supports me") typing asks only the first.</p>
+<p class="note">Typing lets people recall names first, which is how name generators in surveys work. With two directions (such as "I support" and "supports me", which is what you get if you give no question) participants see the whole list instead, unless you choose "Always type". The limits (at most, at least) also work with the whole list: set "How participants choose people" to "From the whole list". In R: <code>max_ties</code>, <code>min_ties</code>, <code>pick = "type"</code>; in Stata: <code>maxties()</code>, <code>minties()</code>, <code>pick(type)</code>. With two labels (such as "I support" and "supports me") typing asks only the first.</p>
 
 <h2 id="roster">Session 2: a list of names</h2>
 <h3>1. Fill in the form</h3>
-<p>Choose <b>Participants pick their name and mark their ties</b>. Give a title, the question, and one name per line. You can also upload a CSV file with a column <code>name</code>.</p>
+<p>Choose <b>Participants pick their name and mark their ties</b>. Give a title, the question, and one name per line. You can also upload a CSV file with a column <code>name</code>. Under <b>More options</b>, set <b>How participants choose people</b> to <b>From the whole list</b> (the default is to type, see Session 1).</p>
 <p><img src="../img/help/web-form.png" alt="The form with a title, a question and eight names" loading="lazy"></p>
 <h3>2. More options</h3>
 <p>Open <b>More options</b> for the rest. In this example:</p>

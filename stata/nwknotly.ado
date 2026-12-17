@@ -1,4 +1,4 @@
-*! version 0.4.0  18dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.4.1  18dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -96,8 +96,7 @@ program define nwknotly, rclass
 		exit 198
 	}
 	if "`show'" == "" local show names
-	if "`pick'" == "" local pick list
-	if !inlist("`pick'", "list", "type") {
+	if !inlist("`pick'", "", "list", "type") {
 		di as err "pick() is list or type"
 		exit 198
 	}
@@ -107,11 +106,6 @@ program define nwknotly, rclass
 	}
 	if !`list' & (`maxties' > 0 | `minties' > 0 | "`pick'" == "type") {
 		di as err "maxties(), minties() and pick(type) need roster() or a names variable"
-		exit 198
-	}
-	if "`pick'" == "type" & `maxties' == 0 local maxties 5
-	if `minties' > 0 & `maxties' > 0 & `minties' > `maxties' {
-		di as err "minties() cannot be more than maxties()"
 		exit 198
 	}
 	if !inlist("`show'", "names", "alias", "none") {
@@ -186,6 +180,14 @@ program define nwknotly, rclass
 	mata: st_local("asked", strofreal(st_local("question") != "" | st_local("rounds") != "" | st_local("kinds") != ""))
 	if `nl' == 0 & !`asked' mata: _nwk_labels = ("I support" \ "supports me")
 	if `nl' == 0 & `asked' mata: _nwk_labels = J(1, 1, "Select")
+	// with one question participants type names; with two directions ("I support", "supports me") they see the whole list
+	mata: st_local("nlab", strofreal(rows(_nwk_labels)))
+	if "`pick'" == "" local pick = cond(`list' & `nlab' == 1, "type", "list")
+	if "`pick'" == "type" & `maxties' == 0 local maxties 5
+	if `minties' > 0 & `maxties' > 0 & `minties' > `maxties' {
+		di as err "minties() cannot be more than maxties()"
+		exit 198
+	}
 	if `nl' > 2 {
 		di as err "labels() takes one or two texts"
 		exit 198

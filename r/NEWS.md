@@ -1,3 +1,7 @@
+# knotly 0.4.1
+
+* Roster sessions with one question (or several) now let participants type a few letters and tap the matching name (`pick = "type"`, at most 5 people per question unless `max_ties` says otherwise) instead of showing the whole list. With two directions (`labels` of length two, e.g. the default "I support" and "supports me") the whole list is still shown. Use `pick = "list"` for the whole list.
+
 # knotly 0.4.0
 
 * Session with a roster: `max_ties` limits how many people a participant can choose for one question and direction (the server enforces it), `min_ties` asks for at least that many before going on. `pick = "type"` shows empty places where the participant types a few letters and taps the matching name from the roster, instead of the whole list; `show_all = TRUE` keeps a "Show everyone" link. Web form: "More options"; Stata: `maxties()`, `minties()`, `pick(type)`, `noshowall`.

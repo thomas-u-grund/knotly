@@ -29,9 +29,10 @@
 #'   \code{NULL} (default) means no limit. The limit is also enforced by the server
 #' @param min_ties session with a roster: the least people a participant must choose for a question before going on
 #'   (checked on the phone only)
-#' @param pick session with a roster: \code{"list"} (default) shows every name; \code{"type"} shows empty places where the
-#'   participant types a few letters and taps the matching name from the roster (up to \code{max_ties}, 5 if not given;
-#'   only the first direction is asked)
+#' @param pick session with a roster: \code{"type"} shows empty places where the participant types a few letters and
+#'   taps the matching name from the roster (up to \code{max_ties}, 5 if not given; only the first direction is asked);
+#'   \code{"list"} shows every name. The default is \code{"type"} with one question and \code{"list"} when there are two
+#'   directions (\code{labels} of length two, such as "I support" and "supports me")
 #' @param show_all with \code{pick = "type"}: keep a link "Show everyone" for those who cannot recall a name
 #' @param names show names on the instructor's screen at the start (it can be switched there)
 #' @param live shared mode without a roster: \code{TRUE} lets the phones see what the others draw, as it happens, for the
@@ -117,8 +118,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
                          ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
-                         max_ties = NULL, min_ties = NULL, pick = c("list", "type"), show_all = TRUE) {
-  pick <- match.arg(pick)
+                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE) {
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
   ask_name <- if (mode == "ego" && is.character(ask_name) && nzchar(trimws(paste(ask_name, collapse = " ")))) trimws(paste(ask_name, collapse = " ")) else FALSE
@@ -157,6 +157,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   plain_labels <- is.null(labels)
   if (plain_labels) labels <- if (is.null(question) && is.null(rounds) && is.null(kinds)) c("I support", "supports me") else "Select"
   if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
+  # one question: participants type names; two directions ("I support", "supports me"): the whole list
+  pick <- if (is.null(pick)) (if (list_mode && length(labels) == 1L) "type" else "list") else match.arg(pick, c("list", "type"))
   if (!is.null(max_ties) && (!is.numeric(max_ties) || length(max_ties) != 1L || !is.finite(max_ties) || max_ties < 1 || max_ties > 200 || max_ties != round(max_ties))) stop("max_ties must be a whole number from 1 to 200", call. = FALSE)
   if (!is.null(min_ties) && (!is.numeric(min_ties) || length(min_ties) != 1L || !is.finite(min_ties) || min_ties < 1 || min_ties != round(min_ties) || (!is.null(max_ties) && min_ties > max_ties))) stop("min_ties must be a whole number of at least 1 and not above max_ties", call. = FALSE)
   if (!list_mode && (!is.null(max_ties) || !is.null(min_ties) || pick == "type")) stop("max_ties, min_ties and pick = \"type\" need a roster", call. = FALSE)
