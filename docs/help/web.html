@@ -6,13 +6,14 @@
 <nav><a href="../index.html">knotly</a><a href="web.html" class="on">knotly web</a><a href="r.html">R</a><a href="stata.html">Stata</a><a href="participants.html">Participants and your screen</a><a href="local.html">Without the public relay</a><a href="plan.html">Planning a session</a></nav>
 <h1>Tutorial: knotly web</h1>
 
-<p>knotly web runs in your browser. Nothing is installed and nobody needs an account. This tutorial goes through three complete sessions. All names in the pictures are invented.</p>
+<p>knotly web runs in your browser. Nothing is installed and nobody needs an account. This tutorial goes through four complete sessions. All names in the pictures are invented.</p>
 <p><b>You need:</b> a computer with a projector or shared screen, a current browser, and internet on the computer and the phones.</p>
 <ul>
 <li><a href="#before">Before you start</a></li>
-<li><a href="#roster">Session 1: a list of names</a> — who asks whom for advice in a seminar</li>
-<li><a href="#ego">Session 2: personal networks</a> — everyone draws the people around them</li>
-<li><a href="#shared">Session 3: one shared drawing</a> — a group maps a project together</li>
+<li><a href="#typed">Session 1: name a few people</a> — everybody types up to three people they ask for advice</li>
+<li><a href="#roster">Session 2: a list of names</a> — who asks whom for advice in a seminar</li>
+<li><a href="#ego">Session 3: personal networks</a> — everyone draws the people around them</li>
+<li><a href="#shared">Session 4: one shared drawing</a> — a group maps a project together</li>
 <li><a href="#screen">Your screen</a> · <a href="#save">Saving the results</a> · <a href="#research">Using it for research</a> · <a href="#trouble">If something goes wrong</a></li>
 </ul>
 
@@ -23,7 +24,25 @@
 <tr><td>Shared drawing</td><td>add people and ties to one picture</td><td>one network</td><td>a group maps something together and there is no list yet</td></tr></table>
 <p>Open <a href="../web/index.html">the form</a>. Whatever you fill in can be kept: give it a name at the top and press <b>Save this setup</b>. <b>Save as a file</b> takes it to another computer. No answers are stored in it.</p>
 
-<h2 id="roster">Session 1: a list of names</h2>
+<h2 id="typed">Session 1: name a few people</h2>
+<p>This is the usual way to ask "whom do you ask for advice?". Nobody sees the whole list, so nobody is prompted by it, and nobody can tick everybody.</p>
+<h3>1. Fill in the form</h3>
+<p>Choose <b>Participants pick their name and mark their ties</b> and give a title, the question and one name per line, as in the next session. Then open <b>More options</b>:</p>
+<ul>
+<li>Under <b>How participants choose people</b> choose <b>They type a few letters and tap the name</b>.</li>
+<li><b>At most this many people per question</b>: for example 3 (5 if you leave it empty). The program enforces the limit, not only the phone.</li>
+<li><b>At least this many people before going on</b>: for example 1, so that nobody sends an empty answer.</li>
+<li>Leave <b>A link "Show everyone"</b> ticked if people who cannot recall a name should be able to see the list; untick it to remove the link.</li>
+</ul>
+<h3>2. What participants see</h3>
+<p>They tap their own name and confirm it. Then they see empty places: "0 of 3 chosen". They type a few letters, the matching names from your list appear, and a tap chooses one. Only a name from your list can be chosen. When three are chosen, no more can be added until one is removed. <b>I'm done</b> stays grey until the minimum is reached.</p>
+<p><img src="../img/help/web-t1.png" alt="Nothing chosen yet" loading="lazy" class="phone"><img src="../img/help/web-t2.png" alt="Typing ca shows Carla" loading="lazy" class="phone"><img src="../img/help/web-t3.png" alt="Three people chosen" loading="lazy" class="phone"></p>
+<h3>3. What you see</h3>
+<p>The same as with the whole list: the network builds up as people answer. Here eight people each named two or three others.</p>
+<p><img src="../img/help/web-t-run.png" alt="Your screen after eight people answered" loading="lazy"></p>
+<p class="note">Typing lets people recall names first, which is how name generators in surveys work. The same limits (at most, at least) are available with the whole list: leave "How participants choose people" at "From the whole list". In R: <code>max_ties</code>, <code>min_ties</code>, <code>pick = "type"</code>; in Stata: <code>maxties()</code>, <code>minties()</code>, <code>pick(type)</code>. With two labels (such as "I support" and "supports me") typing asks only the first.</p>
+
+<h2 id="roster">Session 2: a list of names</h2>
 <h3>1. Fill in the form</h3>
 <p>Choose <b>Participants pick their name and mark their ties</b>. Give a title, the question, and one name per line. You can also upload a CSV file with a column <code>name</code>.</p>
 <p><img src="../img/help/web-form.png" alt="The form with a title, a question and eight names" loading="lazy"></p>
@@ -47,7 +66,7 @@ friends: Who are your friends?</code></pre>
 <p><img src="../img/help/web-run.png" alt="Your screen after eight people answered two questions" loading="lazy"></p>
 <p><b>Something to discuss:</b> Who is asked most? Are the advice ties also friendship ties (switch between the two)? Who connects the two groups, and what would happen without them?</p>
 
-<h2 id="ego">Session 2: personal networks</h2>
+<h2 id="ego">Session 3: personal networks</h2>
 <h3>1. Fill in the form</h3>
 <p>Choose <b>Everyone draws their own personal network</b> and give a title and a question, for example <i>Who do you talk to about important things?</i></p>
 <h3>2. What participants do</h3>
@@ -66,7 +85,7 @@ friends: Who are your friends?</code></pre>
 <p class="note">Ask people to write names in the same way, their own included. Treat the merged network as an illustration rather than a measurement: one person may be written in several ways, and two people may share a name.</p>
 <p><b>Something to discuss:</b> Whose networks are dense, and whose are not? Who appears in several drawings without being in the room?</p>
 
-<h2 id="shared">Session 3: one shared drawing</h2>
+<h2 id="shared">Session 4: one shared drawing</h2>
 <h3>1. Fill in the form</h3>
 <p>Choose <b>Everyone draws one network together</b>. There is no list: participants build it.</p>
 <h3>2. What participants do</h3>
@@ -76,10 +95,6 @@ friends: Who are your friends?</code></pre>
 <p>One network, growing, built from everybody's drawings. Circled people are those taking part themselves.</p>
 <p><img src="../img/help/web-shared-run.png" alt="A network of seven drawn by two people together" loading="lazy"></p>
 <p class="note">With the live view on, everybody can delete people and ties that others added. That is fine in a small group that trusts each other. For a large class, keep the default or use a list of names.</p>
-
-<h2 id="choose">Limiting and typing the choices</h2>
-<p>With a list of names you can open <b>More options</b> and set <b>At most this many people per question</b>, so that nobody can tick everybody, and <b>At least</b>, so that nobody can send an empty answer. The limit is enforced by the program, not only on the phone.</p>
-<p>Under <b>How participants choose people</b>, pick <b>They type a few letters and tap the name</b>. A phone then shows empty places instead of the whole list: the participant types, say, "Ann", and the matching names from your list appear to tap. Only a name from your list can be chosen. It is a good way to ask "name up to five people", because nobody is prompted by seeing everyone. A link <b>Show everyone</b> remains for those who cannot recall a name; untick it in the options to remove it.</p>
 
 <h2 id="screen">Your screen</h2>
 <p>The buttons at the top, from the left: <b>Export</b> the results, <b>freeze</b> the picture while you talk (participants go on), <b>close entries</b>, show or hide the <b>QR code</b>, <b>settings</b> (the gear), and <b>exit</b>, which first asks whether to save.</p>
