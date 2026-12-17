@@ -78,7 +78,7 @@ export default {
 export class Class extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.queue = []; this.waiting = new Map(); this.wake = null; this.lastPoll = Date.now(); this.secret = null;
+    this.queue = []; this.waiting = new Map(); this.wake = null; this.pollId = 0; this.lastPoll = Date.now(); this.secret = null;
     ctx.blockConcurrencyWhile(async () => { this.secret = (await ctx.storage.get("secret")) || null; });
   }
 
@@ -127,15 +127,18 @@ export class Class extends DurableObject {
       this.waiting.delete(p.id);
       p.answer(answerOf(a));
     }
-    if (this.wake) this.wake();                      // an older poll that is still waiting returns empty
+    if (quick) return json(200, {requests: []});     // wait=0 only looks whether the class is there and takes no request
+    const number = ++this.pollId;
+    if (this.wake) this.wake();                      // an older poll that is still waiting steps aside
     let mine = null;
-    if (!quick && !this.queue.length && this.secret) await new Promise(done => {
+    if (!this.queue.length && this.secret) await new Promise(done => {
       const timer = setTimeout(done, POLL_WAIT);
       mine = () => { clearTimeout(timer); done(); };
       this.wake = mine;
     });
     if (this.wake === mine) this.wake = null;          // not the wake-up of a newer poll
     this.lastPoll = Date.now();
+    if (number !== this.pollId) return json(200, {requests: []});      // a newer poll has taken over: it gets the requests
     const out = this.queue.splice(0);
     for (const p of out) this.waiting.set(p.id, p);
     return json(200, {requests: out.map(p => p.request)});

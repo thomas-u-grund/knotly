@@ -97,6 +97,26 @@ class RelayTest(unittest.TestCase):
         r = self.raw(f"GET /c/{t['code']}/sw.js HTTP/1.1\r\nHost: x\r\nService-Worker: script\r\nConnection: close\r\n\r\n".encode())
         self.assertIn(b" 403 ", r.split(b"\r\n")[0] + b" ")
 
+    def test_quick_poll_takes_nothing(self):
+        t, h = self.tunnel(); out = []
+        th = threading.Thread(target=self.student, args=(t["code"], out)); th.start(); time.sleep(0.5)
+        self.assertEqual(json.loads(self.post("/_tunnel/poll?wait=0", b"{}", h)[2])["requests"], [])      # only looks
+        got = json.loads(self.post("/_tunnel/poll", b"{}", h)[2])["requests"]
+        self.assertEqual(len(got), 1)                                                                       # still there for the real poll
+        self.post("/_tunnel/poll", json.dumps({"responses": [{"id": got[0]["id"], "status": 200, "type": "text/plain", "body": "ok"}]}).encode(), h)
+        th.join(); self.assertIn(b"ok", out[0])
+
+    def test_newer_poll_takes_over(self):
+        t, h = self.tunnel(); first, second, out = [], [], []
+        poll = lambda into: into.append(json.loads(self.post("/_tunnel/poll", b"{}", h)[2])["requests"])
+        old = threading.Thread(target=poll, args=(first,)); old.start(); time.sleep(0.5)
+        new = threading.Thread(target=poll, args=(second,)); new.start(); time.sleep(0.5)
+        t0 = time.time()
+        old.join(); self.assertEqual(first[0], [])                 # the older poll returned empty, at once
+        self.assertLess(time.time() - t0, 3)
+        threading.Thread(target=self.student, args=(t["code"], out)).start()
+        new.join(); self.assertEqual(len(second[0]), 1)            # the request went to the newer poll
+
     def test_silent_client_is_dropped(self):
         s = socket.create_connection(("127.0.0.1", self.port)); s.sendall(b"GET / HTTP/1.1\r\nHost: x\r\n"); s.settimeout(40)
         t0 = time.time()

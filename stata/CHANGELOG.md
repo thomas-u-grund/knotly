@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-17
+
+- A long `name()` no longer fails after the main network was loaded; names in `roster()` can have 200 characters; the replacement of an earlier consensus network or of the frames `knotly_ties` and `knotly_css` is reported.
+
 ## [0.2.0] - 2026-12-17
 
 - The page file is installed onto the ado-path (a fresh `net install` works).

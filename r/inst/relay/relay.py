@@ -58,6 +58,7 @@ class Tunnel:
         self.waiting = {}                   # rid -> Pending (handed to R, not yet answered)
         self.cond = threading.Condition(lock)
         self.last_poll = time.time()
+        self.gen = 0                        # number of the newest poll: an older one that is still waiting steps aside
         self.closed = False
 
 
@@ -115,6 +116,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
         except (BrokenPipeError, ConnectionResetError):       # the client left: nothing to tell
             self.close_connection = True
+            return False
+        return True
 
     def body(self, limit=MAX_BODY):
         raw = (self.headers.get("Content-Length") or "0").strip()
@@ -228,16 +231,27 @@ class Handler(BaseHTTPRequestHandler):
                     ty = ty if isinstance(ty, str) and CTYPE.match(ty) else "text/plain; charset=utf-8"
                     p.answer = (st, ty, str(a.get("body", "")))
                     p.done.set()
-            end = time.time() + (0 if "wait=0" in self.path else POLL_WAIT)       # wait=0: only look whether the class is there
-            while not t.queue and not t.closed and time.time() < end:
-                t.cond.wait(end - time.time())
             out = []
-            for p in t.queue:
-                t.waiting[p.rid] = p
-                out.append({"id": p.rid, "method": p.method, "path": p.path, "query": p.query, "type": p.ctype, "body": p.body})
-            t.queue = []
+            if "wait=0" not in self.path:             # wait=0 only looks whether the class is there and takes no request
+                t.gen += 1
+                mine = t.gen
+                t.cond.notify_all()                   # an older poll, for example of a page that was reloaded, returns empty
+                end = time.time() + POLL_WAIT
+                while not t.queue and not t.closed and t.gen == mine and time.time() < end:
+                    t.cond.wait(end - time.time())
+                if t.gen == mine:
+                    for p in t.queue:
+                        t.waiting[p.rid] = p
+                        out.append({"id": p.rid, "method": p.method, "path": p.path, "query": p.query, "type": p.ctype, "body": p.body})
+                    t.queue = []
             t.last_poll = time.time()
-        self.send(200, "application/json", json.dumps({"requests": out}))
+        if self.send(200, "application/json", json.dumps({"requests": out})) is False and out:
+            with lock:                                # the poller left before it got them: they go back in the queue
+                for r in reversed(out):
+                    p = t.waiting.pop(r["id"], None)
+                    if p:
+                        t.queue.insert(0, p)
+                t.cond.notify_all()
 
     def forward(self, method, path, query):
         code = path.split("/")[2] if len(path.split("/")) > 2 else ""

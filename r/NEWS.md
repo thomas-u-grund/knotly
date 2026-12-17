@@ -1,3 +1,7 @@
+# knotly 0.2.1
+
+* Fixed: after the organiser reloaded a page of the web version, requests of phones could be lost for up to 45 seconds. The relay now lets a newer poll take over from an older one, and a quick check whether the class exists no longer takes requests.
+
 # knotly 0.2.0
 
 Security and robustness, after an independent test.

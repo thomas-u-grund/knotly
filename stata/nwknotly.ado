@@ -1,4 +1,4 @@
-*! version 0.2.0  17dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.2.1  17dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -73,6 +73,11 @@ program define nwknotly, rclass
 	}
 	mata: _nwk_roster = _nwk_unique(_nwk_roster)
 	mata: st_local("n", strofreal(rows(_nwk_roster)))
+	mata: st_local("longest", strofreal(max((0 \ strlen(_nwk_roster)))))
+	if `longest' > 200 {
+		di as err "a name in roster() is longer than 200 characters"
+		exit 198
+	}
 	local list = `n' > 0
 	if `"`roster'"' != "" & `n' < 2 {
 		di as err "roster() needs at least two different names"
@@ -372,6 +377,8 @@ program define _nwknotly_load, rclass
 		}
 	}
 	foreach f in knotly_ties knotly_css {                  // from an earlier result: they would be taken for this one
+		capture confirm frame `f'
+		if !_rc di as txt "(the frame {res:`f'} from before is replaced)"
 		capture frame drop `f'
 	}
 	nwdraw using `"`file'"', name(`name') `replace'
@@ -391,9 +398,12 @@ program define _nwknotly_load, rclass
 	if `nS' {
 		tempfile consensus
 		mata: _nwk_consensus(st_local("consensus"))
-		local cname = substr("`name'", 1, 22) + "_consensus"       // a network name has at most 32 characters
+		local cname = substr("`name'", 1, 15) + "_consensus"       // nwdraw adds "nwdraw_": at most 32 characters in all
 		capture nwname `cname'
-		if !_rc quietly nwdrop `cname'
+		if !_rc {
+			di as txt "(the network {res:`cname'} from before is replaced)"
+			quietly nwdrop `cname'
+		}
 		quietly nwdraw using `"`consensus'"', name(`cname')
 		di as txt "Ties that most others see (consensus): network {res:`cname'}"
 		return local consensus `cname'
