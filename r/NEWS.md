@@ -1,3 +1,8 @@
+# knotly 0.3.1
+
+* A phone of a class that is over its relay budget says so, instead of "No connection".
+* Help, vignette and Stata test describe and check the `live` option.
+
 # knotly 0.3.0
 
 * Common canvas: phones now show only their own drawing, and your screen shows everybody's network. A phone talks to the relay only when its owner draws; idle phones cost nothing (measured: 0 requests a minute, down from 17). New option `live` (R, Stata and the web form) gives the first 30 phones (`livemax()`, or `live = <number>` in R) the old live view of what the others draw.

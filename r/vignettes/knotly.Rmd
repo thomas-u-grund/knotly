@@ -133,6 +133,10 @@ With `identify = TRUE` (the default) participants first give their name and beco
 `identify = FALSE` they just draw, which suits networks of things other than the group itself. The node
 attribute `added_by` says who added what.
 
+By default a phone shows only what its owner draws; your screen shows everybody's drawings together. That keeps phones
+calm in a large class and keeps the load on a relay small: an idle phone sends nothing. With `live = TRUE` the first 30
+phones (or `live = 50`) also see what the others add, which suits small groups. In Stata: `nwknotly shared, live livemax(50)`.
+
 ## A session with a roster
 
 This is the usual choice for the network of the group itself. Everybody on the list is in the network from the

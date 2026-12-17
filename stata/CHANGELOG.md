@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1] - 2026-12-17
+
+- Clearer phone message when a class is over its relay budget; docs for live.
+
 ## [0.3.0] - 2026-12-17
 
 - Common canvas: phones show only their own drawing by default; new options live and livemax().

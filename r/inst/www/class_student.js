@@ -15,7 +15,7 @@ function startClass() {
     sid = rid() + rid();
     try { localStorage.setItem("knotly_sid_" + C.code, sid); } catch (e) { /* private window: a new id on reload */ }
   }
-  let me = null, number = null, open = true, busy = false, changes = 1, sentAt = -1, wantFinal = false, lost = 0, gone = false, misses = 0;
+  let budget = false, me = null, number = null, open = true, busy = false, changes = 1, sentAt = -1, wantFinal = false, lost = 0, gone = false, misses = 0;
   // Requests cost money on a relay, so the page asks only when there is a reason to. Times are multiples of C.poll.
   if (!kinds.length) document.getElementById("kinds").closest("section").style.display = "none";
   // relative to the page, so that it works the same directly and through a relay
@@ -40,7 +40,7 @@ function startClass() {
   const wire = sealer(C.sealed);
   const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body), path).then(sent => fetch(here + path, {method: "POST", cache: "no-store",
     headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)})
-    .then(r => { misses = r.status === 404 ? misses + 1 : 0; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
+    .then(r => { misses = r.status === 404 ? misses + 1 : 0; budget = r.status === 429; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
   const routes = {"/join": consentGate(sendTo("/join")), "/draft": consentGate(sendTo("/draft")), "/sync": consentGate(sendTo("/sync"))};
   const post = (path, body) => routes[path](body);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -52,6 +52,7 @@ function startClass() {
     if (gone) { bar.innerHTML = who + "<b>This session has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
     if (noPin) { bar.innerHTML = who + "<b>A PIN is needed.</b> <a href=\"#\" onclick=\"location.reload();return false\">Tap here to enter it</a>."; return; }
+    if (budget && lost) { bar.innerHTML = who + "<b>This class has used up its share of the free relay.</b> Please tell your teacher."; return; }
     if (lost > 2) { bar.innerHTML = who + "<b>No connection</b> to the organiser's computer; trying again…"; return; }
     bar.innerHTML = (C.question ? "<b style=\"font-size:15px\">" + esc(C.question) + "</b><br>" : "") + who + HOW + "<br>" + (C.mode === "ego"
       ? "Your screen shows your drawing small and <b>without names</b>" + (C.names ? " (unless the organiser turns names on)" : "") + ", and may link everybody's drawings by the names in them. Press <b>Send</b> when you are done; you can still change it."

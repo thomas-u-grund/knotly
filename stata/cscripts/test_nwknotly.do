@@ -66,6 +66,14 @@ nwknotly shared, nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "identify" + char(34) + ":false") :> 0) == 0)
 nwknotly stop
 
+* live view: off by default, a number of phones with live
+nwknotly shared, nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "live" + char(34) + ":0") :> 0) > 0)
+nwknotly stop
+nwknotly shared, live livemax(12) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "live" + char(34) + ":12") :> 0) > 0)
+nwknotly stop
+
 * names from a variable
 clear
 input str10 student
