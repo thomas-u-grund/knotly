@@ -41,7 +41,12 @@ knotly_session(
   consent = NULL,
   ask_name = "first name and first letter of your surname, e.g. Anna B",
   browse = interactive(),
-  poll = 1.5
+  poll = 1.5,
+  live = FALSE,
+  max_ties = NULL,
+  min_ties = NULL,
+  pick = c("list", "type"),
+  show_all = TRUE
 )
 }
 \arguments{
@@ -145,6 +150,23 @@ It links the drawings on your screen, and \code{knotly_collect()} keeps it as th
 \item{browse}{open your screen in the web browser}
 
 \item{poll}{how often (seconds) the pages talk to the server}
+
+\item{live}{shared mode without a roster: \code{TRUE} lets the phones see what the others draw, as it happens, for the
+first 30 phones (or give the number); later phones show only their own drawing. The default \code{FALSE} shows each
+phone only its own drawing, while your screen shows everybody's network together. Live view needs every phone to ask
+now and then, which costs many requests on a relay; it suits small groups}
+
+\item{max_ties}{session with a roster: the most people a participant can choose for one question (and one direction);
+\code{NULL} (default) means no limit. The limit is also enforced by the server}
+
+\item{min_ties}{session with a roster: the least people a participant must choose for a question before going on
+(checked on the phone only)}
+
+\item{pick}{session with a roster: \code{"list"} (default) shows every name; \code{"type"} shows empty places where the
+participant types a few letters and taps the matching name from the roster (up to \code{max_ties}, 5 if not given;
+only the first direction is asked)}
+
+\item{show_all}{with \code{pick = "type"}: keep a link "Show everyone" for those who cannot recall a name}
 }
 \value{
 an object of session \code{knotly_session}; print it for the addresses and counts

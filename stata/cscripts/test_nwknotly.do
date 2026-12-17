@@ -74,6 +74,19 @@ nwknotly shared, live livemax(12) nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "live" + char(34) + ":12") :> 0) > 0)
 nwknotly stop
 
+* choosing from a list: limit and type-in
+nwknotly shared, roster(Ana Ben Cem) maxties(2) minties(1) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "maxTies" + char(34) + ":2") :> 0) > 0)
+nwknotly stop
+nwknotly shared, roster(Ana Ben Cem) pick(type) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "type") :> 0) > 0)
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "maxTies" + char(34) + ":5") :> 0) > 0)
+nwknotly stop
+capture noisily nwknotly shared, maxties(2) nobrowse
+assert _rc == 198
+capture noisily nwknotly shared, roster(Ana Ben Cem) maxties(2) minties(3) nobrowse
+assert _rc == 198
+
 * names from a variable
 clear
 input str10 student

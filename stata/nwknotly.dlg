@@ -62,6 +62,11 @@ BEGIN
   TEXT tx_rel 15 206 250 ., label("Your own relay (empty: the public one)")
   EDIT ed_rel 275 206 355 ., nomem
   CHECKBOX ck_now 15 238 600 ., label("Do not wait for the result (get it later)")
+  TEXT tx_max 15 298 250 ., label("List of names: at most (people per question)")
+  EDIT ed_max 275 298 60 ., numonly nomem
+  TEXT tx_min 345 298 120 ., label("at least")
+  EDIT ed_min 470 298 60 ., numonly nomem
+  CHECKBOX ck_typ 15 328 600 ., label("List of names: participants type a few letters instead of seeing everyone")
   CHECKBOX ck_live 15 268 600 ., label("Common canvas: phones show what the others draw, live (many more requests to the relay)")
 END
 
@@ -169,6 +174,15 @@ BEGIN
 		}
 		if screen.ck_live {
 			put " live"
+		}
+		if screen.ed_max {
+			put " maxties(" screen.ed_max ")"
+		}
+		if screen.ed_min {
+			put " minties(" screen.ed_min ")"
+		}
+		if screen.ck_typ {
+			put " pick(type)"
 		}
 		if screen.cb_show {
 			put " show(" screen.cb_show ")"

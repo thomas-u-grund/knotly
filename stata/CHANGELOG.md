@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0] - 2026-12-18
+
+- Roster sessions: maxties(), minties(), pick(type), noshowall.
+
 ## [0.3.2] - 2026-12-17
 
 - New help page "Planning a session".

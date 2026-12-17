@@ -1,4 +1,4 @@
-*! version 0.3.2  17dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.4.0  18dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -7,7 +7,7 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify LIVE LIVEMax(integer 30) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) PICK(string) NOSHOWall CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
@@ -96,6 +96,24 @@ program define nwknotly, rclass
 		exit 198
 	}
 	if "`show'" == "" local show names
+	if "`pick'" == "" local pick list
+	if !inlist("`pick'", "list", "type") {
+		di as err "pick() is list or type"
+		exit 198
+	}
+	if `maxties' < 0 | `maxties' > 200 | `minties' < 0 | `minties' > 200 {
+		di as err "maxties() and minties() are whole numbers from 1 to 200"
+		exit 198
+	}
+	if !`list' & (`maxties' > 0 | `minties' > 0 | "`pick'" == "type") {
+		di as err "maxties(), minties() and pick(type) need roster() or a names variable"
+		exit 198
+	}
+	if "`pick'" == "type" & `maxties' == 0 local maxties 5
+	if `minties' > 0 & `maxties' > 0 & `minties' > `maxties' {
+		di as err "minties() cannot be more than maxties()"
+		exit 198
+	}
 	if !inlist("`show'", "names", "alias", "none") {
 		di as err "show() is names, alias or none"
 		exit 198
@@ -555,7 +573,8 @@ void _nwk_page(string scalar tmpl, string scalar page)
 		"nodes", "[]", "ties", "[]", "tieColors", tc))
 	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(question),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
-		"about", about, "labels", labels, "kinds", kinds))
+		"about", about, "labels", labels, "kinds", kinds,
+		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == "")))
 	else student = _nwk_obj(("mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "live", (st_local("live") != "" ? st_local("livemax") : "0"), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify)))
 	screen = _nwk_obj(("mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),

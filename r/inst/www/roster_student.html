@@ -63,7 +63,7 @@ let ties = new Set(), kind = D.kinds.length ? 1 : 0;       // a tie: JSON [other
 let among = new Set(), unsure = new Set(), subset = [], drawing = D.css === "full" && !D.about.length, picked = null, marking = false;
 const places = {};
 let about = {};
-let changes = 0, sentAt = 0, sending = false, timer = null, failed = 0, message = "";
+let showAll = false, changes = 0, sentAt = 0, sending = false, timer = null, failed = 0, message = "";
 
 function make(tag, props, parent) { const e = Object.assign(document.createElement(tag), props); if (parent) parent.appendChild(e); return e; }
 // with a PIN: R says when it wants it; asked once and remembered
@@ -102,11 +102,38 @@ function note() {
     "You are " + me + ". To draw a tie, tap who it comes from, then who it goes to. Tap the same two again to remove. Drag to arrange.";
   return "You are " + me + (D.css === "full" && D.about.length ? "." : ". Tap what applies to each person.");
 }
+// at most D.maxTies people for one question and direction; D.minTies before going on
+const countOf = (dir, k) => Array.from(ties).filter(s => { const t = JSON.parse(s); return t[1] === dir && t[2] === k; }).length;
+const full = dir => D.maxTies > 0 && countOf(dir, kind) >= D.maxTies;
+const lacking = () => D.minTies > 0 && !drawing && countOf("out", kind) < D.minTies && (D.labels.length < 2 || countOf("in", kind) < D.minTies);
+function typeView(list, q, off) {
+  const lim = D.maxTies, key = n => JSON.stringify([n, "out", kind]), picks = roster.filter(n => ties.has(key(n)));
+  if (D.about.length && !q && kind <= 1) questions(list);
+  make("div", {textContent: picks.length + " of " + lim + " chosen" + (D.minTies ? " (at least " + D.minTies + ")" : ""), style: "font-weight:600; margin:6px 0"}, list);
+  picks.forEach(n => {
+    const row = make("div", {className: "row"}, list);
+    make("div", {className: "name", textContent: n}, row);
+    make("button", {textContent: "Remove", disabled: off, onclick: () => { ties.delete(key(n)); done = false; changed(3 * D.poll); }}, make("div", {className: "two"}, row));
+  });
+  if (picks.length < lim) {
+    if (!q) make("p", {textContent: "Type a few letters of a name.", style: "color:#5b606b"}, list);
+    else {
+      const hits = roster.filter(n => n !== me && !picks.includes(n) && n.toLowerCase().includes(q));
+      hits.slice(0, 8).forEach(n => make("button", {className: "pick", textContent: n, disabled: off, onclick: () => {
+        ties.add(key(n)); $("search").value = ""; done = false; changed(3 * D.poll);
+      }}, list));
+      if (!hits.length) make("p", {textContent: "Nobody on the list by that name.", style: "color:#5b606b"}, list);
+      else if (hits.length > 8) make("p", {textContent: "More names match: type a few more letters.", style: "color:#5b606b"}, list);
+    }
+  } else make("p", {textContent: "That is all you can choose. Remove a name to choose another.", style: "color:#5b606b"}, list);
+  if (D.showAll) make("button", {textContent: "Show everyone", className: "pick", style: "margin-top:12px", onclick: () => { showAll = true; render(); }}, list);
+}
 function render() {
   $("note").textContent = note();
   $("q").textContent = !me ? (D.question || "") : drawing ? D.cssQuestion || "As you see it: " + D.rounds[kind - 1] : D.rounds ? kind + "/" + D.rounds.length + ": " + D.rounds[kind - 1] : (D.question || "");
   const aboutOnly = D.css === "full" && D.about.length > 0 && !drawing;
   const last = !D.rounds || drawing || aboutOnly || kind === D.rounds.length;
+  $("done").disabled = $("next").disabled = $("step").disabled = !!me && !aboutOnly && lacking();
   $("prev").style.display = me && D.rounds && !drawing && kind > 1 ? "" : "none";
   $("next").style.display = me && !last ? "" : "none";
   const list = $("list"), q = $("search").value.trim().toLowerCase(), off = !open || gone;
@@ -140,14 +167,17 @@ function render() {
   if (aboutOnly) { questions(list); return; }
   if (!D.rounds || drawing) D.kinds.forEach((k, i) => make("button", {textContent: k, className: kind === i + 1 ? "on" : "", onclick: () => { kind = i + 1; render(); }}, $("kinds")));
   if (drawing) { draw(); return; }
+  $("search").placeholder = D.pick === "type" && !showAll ? "Type a name" : "Search a name";
+  if (D.pick === "type" && !showAll) { typeView(list, q, off); return; }
   if (D.about.length && !q && kind <= 1) questions(list);
+  if (D.maxTies > 0) make("div", {textContent: countOf("out", kind) + (D.labels.length > 1 ? " / " + countOf("in", kind) : "") + " chosen, at most " + D.maxTies + " of each" + (D.minTies ? ", at least " + D.minTies : ""), style: "font-weight:600; margin:6px 0"}, list);
   names.forEach(n => {
     const row = make("div", {className: "row"}, list);
     make("div", {className: "name", textContent: n}, row);
     const two = make("div", {className: "two"}, row);
     ["out", "in"].slice(0, D.labels.length).forEach((dir, i) => {
       const key = JSON.stringify([n, dir, kind]);
-      make("button", {textContent: D.labels[i], className: ties.has(key) ? "on" : "", disabled: off, onclick: () => {
+      make("button", {textContent: D.labels[i], className: ties.has(key) ? "on" : "", disabled: off || (!ties.has(key) && full(dir)), onclick: () => {
         if (ties.has(key)) ties.delete(key); else ties.add(key);
         done = false; changed(3 * D.poll);
       }}, two);

@@ -203,3 +203,11 @@ test("the live view is for the first phones only", () => {
   const live = n => cl.student("/sync", {sid: "aaaaaaaa" + n, since: -1, ops: []}).body.live;
   assert.deepStrictEqual([1, 2, 3].map(live), [true, true, false]);
 });
+test("max_ties keeps the first people per question and direction", () => {
+  const cl = roster({roster: ["Ana", "Ben", "Cem", "Dia"], student: {maxTies: 2}});
+  call(cl, "/join", {sid: A, name: "Ana"});
+  call(cl, "/report", {sid: A, final: true, ties: [{other: "Ben", dir: "out", kind: 0}, {other: "Cem", dir: "out", kind: 0}, {other: "Dia", dir: "out", kind: 0}, {other: "Dia", dir: "in", kind: 0}]});
+  const ties = cl.screen({}).shared.ties.map(t => [t.a, t.b]);
+  assert.strictEqual(ties.length, 3);                         // two "out" ties and one "in" tie
+  assert.ok(!ties.some(t => t[1] === "p4" && t[0] === "p1"));
+});

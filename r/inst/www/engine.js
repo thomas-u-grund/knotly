@@ -177,9 +177,11 @@ function createClass(cfg, saved, opts) {
       if (!other || other === id || !dirs.includes(t.dir) || kind === null) return null;
       return {other: other, dir: t.dir, kind: kind};
     }).filter(x => x));
-    const r = {ties: ties, done: b.final === true, at: now()};
+    const most = cfg.student && Number(cfg.student.maxTies) > 0 ? Number(cfg.student.maxTies) : 0, seen = {};
+    const kept = most ? ties.filter(t => { const k = t.kind + " " + t.dir; seen[k] = (seen[k] || 0) + 1; return seen[k] <= most; }) : ties;
+    const r = {ties: kept, done: b.final === true, at: now()};
     if (css) {
-      const set = new Set(cssSet(id, ties));
+      const set = new Set(cssSet(id, kept));
       r.css = unique(list(b.css).slice(0, 20000).map(t => {
         const from = rosterId(str(t && t.from)), to = rosterId(str(t && t.to)), kind = t ? kindOf(t.kind) : null;
         if (!from || !to || from === to || !set.has(from) || !set.has(to) || kind === null) return null;

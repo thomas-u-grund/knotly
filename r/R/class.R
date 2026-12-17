@@ -25,6 +25,14 @@
 #' @param mode \code{"ego"} or \code{"shared"}
 #' @param title the heading of the instructor's screen
 #' @inheritParams knotly
+#' @param max_ties session with a roster: the most people a participant can choose for one question (and one direction);
+#'   \code{NULL} (default) means no limit. The limit is also enforced by the server
+#' @param min_ties session with a roster: the least people a participant must choose for a question before going on
+#'   (checked on the phone only)
+#' @param pick session with a roster: \code{"list"} (default) shows every name; \code{"type"} shows empty places where the
+#'   participant types a few letters and taps the matching name from the roster (up to \code{max_ties}, 5 if not given;
+#'   only the first direction is asked)
+#' @param show_all with \code{pick = "type"}: keep a link "Show everyone" for those who cannot recall a name
 #' @param names show names on the instructor's screen at the start (it can be switched there)
 #' @param live shared mode without a roster: \code{TRUE} lets the phones see what the others draw, as it happens, for the
 #'   first 30 phones (or give the number); later phones show only their own drawing. The default \code{FALSE} shows each
@@ -108,7 +116,9 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          autosave = getOption("knotly.autosave", TRUE),
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
-                         ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE) {
+                         ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
+                         max_ties = NULL, min_ties = NULL, pick = c("list", "type"), show_all = TRUE) {
+  pick <- match.arg(pick)
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
   ask_name <- if (mode == "ego" && is.character(ask_name) && nzchar(trimws(paste(ask_name, collapse = " ")))) trimws(paste(ask_name, collapse = " ")) else FALSE
@@ -147,6 +157,10 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   plain_labels <- is.null(labels)
   if (plain_labels) labels <- if (is.null(question) && is.null(rounds) && is.null(kinds)) c("I support", "supports me") else "Select"
   if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
+  if (!is.null(max_ties) && (!is.numeric(max_ties) || length(max_ties) != 1L || !is.finite(max_ties) || max_ties < 1 || max_ties > 200 || max_ties != round(max_ties))) stop("max_ties must be a whole number from 1 to 200", call. = FALSE)
+  if (!is.null(min_ties) && (!is.numeric(min_ties) || length(min_ties) != 1L || !is.finite(min_ties) || min_ties < 1 || min_ties != round(min_ties) || (!is.null(max_ties) && min_ties > max_ties))) stop("min_ties must be a whole number of at least 1 and not above max_ties", call. = FALSE)
+  if (!list_mode && (!is.null(max_ties) || !is.null(min_ties) || pick == "type")) stop("max_ties, min_ties and pick = \"type\" need a roster", call. = FALSE)
+  if (pick == "type" && is.null(max_ties)) max_ties <- 5
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
   for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question,
                                                      tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (plain_labels && identical(labels, "Select"))
@@ -154,7 +168,9 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                        "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),
                                                      rounds = if (!is.null(rounds)) I(unname(as.character(rounds))),
                                                      about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
-                                                     labels = I(as.character(labels)), kinds = I(as.character(data$kinds)))
+                                                     labels = I(as.character(labels)), kinds = I(as.character(data$kinds)),
+                                                     maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties),
+                                                     pick = pick, showAll = isTRUE(show_all))
   for_screen <- list(mode = mode, title = title, map = as.integer(isTRUE(map)),
              names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
              about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
@@ -233,6 +249,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$file <- if (isFALSE(autosave)) NULL else if (is.character(autosave)) autosave else
     file.path(tempdir(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
+  cl$max_ties <- if (is.null(max_ties)) 0L else as.integer(max_ties)
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
   cl$subset <- list()                # css random: by node id, whom the participant is asked about

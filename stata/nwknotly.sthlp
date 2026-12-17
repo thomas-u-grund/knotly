@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.3.2  17dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.4.0  18dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -50,6 +50,10 @@
 {synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
 {synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
 {synopt:{opt noid:entify}}common canvas: participants draw without giving a name{p_end}
+{synopt:{opt maxt:ies(#)}}list of names: the most people a participant can choose for a question (and direction); checked by the server too{p_end}
+{synopt:{opt mint:ies(#)}}list of names: the least people to choose before going on (checked on the phone){p_end}
+{synopt:{opt pick(list|type)}}list of names: {cmd:list} shows every name; {cmd:type} shows empty places where the participant types a few letters and taps the matching name (up to {opt maxties()}, 5 if not given; only the first direction is asked){p_end}
+{synopt:{opt noshowall}}with {cmd:pick(type)}: no "Show everyone" link{p_end}
 {synopt:{opt live}}common canvas: the first phones (see {opt livemax()}, default 30) show what the others draw, as it happens. Without {opt live} a phone shows only its own drawing and your screen shows everybody's; {opt live} makes every phone ask the relay now and then, which costs many requests; later phones show their own drawing only{p_end}
 {synopt:{opt livemax(#)}}with {opt live}: how many phones get the live view; default 30{p_end}
 {synopt:{opt ask:name(text)}}ego: how participants write their own name, asked before they draw; {cmd:askname(none)}: not asked{p_end}

@@ -1,3 +1,7 @@
+# knotly 0.4.0
+
+* Session with a roster: `max_ties` limits how many people a participant can choose for one question and direction (the server enforces it), `min_ties` asks for at least that many before going on. `pick = "type"` shows empty places where the participant types a few letters and taps the matching name from the roster, instead of the whole list; `show_all = TRUE` keeps a "Show everyone" link. Web form: "More options"; Stata: `maxties()`, `minties()`, `pick(type)`, `noshowall`.
+
 # knotly 0.3.2
 
 * New help page "Planning a session": which kind of session, what each choice costs on a relay, live view, limits of the public relay, what the relay sees, a checklist for the lesson.

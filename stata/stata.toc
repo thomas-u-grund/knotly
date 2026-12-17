@@ -1,4 +1,4 @@
 v 3
 d nwknotly: a class builds a network together on their phones
 
-p nwknotly Classroom network collection v0.3.2
+p nwknotly Classroom network collection v0.4.0

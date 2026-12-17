@@ -36,6 +36,12 @@ function knotlyConfig(f, random) {
   const mode = f.type === "ego" ? "ego" : "shared", list = f.type === "roster";
   const roster = list ? unique(lines(f.roster).map(x => x.slice(0, 60))) : [];
   if (list && roster.length < 2) fail("The list of names needs at least two different names.");
+  const whole = x => { const n = Number(x); return x === "" || x === undefined || x === null ? 0 : Number.isInteger(n) && n >= 1 && n <= 200 ? n : NaN; };
+  const pick = list && f.pick === "type" ? "type" : "list";
+  let maxTies = list ? whole(f.maxTies) : 0, minTies = list ? whole(f.minTies) : 0;
+  if (Number.isNaN(maxTies) || Number.isNaN(minTies)) fail("The number of people must be a whole number from 1 to 200.");
+  if (pick === "type" && !maxTies) maxTies = 5;
+  if (minTies && maxTies && minTies > maxTies) fail("At least cannot be more than at most.");
   if (list && new Set(roster.map(n => n.toLowerCase())).size < roster.length) fail("Two names differ only in capital letters. Please make them different, for example Anna B and Anna K.");
   const about = !list ? [] : lines(f.about).map(line => {
     const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
@@ -82,7 +88,8 @@ function knotlyConfig(f, random) {
   const askName = String(f.askName === undefined ? "first name and first letter of your surname, e.g. Anna B" : f.askName).trim() || false;
   const student = list
     ? {title: title, css: css, poll: 1500, question: question, tieColors: TIE_COLORS, cssQuestion: cssQuestion,
-       rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds}
+       rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds,
+       maxTies: maxTies, minTies: minTies, pick: pick, showAll: f.showAll !== false}
     : {mode: mode, askName: mode === "ego" && askName, question: question, poll: 1500, live: f.live ? Math.max(2, Math.min(200, Math.trunc(Number(f.livemax) || 30))) : 0, names: names, identify: identify};
   const screen = {mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
     kinds: kinds, about: about, colorBy: by(f.colorBy), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
@@ -221,7 +228,7 @@ $("form").addEventListener("submit", ev => {
   let cfg;
   try {
     cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), askName: v("askname"), label1: v("label1"), label2: v("label2"),
-      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, livemax: $("livemax").value,
+      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, showAll: $("showall").checked, livemax: $("livemax").value,
       consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
       identify: $("identify").checked, relay: $("relay").value.trim() || (window.KNOTLY_OWN_RELAY ? location.origin : "https://relay.knotly.workers.dev")}, random);
   } catch (e) { $("error").textContent = e.message; return; }

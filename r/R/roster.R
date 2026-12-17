@@ -122,7 +122,12 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
     if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
     list(other = other, dir = dir, kind = kind)
   })
-  r <- list(ties = unique(Filter(Negate(is.null), clean)), done = isTRUE(done), at = as.numeric(Sys.time()))
+  keep <- unique(Filter(Negate(is.null), clean))
+  if (isTRUE(cl$max_ties > 0L)) {        # at most max_ties people for each question and direction: the first ones stay
+    seen <- list()
+    keep <- Filter(function(t) { k <- paste(t$kind, t$dir); seen[[k]] <<- (if (is.null(seen[[k]])) 0L else seen[[k]]) + 1L; seen[[k]] <= cl$max_ties }, keep)
+  }
+  r <- list(ties = keep, done = isTRUE(done), at = as.numeric(Sys.time()))
   if (!is.null(cl$css)) {
     r$css <- clean_css(cl, id, r$ties, rows(css))
     r$unsure <- unlist(lapply(utils::head(if (is.list(unsure)) unsure else list(), 2000), function(n) roster_id(cl, one_str(n, 200L))))

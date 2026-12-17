@@ -101,3 +101,17 @@ test_that("the live view is for the first phones only", {
   expect_null(jsonlite::fromJSON(send(cl, "/sync", '{"sid":"aaaaaaaa1","since":-1,"ops":[]}')$body)$live)
   knotly_stop(cl)
 })
+
+test_that("max_ties and pick are checked and limit what a phone can send", {
+  expect_error(mk_session("shared", roster = c("A", "B", "C"), max_ties = 0), "max_ties")
+  expect_error(mk_session("shared", roster = c("A", "B", "C"), max_ties = 2, min_ties = 3), "min_ties")
+  expect_error(mk_session("shared", max_ties = 2), "roster")
+  cl <- mk_session("shared", roster = c("Ana", "Ben", "Cem", "Dia"), labels = "I ask", max_ties = 2)
+  send(cl, "/join", '{"sid":"aaaaaaaa1","name":"Ana"}')
+  send(cl, "/report", '{"sid":"aaaaaaaa1","final":true,"ties":[{"other":"Ben","dir":"out","kind":0},{"other":"Cem","dir":"out","kind":0},{"other":"Dia","dir":"out","kind":0}]}')
+  expect_equal(length(cl$reports[[1]]$ties), 2L)
+  knotly_stop(cl)
+  cl <- mk_session("shared", roster = c("Ana", "Ben"), pick = "type")
+  expect_equal(cl$max_ties, 5L)
+  knotly_stop(cl)
+})
