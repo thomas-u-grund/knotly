@@ -12,13 +12,17 @@ the answer with its next poll. The relay keeps nothing on disk and knows nothing
 
 Phones encrypt what they send, and browsers allow that only over HTTPS (or on this computer itself).
 """
-import argparse, json, os, secrets, ssl, threading, time, string
+import argparse, json, os, re, secrets, ssl, threading, time, string
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 MAX_BODY = 512 * 1024        # bytes of one student request
 MAX_ANSWERS = 32 * 1024 * 1024   # bytes of one poll of R: many pages at once when a class starts
 MAX_TUNNELS = 200            # classes at the same time
 MAX_WAITING = 600            # student requests waiting for one class
+MAX_QUEUED = 32 * 1024 * 1024    # bytes of student requests waiting for one class
+MAX_CONNECTIONS = 1000       # open connections (one thread each)
+MAX_OPENS = 60               # classes opened a minute
+SOCKET_TIMEOUT = 30          # seconds a client may take to send its request
 ANSWER_WAIT = 25             # seconds a student request waits for R
 POLL_WAIT = 15               # seconds a poll of R waits for student requests
 EXPIRE = 60                  # seconds without a poll after which a class is closed
@@ -27,6 +31,14 @@ CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"    # no I, O, 0, 1
 WEB = {}                     # path -> page, filled by --web; nothing else on disk is ever served
 lock = threading.Lock()
 tunnels = {}                 # code -> Tunnel
+opens = []                   # times of recent classes opened
+connections = [0]
+CTYPE = re.compile(r"^[A-Za-z0-9!#$&^_.+/;=,\- ]{1,100}$")     # what a content type may look like: no line breaks, nothing else
+
+
+class Bad(Exception):
+    def __init__(self, status, text):
+        self.status, self.text = status, text
 
 
 class Pending:
@@ -42,6 +54,7 @@ class Tunnel:
         self.code = code
         self.secret = secrets.token_urlsafe(24)
         self.queue = []                     # Pending, in order
+        self.queued = 0                     # bytes in queue and waiting
         self.waiting = {}                   # rid -> Pending (handed to R, not yet answered)
         self.cond = threading.Condition(lock)
         self.last_poll = time.time()
@@ -66,6 +79,7 @@ def reaper():
 
 def close_tunnel(t):          # with lock held
     t.closed = True
+    t.queued = 0
     for p in t.queue + list(t.waiting.values()):
         p.answer = (503, "text/plain; charset=utf-8", "The class has ended.")
         p.done.set()
@@ -77,12 +91,15 @@ def close_tunnel(t):          # with lock held
 class Handler(BaseHTTPRequestHandler):
     server_version = "knotly-relay/1"
     protocol_version = "HTTP/1.1"
+    timeout = SOCKET_TIMEOUT                # a slow or silent client does not hold a thread
 
     def log_message(self, fmt, *args):      # no access log: student requests are nobody's business
         pass
 
     def send(self, status, ctype, body, extra=None):
         data = body.encode("utf-8") if isinstance(body, str) else body
+        if status < 200 or status in (204, 304):
+            data = b""
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
@@ -97,7 +114,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def body(self, limit=MAX_BODY):
-        n = int(self.headers.get("Content-Length") or 0)
+        raw = (self.headers.get("Content-Length") or "0").strip()
+        if not re.fullmatch(r"[0-9]{1,10}", raw):
+            raise Bad(400, "bad length")
+        n = int(raw)
         if n > limit:
             return None
         return self.rfile.read(n).decode("utf-8", "replace") if n else ""
@@ -106,7 +126,8 @@ class Handler(BaseHTTPRequestHandler):
         code = self.headers.get("X-Tunnel-Code", "")
         with lock:
             t = tunnels.get(code)
-        if not t or not secrets.compare_digest(t.secret, self.headers.get("X-Tunnel-Secret", "")):
+        given = self.headers.get("X-Tunnel-Secret", "").encode("utf-8", "replace")
+        if not t or not secrets.compare_digest(t.secret.encode(), given):
             return None
         return t
 
@@ -117,10 +138,25 @@ class Handler(BaseHTTPRequestHandler):
                   "Access-Control-Allow-Headers": "Content-Type, X-Tunnel-Code, X-Tunnel-Secret", "Access-Control-Max-Age": "86400"})
 
     def do_GET(self):
-        self.route("GET")
+        self.guarded("GET")
 
     def do_POST(self):
-        self.route("POST")
+        self.guarded("POST")
+
+    def guarded(self, method):
+        # nothing that could leave a body unread (it would be taken for the next request), and no page may
+        # register a service worker on this address
+        try:
+            if self.headers.get("Transfer-Encoding") is not None:
+                raise Bad(501, "chunked bodies are not supported")
+            if method == "GET" and (self.headers.get("Content-Length") or "0").strip() not in ("0", ""):
+                raise Bad(400, "a GET has no body")
+            if self.headers.get("Service-Worker") is not None:
+                raise Bad(403, "no service workers")
+            self.route(method)
+        except Bad as e:
+            self.close_connection = True
+            self.send(e.status, "text/plain; charset=utf-8", e.text)
 
     def route(self, method):
         path, _, query = self.path.partition("?")
@@ -136,8 +172,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, "application/json", json.dumps({"ok": True, "classes": n}))
         if path == "/_tunnel/open" and method == "POST":
             if self.body() is None:
+                self.close_connection = True
                 return self.send(413, "text/plain", "too large")
             with lock:
+                now = time.time()
+                opens[:] = [x for x in opens if x > now - 60]
+                if len(opens) >= MAX_OPENS:
+                    return self.send(429, "application/json", json.dumps({"error": "too many classes opened, wait a minute"}))
+                opens.append(now)
                 if len(tunnels) >= MAX_TUNNELS:
                     return self.send(503, "application/json", json.dumps({"error": "the relay is full"}))
                 t = Tunnel(new_code())
@@ -165,14 +207,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, "application/json", json.dumps({"error": "no such class"}))
         try:
             answers = json.loads(raw or "{}").get("responses", [])
-        except ValueError:
+        except (ValueError, AttributeError):
+            answers = []
+        if not isinstance(answers, list):
             answers = []
         with lock:
             t.last_poll = time.time()
             for a in answers:
+                if not isinstance(a, dict):
+                    continue
                 p = t.waiting.pop(str(a.get("id")), None)
                 if p:
-                    p.answer = (int(a.get("status", 200)), str(a.get("type", "text/plain; charset=utf-8")), str(a.get("body", "")))
+                    t.queued -= len(p.body)
+                    st = a.get("status", 200)
+                    st = st if isinstance(st, int) and not isinstance(st, bool) and 200 <= st <= 599 else 502
+                    ty = a.get("type", "text/plain; charset=utf-8")
+                    ty = ty if isinstance(ty, str) and CTYPE.match(ty) else "text/plain; charset=utf-8"
+                    p.answer = (st, ty, str(a.get("body", "")))
                     p.done.set()
             end = time.time() + POLL_WAIT
             while not t.queue and not t.closed and time.time() < end:
@@ -189,6 +240,7 @@ class Handler(BaseHTTPRequestHandler):
         code = path.split("/")[2] if len(path.split("/")) > 2 else ""
         body = self.body() if method == "POST" else ""
         if body is None:
+            self.close_connection = True      # what is left of the body must not be read as the next request
             return self.send(413, "text/plain", "too large")
         with lock:
             t = tunnels.get(code)
@@ -197,19 +249,43 @@ class Handler(BaseHTTPRequestHandler):
                                  "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
                                  "<p style='font:18px sans-serif;margin:40px'>This class is not running (any more). "
                                  "Check the address your teacher shows.</p>")
-            if len(t.queue) + len(t.waiting) >= MAX_WAITING:
+            if len(t.queue) + len(t.waiting) >= MAX_WAITING or t.queued + len(body) > MAX_QUEUED:
                 return self.send(503, "text/plain", "busy, try again")
             p = Pending(secrets.token_hex(8), method, path, query, self.headers.get("Content-Type", ""), body)
+            t.queued += len(body)
             t.queue.append(p)
             t.cond.notify_all()
         if not p.done.wait(ANSWER_WAIT):
             with lock:
                 if p in t.queue:
                     t.queue.remove(p)
-                t.waiting.pop(p.rid, None)
+                    t.queued -= len(p.body)
+                elif t.waiting.pop(p.rid, None):
+                    t.queued -= len(p.body)
             return self.send(504, "text/plain; charset=utf-8", "The teacher's computer did not answer.")
         status, ctype, text = p.answer
         self.send(status, ctype, text)
+
+
+class Capped(ThreadingHTTPServer):
+    request_queue_size = 128
+
+    def process_request(self, request, client_address):
+        with lock:
+            full = connections[0] >= MAX_CONNECTIONS
+            if not full:
+                connections[0] += 1
+        if full:                              # better to refuse than to run out of threads
+            self.shutdown_request(request)
+            return
+        super().process_request(request, client_address)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with lock:
+                connections[0] -= 1
 
 
 def main():
@@ -229,7 +305,7 @@ def main():
             WEB["/" + name] = page
         WEB["/"] = WEB["/index.html"]
     threading.Thread(target=reaper, daemon=True).start()
-    srv = ThreadingHTTPServer((a.host, a.port), Handler)
+    srv = Capped((a.host, a.port), Handler)
     srv.daemon_threads = True
     if a.cert:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

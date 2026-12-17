@@ -18,6 +18,16 @@ const page = (status, body) => reply(status, "text/html; charset=utf-8",
   "<p style='font:18px sans-serif;margin:40px'>" + body + "</p>");
 const random = (n, chars) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => chars[b % chars.length]).join("");
 
+// an answer from R, checked: a status Response accepts (and with no body where there must be none), a content type without line breaks
+const TYPE = /^[A-Za-z0-9!#$&^_.+\/;=, -]{1,100}$/;
+function answerOf(a) {
+  const st = Number.isInteger(a.status) && a.status >= 200 && a.status <= 599 ? a.status : 502;
+  const type = typeof a.type === "string" && TYPE.test(a.type) ? a.type : "text/plain; charset=utf-8";
+  return reply(st, type, st === 204 || st === 304 ? null : String(a.body === undefined || a.body === null ? "" : a.body));
+}
+const same = (a, b) => { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+
 // the body as text, or null if it is longer than max (it is read first: answering while it is still arriving fails)
 async function bodyText(request, max) {
   const b = await request.arrayBuffer();
@@ -32,6 +42,7 @@ function stub(env, code) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (request.headers.get("Service-Worker") !== null) return text(403, "no service workers");   // no page here may register one
     if (!path.startsWith("/_tunnel/")) return this.route(request, env, path);
     // a class run from a page on the teacher's computer: the browser needs permission; the secret still protects a class
     if (request.method === "OPTIONS") return new Response(null, {status: 204, headers: {"Access-Control-Allow-Origin": "*",
@@ -96,7 +107,7 @@ export class Class extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname;
     if (path.startsWith("/c/")) return this.forward(request, url);
-    const mine = this.secret && request.headers.get("X-Tunnel-Secret") === this.secret;
+    const mine = this.secret && same(request.headers.get("X-Tunnel-Secret"), this.secret);
     if (path === "/_tunnel/close") { if (mine) await this.end(); return json(200, {}); }
     if (!mine) return json(404, {error: "no such class"});
     return this.poll(request);
@@ -108,18 +119,22 @@ export class Class extends DurableObject {
     if (raw === null) return json(413, {error: "too large"});
     let answers = [];
     try { answers = JSON.parse(raw || "{}").responses || []; } catch (e) { answers = []; }
+    if (!Array.isArray(answers)) answers = [];
     for (const a of answers) {
+      if (!a || typeof a !== "object") continue;
       const p = this.waiting.get(String(a.id));
       if (!p) continue;
       this.waiting.delete(p.id);
-      p.answer(reply(Number(a.status) || 200, String(a.type || "text/plain; charset=utf-8"), String(a.body || "")));
+      p.answer(answerOf(a));
     }
     if (this.wake) this.wake();                      // an older poll that is still waiting returns empty
+    let mine = null;
     if (!this.queue.length && this.secret) await new Promise(done => {
       const timer = setTimeout(done, POLL_WAIT);
-      this.wake = () => { clearTimeout(timer); done(); };
+      mine = () => { clearTimeout(timer); done(); };
+      this.wake = mine;
     });
-    this.wake = null;
+    if (this.wake === mine) this.wake = null;          // not the wake-up of a newer poll
     this.lastPoll = Date.now();
     const out = this.queue.splice(0);
     for (const p of out) this.waiting.set(p.id, p);
