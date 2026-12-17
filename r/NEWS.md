@@ -1,3 +1,7 @@
+# knotly 0.5.0
+
+* Personal networks: after "Merge the networks" the instructor can combine people by hand: "Combine two people…" (behind the gear), click two people, choose the name that stays. A list shows what was combined, with Undo. Saved networks and pictures contain the combined people.
+
 # knotly 0.4.1
 
 * Roster sessions with one question (or several) now let participants type a few letters and tap the matching name (`pick = "type"`, at most 5 people per question unless `max_ties` says otherwise) instead of showing the whole list. With two directions (`labels` of length two, e.g. the default "I support" and "supports me") the whole list is still shown. Use `pick = "list"` for the whole list.

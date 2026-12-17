@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.0] - 2026-12-18
+
+- Personal networks: combine two people by hand in the merged view (instructor screen).
+
 ## [0.4.1] - 2026-12-18
 
 - Roster sessions with one question: typing a name is the default; pick(list) shows the whole list.

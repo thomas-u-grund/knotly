@@ -152,6 +152,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
       </select>
       <button id="merge" style="display:none" title="one network from everybody's own: the same name is the same person">Merge the networks</button>
       <button id="similar" style="display:none" title="names that may be the same person">Check similar names…</button>
+      <button id="combine" style="display:none" title="click two people who are the same person: they become one">Combine two people…</button>
       <button id="replay" style="display:none" title="show how the network grew">Replay</button>
       <button id="names" title="show the names on the picture">Names</button>
       <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
@@ -386,9 +387,64 @@ function similarNames(keys) {
 // MERGE-END
 let merged = false;
 const sameName = {}, notSame = new Set();
+// people the teacher combined by hand: {id of the one that goes: id of the one that stays}
+const joined = {}, joinedNames = {};
+let combining = false, firstPick = null;
+function applyJoins(m) {
+  if (!Object.keys(joined).length) return m;
+  const to = id => { const seen = new Set(); while (joined[id] && !seen.has(id)) { seen.add(id); id = joined[id]; } return id; };
+  const byId = new Map(m.nodes.map(v => [v.id, v])), nodes = new Map();
+  m.nodes.forEach(v => {
+    const id = to(v.id);
+    let t = nodes.get(id);
+    if (!t) { const home = byId.get(id) || v; t = Object.assign({}, home, {id: id, drawings: new Set(home.drawings)}); nodes.set(id, t); }
+    if (v.id !== id) { v.drawings.forEach(d => t.drawings.add(d)); if (v.student) t.student = true; }
+  });
+  const ties = new Map();
+  m.ties.forEach(t => {
+    const a = to(t.a), b = to(t.b);
+    if (a === b) return;
+    const key = JSON.stringify(T.directed || a < b ? [a, b, t.kind] : [b, a, t.kind]);
+    if (!ties.has(key)) ties.set(key, {a: a, b: b, kind: t.kind, t: ties.size + 1});
+  });
+  const out = Array.from(nodes.values());
+  return {nodes: out, ties: Array.from(ties.values()), shared: out.filter(v => v.drawings.size > 1).length};
+}
 function mergedState(st) {
-  const m = mergeEgos(st.students, sameName);
+  const m = applyJoins(mergeEgos(st.students, sameName));
   return {open: st.open, students: st.students, shared: {nodes: m.nodes, ties: m.ties}, overlap: m.shared};
+}
+function joinPanel(message) {
+  const panel = document.getElementById("panel");
+  panel.textContent = ""; panel.style.display = "";
+  const say = (text, bold) => { const d = panel.appendChild(document.createElement("div")); d.style.margin = "4px 0"; if (bold) d.style.fontWeight = "600"; d.textContent = text; return d; };
+  const button = (text, parent, act) => { const b = document.createElement("button"); b.textContent = text; b.style.marginLeft = "6px"; b.onclick = act; parent.appendChild(b); };
+  say(message || (combining ? "Click the two people who are the same person." : "Combined by hand:"), true);
+  Object.keys(joined).forEach(id => {
+    const row = say((joinedNames[id] || [id, id])[0] + "  →  " + (joinedNames[id] || [id, id])[1]);
+    button("Undo", row, () => { delete joined[id]; delete joinedNames[id]; render(); joinPanel(); });
+  });
+  const end = panel.appendChild(document.createElement("div"));
+  button(combining ? "Done" : "Close", end, () => { combining = false; firstPick = null; document.getElementById("combine").textContent = "Combine two people…"; panel.style.display = "none"; render(); });
+}
+function pickToCombine(v) {
+  if (!firstPick) { firstPick = {id: v.id, name: v.name}; joinPanel("First: " + v.name + ". Now click the person who is the same."); render(); return; }
+  if (firstPick.id === v.id) { firstPick = null; joinPanel(); render(); return; }
+  const a = firstPick, b = {id: v.id, name: v.name};
+  const panel = document.getElementById("panel");
+  panel.textContent = "";
+  const line = panel.appendChild(document.createElement("div"));
+  line.style.cssText = "margin:4px 0;font-weight:600";
+  line.textContent = "One person. Which name stays?";
+  const choice = (keep, drop) => {
+    const x = document.createElement("button"); x.textContent = keep.name; x.style.marginLeft = "6px";
+    x.onclick = () => { joined[drop.id] = keep.id; joinedNames[drop.id] = [drop.name, keep.name]; firstPick = null; render(); joinPanel(); };
+    line.appendChild(x);
+  };
+  choice(a, b); choice(b, a);
+  const no = document.createElement("button"); no.textContent = "Cancel"; no.style.marginLeft = "6px";
+  no.onclick = () => { firstPick = null; joinPanel(); render(); };
+  line.appendChild(no);
 }
 function showSimilar() {
   const panel = document.getElementById("panel"), st = frozen ? snap : last;
@@ -406,12 +462,14 @@ function showSimilar() {
   button("Close", panel.appendChild(document.createElement("div")), () => { panel.style.display = "none"; });
 }
 if (T.mode === "ego") {
-  const merge = document.getElementById("merge"), similar = document.getElementById("similar"), big = document.getElementById("big");
+  const merge = document.getElementById("merge"), similar = document.getElementById("similar"), big = document.getElementById("big"), combine = document.getElementById("combine");
   merge.style.display = ""; big.style.display = "none";
   merge.addEventListener("click", () => {
     merged = !merged;
     merge.textContent = merged ? "Show the drawings one by one" : "Merge the networks";
     similar.style.display = merged ? "" : "none";
+    combine.style.display = merged ? "" : "none";
+    combining = false; firstPick = null; combine.textContent = "Combine two people…";
     big.style.display = merged ? "" : "none";
     document.getElementById("wall").style.display = merged ? "none" : "";
     document.getElementById("panel").style.display = "none";
@@ -420,6 +478,11 @@ if (T.mode === "ego") {
     render();
   });
   similar.addEventListener("click", () => { if (confirm("This shows names on the screen. Continue?")) showSimilar(); });
+  combine.addEventListener("click", () => {
+    if (combining) { combining = false; firstPick = null; combine.textContent = "Combine two people…"; document.getElementById("panel").style.display = "none"; render(); return; }
+    if (!confirm("This shows names on the screen. Continue?")) return;
+    combining = true; firstPick = null; combine.textContent = "Stop combining"; joinPanel(); render();
+  });
 }
 
 // ------------------------------------------------------------------ numbers for the class
@@ -674,8 +737,9 @@ function network(st) {
     const unit = +svg.getAttribute("viewBox").split(" ")[3] / height;
     nodes.forEach((v, i) => {                               // a larger, invisible handle on everybody
       const h = el("circle", {cx: at[i][0], cy: at[i][1], r: unit * Math.max(14, 190 / Math.sqrt(nodes.length || 1)), fill: "transparent"}, svg);
-      h.style.cursor = "grab";
-      h.addEventListener("pointerdown", ev => { dragging = v.id; ev.preventDefault(); });
+      h.style.cursor = combining ? "pointer" : "grab";
+      if (combining && firstPick && firstPick.id === v.id) { h.setAttribute("stroke", "#ff8f00"); h.setAttribute("stroke-width", unit * 4); h.setAttribute("fill", "rgba(255,143,0,.25)"); }
+      h.addEventListener("pointerdown", ev => { ev.preventDefault(); if (combining) { pickToCombine(v); return; } dragging = v.id; });
     });
     big.textContent = "";
     big.appendChild(svg);
