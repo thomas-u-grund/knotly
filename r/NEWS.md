@@ -1,3 +1,8 @@
+# knotly 0.2.2
+
+* Fewer requests to a relay: phones of a shared canvas ask less often when nothing changes (at most every 12 seconds), and the relay collects requests for half a second before handing them to R or the browser. Measured with ten simulated phones: about 9 relay requests a phone and minute instead of 17.
+* The relay shows counts of pages, participant requests and polls at /_health.
+
 # knotly 0.2.1
 
 * Fixed: after the organiser reloaded a page of the web version, requests of phones could be lost for up to 45 seconds. The relay now lets a newer poll take over from an older one, and a quick check whether the class exists no longer takes requests.

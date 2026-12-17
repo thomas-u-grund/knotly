@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.2] - 2026-12-17
+
+- Fewer requests to a relay (see the R package news).
+
 ## [0.2.1] - 2026-12-17
 
 - A long `name()` no longer fails after the main network was loaded; names in `roster()` can have 200 characters; the replacement of an earlier consensus network or of the frames `knotly_ties` and `knotly_css` is reported.

@@ -6,7 +6,7 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_BODY = 512 * 1024;             // bytes of one student request
 const MAX_ANSWERS = 32 * 1024 * 1024;    // bytes of one poll of R: many pages at once when a class starts
 const MAX_WAITING = 600;                 // student requests waiting for one class
-const ANSWER_WAIT = 25000, POLL_WAIT = 15000, EXPIRE = 60000;
+const ANSWER_WAIT = 25000, POLL_WAIT = 15000, EXPIRE = 60000, BATCH = 500;    // BATCH: the first request waits for others, so that R asks less often
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // no I, O, 0, 1
 
 const reply = (status, type, body) => new Response(body, {status, headers: {"Content-Type": type, "Cache-Control": "no-store",
@@ -137,6 +137,7 @@ export class Class extends DurableObject {
       this.wake = mine;
     });
     if (this.wake === mine) this.wake = null;          // not the wake-up of a newer poll
+    if (number === this.pollId && this.queue.length) await new Promise(done => setTimeout(done, BATCH));
     this.lastPoll = Date.now();
     if (number !== this.pollId) return json(200, {requests: []});      // a newer poll has taken over: it gets the requests
     const out = this.queue.splice(0);

@@ -228,8 +228,8 @@ function startClass() {
     post("/sync", {sid: sid, since: v, ops: ops})
       .then(r => {
         done(r); if (r.state) { v = r.v; applyState(r.state); }
-        // others are drawing: every 2 polls; nothing new: more rarely, up to every 4
-        wait = !open ? 40 : (r.state || ops.length) ? 2 : Math.min(4, wait * 1.5);
+        // others are drawing: every 2 polls; nothing new: more rarely, up to every 8 (a relay is paid by the request)
+        wait = !open ? 40 : (r.state || ops.length) ? 2 : Math.min(8, wait * 1.5);
         next = Date.now() + wait * C.poll;
       })
       .catch(() => { pending = ops.concat(pending); fail(); next = Date.now() + Math.min(20, 2 * lost) * C.poll; })

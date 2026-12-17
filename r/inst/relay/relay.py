@@ -25,6 +25,7 @@ MAX_OPENS = 60               # classes opened a minute
 SOCKET_TIMEOUT = 30          # seconds a client may take to send its request
 ANSWER_WAIT = 25             # seconds a student request waits for R
 POLL_WAIT = 15               # seconds a poll of R waits for student requests
+BATCH = 0.5                  # seconds the first request waits for others, so that R asks less often
 EXPIRE = 60                  # seconds without a poll after which a class is closed
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"    # no I, O, 0, 1
 
@@ -33,6 +34,7 @@ lock = threading.Lock()
 tunnels = {}                 # code -> Tunnel
 opens = []                   # times of recent classes opened
 connections = [0]
+stats = {"pages": 0, "student_requests": 0, "host_polls": 0, "quick_polls": 0}      # counted since the start; shown by /_health
 CTYPE = re.compile(r"^[A-Za-z0-9!#$&^_.+/;=,\- ]{1,100}$")     # what a content type may look like: no line breaks, nothing else
 
 
@@ -175,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/_health":
             with lock:
                 n = len(tunnels)
-            return self.send(200, "application/json", json.dumps({"ok": True, "classes": n}))
+            return self.send(200, "application/json", json.dumps({"ok": True, "classes": n, **stats}))
         if path == "/_tunnel/open" and method == "POST":
             if self.body() is None:
                 self.close_connection = True
@@ -205,6 +207,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def poll(self):
         t = self.tunnel_of()
+        stats["quick_polls" if "wait=0" in self.path else "host_polls"] += 1
         raw = self.body(MAX_ANSWERS if t else MAX_BODY)
         if raw is None:
             self.close_connection = True
@@ -239,6 +242,8 @@ class Handler(BaseHTTPRequestHandler):
                 end = time.time() + POLL_WAIT
                 while not t.queue and not t.closed and t.gen == mine and time.time() < end:
                     t.cond.wait(end - time.time())
+                if t.queue and t.gen == mine and not t.closed:
+                    t.cond.wait(BATCH)                    # more requests are probably on their way: one poll for all of them
                 if t.gen == mine:
                     for p in t.queue:
                         t.waiting[p.rid] = p
@@ -261,6 +266,7 @@ class Handler(BaseHTTPRequestHandler):
             if t0 and method == "POST" and asked.isdigit() and int(asked) <= MAX_BODY and t0.queued + int(asked) > MAX_QUEUED:
                 self.close_connection = True
                 return self.send(503, "text/plain", "busy, try again")
+        stats["student_requests" if method == "POST" else "pages"] += 1
         body = self.body() if method == "POST" else ""
         if body is None:
             self.close_connection = True      # what is left of the body must not be read as the next request
