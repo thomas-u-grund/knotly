@@ -34,6 +34,7 @@ parse_nwdraw <- function(lines) {
   if (length(lines) < 4) stop("this is not a drawing made by knotly or nwdraw", call. = FALSE)
   h <- split_tab(lines[1])
   if (length(h) < 4 || h[1] != "nwdraw") stop("this is not a drawing made by knotly or nwdraw", call. = FALSE)
+  if (!is.na(suppressWarnings(as.numeric(h[2]))) && as.numeric(h[2]) > 1) stop("this drawing was made by a newer version of knotly; please update the package", call. = FALSE)
   directed <- h[3] == "1"
   is_map <- h[4] == "1"
   rest_of <- function(l) { f <- split_tab(l); f <- f[-1]; f[nzchar(f)] }
@@ -64,7 +65,8 @@ parse_nwdraw <- function(lines) {
   for (k in seq_along(attrs)) {
     v <- cells[, 9 + k]
     n <- num(v)
-    nodes[[attrs[k]]] <- if (all(!is.na(n) | v %in% c("", "."))) n else v
+    at <- if (attrs[k] %in% c("name", "group", "shape", "x", "y", "ring", "sector", "ego")) paste0("attr_", attrs[k]) else attrs[k]
+    nodes[[at]] <- if (all(!is.na(n) | v %in% c("", "."))) n else v
   }
   ties <- data.frame(from = character(0), to = character(0), weight = numeric(0), kind = character(0), stringsAsFactors = FALSE)
   if (length(tl)) {

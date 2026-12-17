@@ -115,14 +115,17 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   } else show <- "names"
   about <- check_about(about)
   if (!is.null(consent)) {
-    consent <- paste(as.character(consent), collapse = "\n")
+    consent <- paste(as.character(consent[!is.na(consent)]), collapse = "\n")
     if (!nzchar(trimws(consent))) consent <- NULL
   }
   if (!is.null(rounds)) {
     if (is.null(names(rounds)) || any(!nzchar(names(rounds)))) stop("rounds needs a name for every question", call. = FALSE)
     if (!is.null(kinds)) stop("give rounds or kinds, not both", call. = FALSE)
+    if (anyDuplicated(names(rounds))) stop("every question in rounds needs its own name", call. = FALSE)
     kinds <- names(rounds)
   }
+  if (anyDuplicated(kinds)) stop("kinds must be different from each other", call. = FALSE)
+  if (!is.numeric(poll) || length(poll) != 1L || !is.finite(poll) || poll <= 0) stop("poll must be a number of seconds above 0", call. = FALSE)
   if ((!is.null(rounds) || length(about)) && (mode != "shared" || is.null(roster))) stop("rounds and about need a roster", call. = FALSE)
   one_of <- function(value, more, what) {
     if (!is.null(value) && !(length(value) == 1 && value %in% c(names(about), more)))
@@ -201,7 +204,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   if (!is.null(key)) url <- paste0(url, "#k=", url_key(key))
   identify <- mode == "shared" && isTRUE(identify)
   if (!is.null(roster)) {
-    roster <- unique(trimws(as.character(roster))); roster <- roster[nzchar(roster)]
+    roster <- unique(trimws(as.character(roster))); roster <- roster[!is.na(roster) & nzchar(roster)]
     if (!identify) stop("roster needs mode = \"shared\" and identify = TRUE", call. = FALSE)
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
   }
@@ -274,7 +277,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   student <- function(sid) {
     if (!is.character(sid) || length(sid) != 1 || !grepl("^[a-z0-9]{8,40}$", sid)) return(NULL)
     if (is.null(cl$students[[sid]])) {
-      if (length(cl$students) >= 500) return(NULL)
+      if (length(cl$students) >= 2000) return(NULL)
       cl$students[[sid]] <- list(number = length(cl$students) + 1L, text = NULL, view = NULL, final = FALSE, time = Sys.time(),
                                  me = NULL, node = NULL)
     }
@@ -654,7 +657,7 @@ knotly_stop <- function(cl) {
   }
   if (!is.null(cl$server)) {
     httpuv::stopServer(cl$server); cl$server <- NULL
-    if (length(cl$students)) { save_now(cl); if (!is.null(cl$file)) message("Saved: ", cl$file, " (open with knotly_load())") }
+    if (length(cl$students)) { saved <- save_now(cl); if (isTRUE(saved) && !is.null(cl$file)) message("Saved: ", cl$file, " (open with knotly_load())") }
   }
   if (!is.null(cl$tunnel)) relay_close(cl$tunnel)
   invisible(cl)

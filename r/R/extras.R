@@ -3,14 +3,14 @@
 # ---- autosave: the session is written to a file shortly after something changed
 NOT_SAVED <- c("server", "app", "tunnel", "workspace", "key", "saving", "source")
 save_now <- function(cl) {
-  if (is.null(cl$file)) return(invisible())
+  if (is.null(cl$file)) return(invisible(FALSE))
   ok <- tryCatch({
     tmp <- paste0(cl$file, ".tmp")
     saveRDS(mget(setdiff(ls(cl, all.names = TRUE), NOT_SAVED), envir = cl), tmp)
     file.rename(tmp, cl$file)
   }, error = function(e) FALSE, warning = function(w) FALSE)
   if (!isTRUE(ok)) warning("the session could not be saved to ", cl$file, call. = FALSE)
-  invisible()
+  invisible(isTRUE(ok))
 }
 save_soon <- function(cl) {
   if (is.null(cl$file) || isTRUE(cl$saving)) return(invisible())

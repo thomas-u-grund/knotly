@@ -51,7 +51,7 @@ They scan the code, tap their name and mark their others. No app and no account.
 ## Data
 
 Your computer runs the session. Phones and your computer talk through a relay; the content is encrypted with a key
-that is in the QR code and never reaches the relay. The relay sees session codes, IP addresses, times and message
+that is in the QR code and never reaches the relay. This covers what participants send and the answers they get; the page they first load and error replies are not encrypted, and a relay can hold back or repeat messages (it cannot read them, change them or send them to another place without it being noticed). The relay sees session codes, IP addresses, times and message
 sizes, and whoever controls it could alter the page it delivers. Tell participants what you collect and why, and
 check your university's rules before using the answers for research.
 

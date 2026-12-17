@@ -109,7 +109,7 @@ function createClass(cfg, saved, opts) {
   function student(sid) {
     if (typeof sid !== "string" || !/^[a-z0-9]{8,40}$/.test(sid)) return null;
     if (!has(c.students, sid)) {
-      if (Object.keys(c.students).length >= 500) return null;
+      if (Object.keys(c.students).length >= 2000) return null;
       c.students[sid] = {number: Object.keys(c.students).length + 1, text: null, view: null, final: false, me: null, node: null};
     }
     return c.students[sid];

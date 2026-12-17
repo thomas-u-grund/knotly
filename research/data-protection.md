@@ -13,6 +13,9 @@
 Messages between phones and the computer are encrypted with a key that is in the QR code and is not sent to the
 relay. The relay does see session codes, IP addresses, times and message sizes. It also delivers the page to the
 phones, so whoever controls it could change that page.
+What is encrypted is what participants send and the answers they get. The page they first load and error replies are
+not, and a relay can hold back or repeat messages; it cannot read or change them, or send them to another place, without it
+being noticed.
 
 The default relay is a Cloudflare Worker on a private account of the knotly author. Its session objects are bound to
 the European Union and request logs are switched off; Cloudflare, a US company, still processes the connections.

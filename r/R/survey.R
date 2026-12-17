@@ -59,12 +59,18 @@ knotly_survey_read <- function(x, respondent = NULL) {
   x <- as.character(x)
   if (!is.null(respondent) && length(respondent) != length(x)) stop("respondent needs one entry for each answer", call. = FALSE)
   answers <- lapply(x, function(s) {
-    a <- if (!is.na(s) && nzchar(s)) tryCatch(jsonlite::fromJSON(s, simplifyVector = FALSE), error = function(e) NULL)
-    if (is.list(a) && identical(as.integer(a$knotly), 1L)) a
+    a <- if (is.character(s) && !is.na(s) && nzchar(s)) tryCatch(jsonlite::fromJSON(s, simplifyVector = FALSE), error = function(e) NULL)
+    ok <- tryCatch(is.list(a) && !is.null(names(a)) && identical(as.integer(a$knotly), 1L), error = function(e) FALSE, warning = function(w) FALSE)
+    if (ok) {                                       # one odd answer must not spoil the others: keep only well-formed ties
+      good <- Filter(function(t) is.list(t) && length(t) >= 3L && all(vapply(t[1:3], function(z) is.character(z) && length(z) == 1L && !is.na(z), TRUE)) &&
+                       nzchar(t[[2]]) && t[[3]] %in% c("out", "in"), if (is.list(a$ties) && is.null(names(a$ties))) a$ties else list())
+      a$ties <- good
+      a
+    }
   })
   who <- vapply(seq_along(x), function(i) {
     given <- if (is.null(respondent)) "" else trimws(as.character(respondent[i]))
-    if (is.na(given) || !nzchar(given)) given <- answers[[i]]$me %||% ""
+    if (is.na(given) || !nzchar(given)) given <- one_str(answers[[i]]$me, 200L)
     if (nzchar(given)) given else paste("respondent", i)
   }, "")
   use <- which(!vapply(answers, is.null, TRUE))
@@ -73,6 +79,7 @@ knotly_survey_read <- function(x, respondent = NULL) {
   use <- use[!duplicated(who[use], fromLast = TRUE)]
   rows <- list()
   for (i in use) for (t in answers[[i]]$ties) {
+    if (identical(t[[2]], who[i])) next                # nobody is tied to themselves
     other <- if (isTRUE(answers[[i]]$free == 1)) paste(who[i], "/", t[[2]]) else t[[2]]
     out <- t[[3]] != "in"
     from <- if (out) who[i] else other; to <- if (out) other else who[i]
@@ -85,7 +92,7 @@ knotly_survey_read <- function(x, respondent = NULL) {
   edges <- data.frame(from = col("from", ""), to = col("to", ""), kind = col("kind", ""),
                       by_sender = col("by_sender", TRUE), by_receiver = col("by_receiver", TRUE))
   people <- unique(c(who[use], edges$from, edges$to))
-  at <- function(k) vapply(people, function(p) { i <- use[match(p, who[use])]; v <- if (!is.na(i)) answers[[i]][[k]]; if (length(v) && nzchar(v)) v else NA_character_ }, "")
+  at <- function(k) vapply(people, function(p) { i <- use[match(p, who[use])]; v <- if (!is.na(i)) answers[[i]][[k]]; if (length(v) == 1L && !is.list(v) && !is.na(v) && nzchar(as.character(v))) as.character(v) else NA_character_ }, "")
   vert <- data.frame(name = people, answered = people %in% who[use], consented_at = at("consent"), started_at = at("started"),
                      answered_at = at("at"), row.names = NULL)
   igraph::graph_from_data_frame(edges, directed = TRUE, vertices = vert)

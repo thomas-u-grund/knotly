@@ -53,3 +53,23 @@ test_that("one phone cannot lock out the others, but is slowed down itself", {
   knotly_stop(cl)
   expect_error(mk_session(mode = "shared", roster = c("A", "B"), pin = NA), "pin")
 })
+
+test_that("odd input to the functions is refused or tolerated, not half accepted", {
+  expect_error(mk_session(mode = "shared", roster = c("A", "B"), rounds = list(a = "x", a = "y")), "own name")
+  expect_error(mk_session(mode = "shared", roster = c("A", "B"), poll = 0), "poll")
+  expect_error(mk_session(mode = "shared", roster = c("A", "B"), codes = c(A = "X1", B = "X1")), "code")
+  cl <- mk_session(mode = "shared", roster = c("A", NA, "B"))
+  expect_equal(length(cl$nodes), 2L); knotly_stop(cl)
+  cl <- mk_session(mode = "shared", roster = c("A", "B"), consent = c("Hello", NA))
+  expect_equal(cl$consent, "Hello"); knotly_stop(cl)
+  g <- igraph::make_empty_graph(2, directed = FALSE); igraph::V(g)$name <- c("a", "b")
+  expect_equal(network::network.size(knotly_network(g)), 2)
+})
+
+test_that("one odd survey answer does not spoil the others", {
+  a <- c('{"knotly":1,"me":"A","at":5,"ties":[]}', '{"knotly":1,"me":"B","ties":"x"}', '{"knotly":1,"me":"C","ties":[["advice","A","out"],"x",[1,2,3]]}',
+         '{"knotly":[1],"me":"D"}', '{"knotly":1,"me":"E","ties":[["advice","E","out"]]}', "not json", NA)
+  g <- suppressWarnings(knotly_survey_read(a))
+  expect_s3_class(g, "igraph")
+  expect_equal(igraph::ecount(g), 1L)
+})

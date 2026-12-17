@@ -53,6 +53,7 @@ make_codes <- function(codes, roster) {
   } else {
     if (is.null(names(codes)) || !all(roster %in% names(codes))) stop("codes must give a code for every name of the roster (name = code)", call. = FALSE)
     x <- toupper(trimws(as.character(codes[roster])))
+    if (anyNA(x) || any(!nzchar(x)) || anyDuplicated(x)) stop("every name needs its own code, not empty", call. = FALSE)
   }
   stats::setNames(x, roster)
 }

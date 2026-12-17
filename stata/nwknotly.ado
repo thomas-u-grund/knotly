@@ -207,6 +207,10 @@ program define nwknotly, rclass
 	// ------------------------------------------------------------ write the session page
 	mata: st_local("id", _nwk_random("abcdefghijklmnopqrstuvwxyz0123456789", 12))
 	local dir `"`c(sysdir_personal)'"'
+	if substr(`"`dir'"', 1, 1) == "~" {               // a path set with ~ is not expanded by the shell commands below
+		local home : environment HOME
+		local dir `"`home'`=substr(`"`dir'"', 2, .)'"'
+	}
 	if !inlist(substr(`"`dir'"', -1, 1), "/", "\") local dir `"`dir'/"'
 	mata: _nwk_mkdir(st_local("dir") + "knotly")
 	local page `"`dir'knotly/knotly-`id'.html"'
@@ -384,7 +388,7 @@ program define _nwknotly_load, rclass
 	if `nS' {
 		tempfile consensus
 		mata: _nwk_consensus(st_local("consensus"))
-		local cname = substr("`name'_consensus", 1, 32)
+		local cname = substr("`name'", 1, 22) + "_consensus"       // a network name has at most 32 characters
 		capture nwname `cname'
 		if !_rc quietly nwdrop `cname'
 		quietly nwdraw using `"`consensus'"', name(`cname')
@@ -609,6 +613,7 @@ void _nwk_newest(string scalar folder, string scalar id)
 		t = 1
 		for (j = rows(L); j >= 1; j--) if (substr(L[j], 1, 2) == "V" + char(9)) {
 			t = strtoreal(substr(L[j], 3, .))
+			if (t >= .) t = 1                       // not a number: not the newest
 			break
 		}
 		if (t > best) {

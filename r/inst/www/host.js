@@ -31,7 +31,10 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       try { localStorage.setItem(store, snapshot()); }
-      catch (e) { console.warn("knotly: not saved", e); }
+      catch (e) {
+        console.warn("knotly: not saved", e);
+        say("This browser cannot keep the session any more (its storage is full). Save the results now, with Exit on the screen.");
+      }
     }, 500);
   };
 

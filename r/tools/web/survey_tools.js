@@ -62,7 +62,9 @@ function network(answers, ids) {
     seen.set(me, a);
   });
   seen.forEach((a, me) => Object.assign(person(me), {answered: 1, consented_at: a.consent || "", started_at: a.started || "", answered_at: a.at || ""}));
-  seen.forEach((a, me) => (a.ties || []).forEach(t => {
+  const wellFormed = (t, me) => Array.isArray(t) && t.length >= 3 && typeof t[0] === "string" && typeof t[1] === "string" && t[1] !== "" &&
+    t[1] !== me && (t[2] === "in" || t[2] === "out");        // one odd tie does not spoil the others
+  seen.forEach((a, me) => (Array.isArray(a.ties) ? a.ties : []).filter(t => wellFormed(t, me)).forEach(t => {
     const q = String(t[0]), other = a.free ? me + " / " + t[1] : String(t[1]);
     if (!kinds.includes(q)) kinds.push(q);
     person(other);
