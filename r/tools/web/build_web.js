@@ -115,7 +115,7 @@ ${script(read("qr.js"))}
 ${safe(read("host.js"))}
 </script>
 ${script(fs.readFileSync(path.join(__dirname, "setup.js"), "utf8"))}
-<p style="color:#6b7785;font:12px sans-serif;margin:24px 14px">knotly ${version}</p>
+<p id="ver" style="color:#6b7785;font:12px sans-serif;margin:24px 14px">knotly ${version}</p>
 </body></html>
 `;
 fs.writeFileSync(path.join(root, "..", "docs", "web", "index.html"), page);

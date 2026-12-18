@@ -132,6 +132,8 @@ function start(cfg) {
   HOST.config = cfg;
   $("setup").remove();
   $("class").style.display = "";
+  if ($("ver")) $("ver").remove();                  // the screen fills the window: no page scrolling that would push its buttons out of sight
+  document.documentElement.style.overflow = "hidden"; window.scrollTo(0, 0);
   const s = document.createElement("script");
   s.textContent = $("host").textContent;
   document.body.appendChild(s);

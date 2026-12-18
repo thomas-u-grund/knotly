@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.12.1] - 2026-12-18
+
+- Browser screen: the buttons at the top can no longer be pushed out of sight.
+
 ## [0.12.0] - 2026-12-18
 
 - Behind the gear of the browser screen: "Compare" for several questions, "Forget all names" for research, more numbers (mean degree, reciprocated ties, most chosen); `language(de)` also covers the drawing pages.

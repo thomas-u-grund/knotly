@@ -1,3 +1,7 @@
+# knotly 0.12.1
+
+* Web version: the buttons at the top of your screen were cut off when the page had scrolled by a few pixels (a footer line below the screen made the page taller than the window). The page no longer scrolls once the session runs.
+
 # knotly 0.12.0
 
 * Forget the names: `knotly_forget_names(cl)` in R, "Research: forget all names" behind the gear in the browser. Every name in the session becomes its ID (P01, P02, ...), codes and free text are dropped; for the end of a study, after the files and the key are saved.
