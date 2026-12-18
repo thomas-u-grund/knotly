@@ -40,7 +40,7 @@
 <h3>3. What you see</h3>
 <p>The same as with the whole list: the network builds up as people answer. Here eight people each named two or three others.</p>
 <p><img src="../img/help/web-t-run.png" alt="Your screen after eight people answered" loading="lazy"></p>
-<p class="note">Typing lets people recall names first, which is how name generators in surveys work. With two directions (such as "I support" and "supports me", which is what you get if you give no question) participants see the whole list instead, unless you choose "Always type". The limits (at most, at least) also work with the whole list: set "How participants choose people" to "From the whole list". In R: <code>max_ties</code>, <code>min_ties</code>, <code>pick = "type"</code>; in Stata: <code>maxties()</code>, <code>minties()</code>, <code>pick(type)</code>. With two labels (such as "I support" and "supports me") typing asks only the first.</p>
+<p class="note">Typing lets people recall names first, which is how name generators in surveys work. With two directions (you give two button texts, such as "I support" and "supports me") participants see the whole list instead, unless you choose "Always type". The limits (at most, at least) also work with the whole list: set "How participants choose people" to "From the whole list". In R: <code>max_ties</code>, <code>min_ties</code>, <code>pick = "type"</code>; in Stata: <code>maxties()</code>, <code>minties()</code>, <code>pick(type)</code>. With two labels (such as "I support" and "supports me") typing asks only the first.</p>
 
 <h2 id="roster">Session 2: a list of names</h2>
 <h3>1. Fill in the form</h3>
@@ -98,6 +98,7 @@ friends: Who are your friends?</code></pre>
 <p class="note">With the live view on, everybody can delete people and ties that others added. That is fine in a small group that trusts each other. For a large class, keep the default or use a list of names.</p>
 
 <h2 id="avatars">Avatars</h2>
+<p><img src="../img/avatars-screen.png" alt="Eight people shown as animals on your screen" loading="lazy"></p>
 <p>For a bit of fun, and a way to show somebody on the projector without a name: under <b>More options</b>, set <b>Avatars</b>. After they say who they are, every participant sees a grid of 40 pictures (animals and a cactus) and taps one. It then stands for them on your screen instead of the dot, and on their own phone, next to their name, so that they know who they are in the picture.</p>
 <ul>
 <li><b>Each one different:</b> a picture can be taken by one person only; a taken one is greyed out.</li>
@@ -105,6 +106,7 @@ friends: Who are your friends?</code></pre>
 <li>With names shown as stand-ins (P07) or not at all, the room sees only the avatars, and only you know who is who.</li>
 <li>The saved results have the variables <code>avatar</code> and <code>avatar_colour</code>. In R: <code>avatars = TRUE</code> or <code>"repeat"</code>; in Stata: <code>avatars(unique)</code> or <code>avatars(repeat)</code>.</li>
 </ul>
+<p><img src="../img/avatars-phone.png" alt="The grid of avatars on a phone" loading="lazy" class="phone"><img src="../img/avatars-phone2.png" alt="A phone after choosing the fox" loading="lazy" class="phone"></p>
 <p>Avatars work with a list of names and with the shared drawing where participants give their name.</p>
 
 <h2 id="screen">Your screen</h2>
