@@ -1,3 +1,7 @@
+# knotly 0.8.0
+
+* Show the result on the phones: in the gear menu of your screen, "Show result on phones". Finished participants then have a button "See the network" that shows the network once, with themselves marked (and their avatar). Names appear as on your screen. One request per tap, no refreshing.
+
 # knotly 0.7.0
 
 * Questions about each person a participant chooses (`tie_about`), such as tie strength or how they know each other. The answers are edge attributes: the choice and its position (`strength`, `strength_n`), which makes valued ties. Also in the web form and in Stata (`tieabout()`, variables in the frame `knotly_ties`).

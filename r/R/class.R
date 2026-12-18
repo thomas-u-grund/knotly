@@ -269,7 +269,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     file.path(tempdir(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
   cl$max_ties <- if (is.null(max_ties)) 0L else as.integer(max_ties)
-  cl$avatar_mode <- avatar_kind; cl$avatars <- list()
+  cl$avatar_mode <- avatar_kind; cl$avatars <- list(); cl$reveal <- FALSE
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
   cl$subset <- list()                # css random: by node id, whom the participant is asked about
@@ -423,6 +423,10 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       if (is.null(student(b$sid))) return(reply(400L, "{}"))
       return(json(avatar_choose(cl, b$sid, b$avatar)))
     }
+    if (list_mode && m == "POST" && p == paste0(sp, "/view")) {
+      if (is.null(student(b$sid))) return(reply(400L, "{}"))
+      return(json(roster_view(cl, b$sid)))
+    }
     if (list_mode && m == "POST" && p %in% paste0(sp, c("/join", "/report"))) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
@@ -466,11 +470,15 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       if (!is.null(cl$css) && grepl("view=consensus", q)) shared$ties <- consensus_ties(cl)
       if (mode == "shared") shared <- decorate(cl, shared, groups = grepl("groups=1", q))
       if (cl$show == "none" || (cl$show == "alias" && !grepl("real=1", q))) shared <- masked(cl, shared)
-      out <- list(open = cl$open, students = st, shared = shared)
+      out <- list(open = cl$open, reveal = isTRUE(cl$reveal), students = st, shared = shared)
       if (list_mode && (cl$show == "names" || grepl("people=1", q))) out$roster <- roster_status(cl)
       return(json(out))
     }
     if (m == "POST" && p == paste0(tp, "/send")) return(json(send_to_r(cl, b$merged)))       # your screen only
+    if (list_mode && m == "POST" && p %in% paste0(tp, c("/reveal", "/unreveal"))) {
+      cl$reveal <- endsWith(p, "/reveal")
+      return(json(list(reveal = cl$reveal)))
+    }
     if (m == "POST" && p %in% paste0(tp, c("/close", "/open"))) {
       cl$open <- endsWith(p, "/open")
       return(json(list(open = cl$open)))

@@ -202,6 +202,17 @@ function createClass(cfg, saved, opts) {
     tieAbout.forEach(a => { const v = tq && has(tq, a.name) ? String(tq[a.name]).trim().slice(0, 60) : ""; if (v && a.choices.includes(v)) out[a.name] = v; });
     return out;
   }
+  // the picture of the whole network for a phone, once, on request, when the teacher has shown the result
+  function rosterView(sid) {
+    const id = heldBy(sid);
+    if (!id || !c.reveal) return {wait: true};
+    const nodes = Object.keys(c.nodes).map(i => withAvatar(Object.assign({id: i}, c.nodes[i])))
+      .sort((p, q) => (p.x - q.x) || (p.y - q.y));
+    const at = new Map(nodes.map((v, i) => [v.id, i]));
+    return {wait: false,
+      nodes: nodes.map(v => Object.assign({x: v.x, y: v.y, name: show === "names" ? v.name : "", me: v.id === id}, v.avatar ? {avatar: v.avatar, avatar_colour: v.avatar_colour} : {})),
+      ties: rosterTies().map(t => ({a: at.get(t.a), b: at.get(t.b)}))};
+  }
   // a phone sends all its ties each time, so a lost or repeated request does no harm
   function report(sid, b) {
     const id = heldBy(sid);
@@ -384,7 +395,7 @@ function createClass(cfg, saved, opts) {
     if (css && q.view === "consensus") shared.ties = consensusTies();
     if (cfg.mode === "shared") shared = decorate(shared, q.groups === "1");
     if (show === "none" || show === "alias" && q.real !== "1") shared = masked(shared);
-    const out = {open: c.open, students: students, shared: shared};
+    const out = {open: c.open, reveal: !!c.reveal, students: students, shared: shared};
     if (listMode && (show === "names" || q.people === "1")) out.roster = rosterStatus();
     return out;
   }
@@ -394,7 +405,7 @@ function createClass(cfg, saved, opts) {
     const ok = x => ({status: 200, body: x}), bad = {status: 400, body: {}}, none = {status: 404, body: {}};
     if (!b || typeof b !== "object") return bad;
     if (cfg.pin) { const asked = pinCheck(b.sid, b.pin); if (asked) return ok(asked); }
-    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report") || avatarMode && path === "/avatar" ||
+    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report" || path === "/view") || avatarMode && path === "/avatar" ||
                   !listMode && path === "/join" && identify || !listMode && path === "/sync" && cfg.mode === "shared";
     if (!known) return none;
     const s = student(b.sid);
@@ -404,6 +415,7 @@ function createClass(cfg, saved, opts) {
       c.consented[b.sid] = now();
     }
     if (path === "/avatar") return ok(avatarChoose(b.sid, b.avatar));
+    if (path === "/view") return ok(rosterView(b.sid));
     if (path === "/draft") {
       if (typeof b.text === "string" && c.open) { s.text = drawingText(b.text); s.view = cleanView(b.view); s.final = b.final === true; }
       return ok({number: s.number, open: c.open});
@@ -575,6 +587,7 @@ function createClass(cfg, saved, opts) {
     },
     screen: screenState,
     setOpen(x) { c.open = !!x; },
+    setReveal(x) { c.reveal = !!x; },
     release: release,
     restore: restore,
     css: cssViews,

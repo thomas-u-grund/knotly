@@ -135,6 +135,7 @@
     const q = Object.fromEntries(u.searchParams), b = options && options.body ? JSON.parse(options.body) : {};
     const answer = (x, ok) => ({ok: ok !== false, status: ok === false ? 400 : 200, json: async () => x});
     if (path === "/state") return answer(JSON.parse(JSON.stringify(engine.screen(q))));
+    if (path === "/reveal" || path === "/unreveal") { engine.setReveal(path === "/reveal"); save(); return answer({reveal: path === "/reveal"}); }
     if (path === "/close" || path === "/open") { engine.setOpen(path === "/open"); save(); return answer({open: path === "/open"}); }
     if (path === "/release" || path === "/restore") {
       const ok = path === "/release" ? engine.release(b.name, b.keep === true) : engine.restore(b.name);

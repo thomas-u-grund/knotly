@@ -254,3 +254,18 @@ test("questions about each person chosen: answers kept, checked, and in the expo
   assert.ok(lines.find(l => /^B\t/.test(l)).endsWith("\t1"));
   assert.deepStrictEqual(cl.full({}).ties.map(t => [t.strength, t.strength_n]), [["weak", 1]]);
 });
+
+test("the result on the phones: nothing until the teacher shows it, then the picture without names if the screen has none", () => {
+  const cl = roster({roster: ["Ana", "Ben", "Cem"], show: "alias"});
+  call(cl, "/join", {sid: "aaaaaaaa0", name: "Ana"});
+  call(cl, "/report", {sid: "aaaaaaaa0", final: true, ties: [{other: "Ben", dir: "out", kind: 0}]});
+  assert.strictEqual(call(cl, "/view", {sid: "aaaaaaaa0"}).wait, true);
+  cl.setReveal(true);
+  const v = call(cl, "/view", {sid: "aaaaaaaa0"});
+  assert.strictEqual(v.wait, false);
+  assert.strictEqual(v.nodes.length, 3);
+  assert.deepStrictEqual(v.nodes.map(n => n.name), ["", "", ""]);
+  assert.strictEqual(v.nodes.filter(n => n.me).length, 1);
+  assert.strictEqual(v.ties.length, 1);
+  assert.strictEqual(call(cl, "/view", {sid: "zzzzzzzz9"}).wait, true);
+});

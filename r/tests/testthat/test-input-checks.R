@@ -181,3 +181,24 @@ test_that("tie_about: answers about each chosen person become edge attributes", 
   call("/report", sid = "aaaaaaaa1", final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 0, tq = list(strength = "enormous"))))
   expect_true(is.na(igraph::as_data_frame(knotly_collect(cl))$strength))
 })
+
+
+test_that("the result on the phones: only after the teacher shows it, names as on the screen", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben", "Lea"), show = "alias", host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  call <- function(what, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    r <- cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what), rook.input = list(read = function() body)))
+    jsonlite::fromJSON(r$body, simplifyVector = FALSE)
+  }
+  call("/join", sid = "aaaaaaaa1", name = "Mia")
+  call("/report", sid = "aaaaaaaa1", final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 0)))
+  expect_true(call("/view", sid = "aaaaaaaa1")$wait)
+  cl$reveal <- TRUE
+  v <- call("/view", sid = "aaaaaaaa1")
+  expect_false(v$wait)
+  expect_equal(length(v$nodes), 3); expect_equal(length(v$ties), 1)
+  expect_equal(unlist(lapply(v$nodes, `[[`, "name")), c("", "", ""))
+  expect_equal(sum(unlist(lapply(v$nodes, `[[`, "me"))), 1)
+})

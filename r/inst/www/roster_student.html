@@ -43,7 +43,7 @@
 </header>
 <div id="list"></div>
 <div id="draw"></div>
-<footer><div class="two"><button id="prev" style="display:none">Back</button><button id="next" class="on" style="display:none; flex:1">Next question</button><button id="step" style="display:none"></button><button id="unsure" style="display:none">Can't judge…</button><button id="done" class="on">I'm done</button></div></footer>
+<footer><div class="two"><button id="prev" style="display:none">Back</button><button id="next" class="on" style="display:none; flex:1">Next question</button><button id="step" style="display:none"></button><button id="unsure" style="display:none">Can't judge…</button><button id="done" class="on">I'm done</button><button id="see" style="display:none">See the network</button></div></footer>
 <script>
 "use strict";
 /*SEAL_JS*/
@@ -85,7 +85,7 @@ function withPin(send) {
 }
 const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body), path).then(sent => fetch(here + path, {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)})
   .then(r => { misses = r.status === 404 ? misses + 1 : 0; budget = r.status === 429; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
-const routes = {"/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report")), "/avatar": consentGate(sendTo("/avatar"))};
+const routes = {"/view": sendTo("/view"), "/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report")), "/avatar": consentGate(sendTo("/avatar"))};
 const avatar = avatarUI(D, body => post("/avatar", Object.assign({sid: sid}, body)), () => { if (typeof render === "function" && me) render(); });
 const post = (path, body) => routes[path](body);
 
@@ -144,6 +144,32 @@ function typeView(list, q, off) {
   } else make("p", {textContent: "That is all you can choose. Remove a name to choose another.", style: "color:#5b606b"}, list);
   if (D.showAll) make("button", {textContent: "Show everyone", className: "pick", style: "margin-top:12px", onclick: () => { showAll = true; render(); }}, list);
 }
+// the finished network, once, when the teacher shows it (one request per tap)
+let seeing = null;
+function look() {
+  seeing = {wait: true, busy: true}; render();
+  post("/view", {sid: sid}).then(r => { seeing = r; render(); }).catch(() => { seeing = {wait: true, error: true}; render(); });
+}
+function result(list) {
+  const r = seeing;
+  if (r.busy) { make("p", {textContent: "One moment…", style: "padding:14px"}, list); return; }
+  const back = make("button", {textContent: "Back to my answers", className: "pick", onclick: () => { seeing = null; render(); }}, list);
+  if (r.wait) { make("p", {textContent: r.error ? "No connection. Try again." : "Your teacher has not shown the result yet. Try again in a moment.", style: "padding:14px"}, list);
+    make("button", {textContent: "Try again", className: "pick", onclick: look}, list); return; }
+  const xs = r.nodes.map(v => v.x), ys = r.nodes.map(v => v.y), x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
+  const w = Math.max(Math.max.apply(null, xs) - x0, 1), h = Math.max(Math.max.apply(null, ys) - y0, 1), size = Math.min(window.innerWidth, 720) - 24, pad = 30;
+  const at = v => [pad + (v.x - x0) / w * (size - 2 * pad), pad + (v.y - y0) / h * (size - 2 * pad)];
+  const s = svgel("svg", {width: size, height: size, style: "display:block; margin:8px auto"}, list);
+  r.ties.forEach(t => { const a = at(r.nodes[t.a]), b = at(r.nodes[t.b]), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+    const e = [b[0] - ux * 14, b[1] - uy * 14];
+    svgel("line", {x1: a[0] + ux * 14, y1: a[1] + uy * 14, x2: e[0] - ux * 5, y2: e[1] - uy * 5, stroke: "#9aa3ad", "stroke-width": 1.5}, s);
+    svgel("polygon", {points: `${e} ${e[0] - ux * 7 - uy * 4},${e[1] - uy * 7 + ux * 4} ${e[0] - ux * 7 + uy * 4},${e[1] - uy * 7 - ux * 4}`, fill: "#9aa3ad"}, s); });
+  r.nodes.forEach(v => { const p = at(v);
+    if (v.avatar) { svgel("circle", {cx: p[0], cy: p[1], r: 15, fill: "#fff", stroke: v.me ? "#0000ff" : D.avatarRing ? "#ccc" : "#d5dbe1", "stroke-width": v.me ? 4 : 2}, s);
+      const t = svgel("text", {x: p[0], y: p[1] + 7, "text-anchor": "middle", "font-size": 20}, s); t.textContent = v.avatar; }
+    else svgel("circle", {cx: p[0], cy: p[1], r: 10, fill: v.me ? "#0000ff" : "#ff0000", stroke: v.me ? "#1d2733" : "none", "stroke-width": 3}, s);
+    if (v.name || v.me) { const t = svgel("text", {x: p[0], y: p[1] + 29, "text-anchor": "middle", "font-size": 11, fill: "#1d2733"}, s); t.textContent = v.me ? "you" : v.name; } });
+}
 function render() {
   $("note").textContent = note();
   $("q").textContent = !me ? (D.question || "") : drawing ? D.cssQuestion || "As you see it: " + D.rounds[kind - 1] : D.rounds ? kind + "/" + D.rounds.length + ": " + D.rounds[kind - 1] : (D.question || "");
@@ -155,7 +181,7 @@ function render() {
   const list = $("list"), q = $("search").value.trim().toLowerCase(), off = !open || gone;
   list.textContent = "";
   $("kinds").textContent = "";
-  document.querySelector("footer").style.display = me && !off ? "block" : "none";
+  document.querySelector("footer").style.display = me && !off && !seeing ? "block" : "none";
   const names = roster.filter(n => n !== me && n.toLowerCase().includes(q));
   $("search").style.display = me && (drawing || aboutOnly) ? "none" : "";
   $("draw").style.display = me && drawing ? "block" : "none";
@@ -164,6 +190,7 @@ function render() {
   $("step").textContent = drawing ? (D.css === "full" ? "About me" : "Back to my ties") : D.css === "full" ? "Next: the drawing" : "Next: the others";
   if (aboutOnly && me) { $("q").textContent = "About you"; $("prev").style.display = $("next").style.display = "none"; }
   $("done").style.display = (D.css && !drawing) || !last ? "none" : "";         // not before the drawing was seen
+  $("see").style.display = me && done && changes === sentAt && last ? "" : "none";
   $("step").style.flex = drawing ? "" : "1";
   $("unsure").style.display = me && drawing ? "" : "none";
   $("unsure").className = marking ? "on" : "";
@@ -180,6 +207,7 @@ function render() {
     });
     return;
   }
+  if (seeing) { $("search").style.display = "none"; $("draw").style.display = "none"; list.style.display = "block"; result(list); return; }
   if (aboutOnly) { questions(list); return; }
   if (!D.rounds || drawing) D.kinds.forEach((k, i) => make("button", {textContent: k, className: kind === i + 1 ? "on" : "", onclick: () => { kind = i + 1; render(); }}, $("kinds")));
   if (drawing) { draw(); return; }
@@ -326,6 +354,7 @@ function send() {
 $("title").textContent = D.title;
 $("search").addEventListener("input", render);
 $("done").addEventListener("click", () => { done = true; changed(0); });
+$("see").addEventListener("click", look);
 $("step").addEventListener("click", () => { drawing = !drawing; marking = false; picked = null; done = false; render(); window.scrollTo(0, 0); });
 $("next").addEventListener("click", () => { kind++; done = false; render(); window.scrollTo(0, 0); });
 $("prev").addEventListener("click", () => { kind--; render(); window.scrollTo(0, 0); });

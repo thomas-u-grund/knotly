@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.0] - 2026-12-18
+
+- Show result on phones (button on the screen).
+
 ## [0.7.0] - 2026-12-18
 
 - tieabout(): questions about each person chosen; the answers are variables in the frame knotly_ties.

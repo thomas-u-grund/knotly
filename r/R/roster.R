@@ -138,6 +138,21 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
   list(open = cl$open)
 }
 
+# what a phone sees when the teacher has shown the result: the picture of the whole network, once, on request.
+# Names only as the screen shows them; the order of the people says nothing (sorted by place).
+roster_view <- function(cl, sid) {
+  id <- held_by(cl, sid)
+  if (is.null(id) || !isTRUE(cl$reveal)) return(list(wait = TRUE))
+  nodes <- unname(lapply(cl$nodes, function(v) with_avatar(cl, v)))
+  o <- order(vapply(nodes, function(v) v$x, 1), vapply(nodes, function(v) v$y, 1))
+  nodes <- nodes[o]
+  ids <- vapply(nodes, function(v) v$id, "")
+  list(wait = FALSE,
+       nodes = lapply(nodes, function(v) c(list(x = v$x, y = v$y, name = if (cl$show == "names") v$name else "", me = identical(v$id, id)),
+                                           if (!is.null(v$avatar)) list(avatar = v$avatar, avatar_colour = v$avatar_colour))),
+       ties = lapply(roster_ties(cl), function(t) list(a = match(t$a, ids) - 1L, b = match(t$b, ids) - 1L)))
+}
+
 roster_status <- function(cl) lapply(unname(cl$nodes), function(v)
   list(name = v$name, claimed = !is.null(cl$claimed[[v$id]]), done = isTRUE(cl$reports[[v$id]]$done),
        aside = length(cl$aside[[v$name]]) > 0))

@@ -157,6 +157,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
       <button id="names" title="show the names on the picture">Names</button>
       <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
       <button id="people" style="display:none" title="who has joined; release a name">Who joined</button>
+      <button id="reveal" style="display:none" title="participants can look at the finished network on their phone (one picture each, when they tap the button)">Show result on phones</button>
       <button id="hide" title="hide the drawings; the code and the counts stay">Hide live view</button>
     </div>
   </span>
@@ -552,7 +553,8 @@ function render() {
     const joined = st.shared.nodes.filter(n => n.student).length;
     c.innerHTML = `<b>${joined}</b> joined`;
   } else c.innerHTML = `<b>${st.students.length}</b> drawing`;
-  if (T.roster) document.getElementById("people").style.display = "";
+  if (T.roster) { document.getElementById("people").style.display = ""; document.getElementById("reveal").style.display = ""; }
+  document.getElementById("reveal").classList.toggle("on", !!st.reveal);
   if (st.roster) showPeople(st.roster);
   document.getElementById("close").title = open ? "Close entries: nobody can change anything any more" : "Entries are closed. Click to reopen.";
   document.getElementById("close").classList.toggle("on", !open);
@@ -1246,6 +1248,9 @@ document.getElementById("hide").addEventListener("click", () => { hidden = !hidd
 document.getElementById("freeze").addEventListener("click", () => { frozen = !frozen; snap = last; document.body.classList.toggle("freeze", frozen); toggle("freeze", frozen); render(); });
 document.getElementById("names").addEventListener("click", () => { names = !names; toggle("names", names); render(); });
 toggle("names", names);
+document.getElementById("reveal").addEventListener("click", () => {
+  fetch(T.base + (last && last.reveal ? "/unreveal" : "/reveal"), {method: "POST"}).then(poll);
+});
 document.getElementById("close").addEventListener("click", () => {
   if (open && !confirm("Close entries? Nobody can change their drawing any more (you can reopen).")) return;
   fetch(T.base + (open ? "/close" : "/open"), {method: "POST"}).then(poll);
