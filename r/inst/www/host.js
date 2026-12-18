@@ -23,6 +23,7 @@
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(store)); } catch (e) { saved = null; }
   const engine = knotlyEngine.createClass(cfg, saved ? saved.state : HOST.restore);
+  const avatarList = cfg.student && cfg.student.avatars ? {avatarList: engine.avatarList} : {};       // the list the phones choose from
   let tunnel = saved && saved.tunnel;
   const key = saved && saved.key ? bytes(saved.key) : crypto.getRandomValues(new Uint8Array(32));
   let timer = 0;
@@ -80,11 +81,11 @@
     const url = relay + "/c/" + tunnel.code + "#k=" + base64url;
     const shared = {code: tunnel.code, sealed: true};
     if (cfg.mode === "shared" && (cfg.roster || []).length) {
-      const D = Object.assign({}, cfg.student, shared);
+      const D = Object.assign({}, cfg.student, shared, avatarList);
       let page = fill(HOST.templates.roster, "/*SEAL_JS*/", HOST.templates.seal);
       studentPage = fill(page, "/*ROSTER_DATA*/", "const D = " + scripted(D) + ";");
     } else {
-      const DATA = Object.assign({}, cfg.page, {classmode: Object.assign({}, cfg.student, shared)});
+      const DATA = Object.assign({}, cfg.page, {classmode: Object.assign({}, cfg.student, shared, avatarList)});
       let page = fill(HOST.templates.draw, "/*NWDRAW_DATA*/", "const DATA = " + scripted(DATA) + ";");
       studentPage = fill(page, "/*NWDRAW_CLASS*/", HOST.templates.seal + "\n" + HOST.templates.classStudent);
     }

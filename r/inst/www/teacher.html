@@ -225,6 +225,7 @@ if (T.mode !== "ego") {                                  // title, code, address
 // a drawing: positions upwards; a map from -100 to 100 around "you"
 const sizes = {node: 1, label: 1};
 try { Object.assign(sizes, JSON.parse(localStorage.getItem("knotly-sizes") || "{}")); } catch (e) { /* the usual sizes */ }
+const AVATAR_RING = ["", "#ff8f00", "#1e66f5", "#2ea043", "#a855f7", "#e11d48", "#0891b2", "#854d0e"];
 function picture(view, big) {
   const s = el("svg", {});
   const P = view.nodes.map(n => ({x: n[0], y: -n[1]}));
@@ -289,7 +290,7 @@ function picture(view, big) {
     if (view.directed) lines.get(key)[t[1] === j ? "toJ" : "toI"] = true;
   });
   const head = Math.max(r * .95, lw * 4), gap = Math.max(lw * 1.5, r * .3);
-  const edge = k => { const nd = view.nodes[k]; return r * (nd[7] || 1) * (nd[6] ? 1.55 : 1) + gap; };
+  const edge = k => { const nd = view.nodes[k]; return r * (nd[7] || 1) * (nd[8] ? 1.45 : nd[6] ? 1.55 : 1) + gap; };
   lines.forEach((l, key) => {
     const a = P[l.i], b = P[l.j], len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
     const all = pairs.get(l.pair), off = (all.indexOf(key) - (all.length - 1) / 2) * Math.max(lw * 3, head * 1.15);
@@ -309,13 +310,20 @@ function picture(view, big) {
   view.nodes.forEach((nd, i) => {
     const p = P[i], col = typeof nd[2] === "string" ? nd[2] : nd[2] === 0 ? "#a0aec0" : T.colors[((nd[2] || 1) - 1) % T.colors.length], sh = nd[3];
     const r0 = r; r = r0 * (nd[7] || 1);
-    if (sh === 2) el("rect", {x: p.x - r * .85, y: p.y - r * .85, width: r * 1.7, height: r * 1.7, fill: col}, s);
+    if (nd[8]) {                                             // an avatar instead of the shape; a ring of its own colour if somebody else has the same
+      const k = nd[9] || 0, ring = k > 0 ? AVATAR_RING[k % 8] : "#d3dae1";
+      el("circle", {cx: p.x, cy: p.y, r: r * 1.35, fill: "#fff", stroke: ring, "stroke-width": lw * (k > 0 ? 2.4 : 1)}, s);
+      const e = el("text", {x: p.x, y: p.y, "text-anchor": "middle", "dominant-baseline": "central", "font-size": r * 1.9}, s);
+      e.textContent = nd[8];
+      if (k > 0) { const n = el("text", {x: p.x + r * 1.25, y: p.y - r * 1.05, "text-anchor": "middle", "dominant-baseline": "central", "font-size": r * .8, "font-weight": 700, fill: ring}, s); n.textContent = String(k + 1); }
+    }
+    else if (sh === 2) el("rect", {x: p.x - r * .85, y: p.y - r * .85, width: r * 1.7, height: r * 1.7, fill: col}, s);
     else if (sh === 3) el("polygon", {points: `${p.x},${p.y - r * 1.1} ${p.x + r},${p.y + r * .75} ${p.x - r},${p.y + r * .75}`, fill: col}, s);
     else if (sh === 4) el("polygon", {points: `${p.x},${p.y - r * 1.2} ${p.x + r * 1.2},${p.y} ${p.x},${p.y + r * 1.2} ${p.x - r * 1.2},${p.y}`, fill: col}, s);
     else el("circle", {cx: p.x, cy: p.y, r: r, fill: col}, s);
-    if (nd[6]) el("circle", {cx: p.x, cy: p.y, r: r * 1.55, fill: "none", stroke: "#1d2733", "stroke-width": lw}, s);   // a student of the class
+    if (nd[6] && !nd[8]) el("circle", {cx: p.x, cy: p.y, r: r * 1.55, fill: "none", stroke: "#1d2733", "stroke-width": lw}, s);   // a student of the class
     if (names && nd[5]) {
-      const t = el("text", {x: p.x, y: p.y + r * (nd[6] ? 1.55 : 1) + font * .95, "text-anchor": "middle", "font-size": font, fill: "#1d2733"}, s);
+      const t = el("text", {x: p.x, y: p.y + r * (nd[8] ? 1.4 : nd[6] ? 1.55 : 1) + font * .95, "text-anchor": "middle", "font-size": font, fill: "#1d2733"}, s);
       t.textContent = nd[5];
     }
     r = r0;
@@ -732,7 +740,7 @@ function network(st) {
   const from = nodes.map((v, i) => dragging === v.id || !onScreen.has(v.id) ? goal[i] : onScreen.get(v.id));
   const view = {consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
   const paint = at => {
-    view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], look.colour[i], look.shape[i], 0, v.name, v.student ? 1 : 0, look.size[i]]);
+    view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], look.colour[i], look.shape[i], 0, v.name, v.student ? 1 : 0, look.size[i], v.avatar || "", v.avatar_colour || 0]);
     nodes.forEach((v, i) => onScreen.set(v.id, at[i]));
     const svg = picture(view, true);
     svg.style.height = height + "px"; svg.style.touchAction = "none";
@@ -1028,8 +1036,9 @@ function exported(what) {
   const at = new Map(people.map((v, i) => [v.id, i]));
   const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b));
   const kind = t => (T.kinds || [])[t.kind - 1] || "";
-  const answers = (ego ? ["participant"] : (T.about || []).map(a => a.name)).filter(k => people.some(v => v.about && v.about[k]));
-  const answer = (v, k) => (v.about && v.about[k]) || "";
+  const answers = (ego ? ["participant"] : (T.about || []).map(a => a.name)).filter(k => people.some(v => v.about && v.about[k]))
+    .concat(people.some(v => v.avatar) ? ["avatar", "avatar_colour"] : []);
+  const answer = (v, k) => k === "avatar" || k === "avatar_colour" ? (v[k] === undefined ? "" : String(v[k])) : (v.about && v.about[k]) || "";
   // a cell that starts like a formula would be run by a spreadsheet
   const cell = x => { const number = typeof x === "number"; x = String(x); if (!number && /^[=+\-@]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const csv = rows => "\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n") + "\r\n";

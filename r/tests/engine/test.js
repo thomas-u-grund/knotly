@@ -211,3 +211,32 @@ test("max_ties keeps the first people per question and direction", () => {
   assert.strictEqual(ties.length, 3);                         // two "out" ties and one "in" tie
   assert.ok(!ties.some(t => t[1] === "p4" && t[0] === "p1"));
 });
+
+test("avatars: unique, rings when repeated, only the list, freed on release", () => {
+  const cl = roster({roster: ["Ana", "Ben", "Cem"], student: {avatars: "unique"}});
+  ["Ana", "Ben", "Cem"].forEach((n, i) => call(cl, "/join", {sid: "aaaaaaaa" + i, name: n}));
+  const pick = (i, a) => call(cl, "/avatar", {sid: "aaaaaaaa" + i, avatar: a});
+  const fox = cl.avatarList[0], panda = cl.avatarList[1];
+  assert.strictEqual(pick(0, fox).ok, true);
+  const r = pick(1, fox); assert.match(r.error, /taken/); assert.ok(r.avatarsTaken.includes(fox));
+  assert.match(pick(1, "x").error, /Please choose/);
+  assert.strictEqual(pick(1, panda).ok, true);
+  assert.strictEqual(call(cl, "/join", {sid: "aaaaaaaa0"}).avatar, fox);
+  assert.deepStrictEqual(cl.screen({}).shared.nodes.map(v => v.avatar).slice(0, 2), [fox, panda]);
+  cl.release("Ana");
+  assert.strictEqual(pick(2, fox).ok, true);
+  const many = roster({roster: ["Ana", "Ben", "Cem"], student: {avatars: "repeat"}});
+  ["Ana", "Ben", "Cem"].forEach((n, i) => call(many, "/join", {sid: "aaaaaaaa" + i, name: n}));
+  const ks = [0, 1, 2].map(i => call(many, "/avatar", {sid: "aaaaaaaa" + i, avatar: fox}).avatarColour);
+  assert.deepStrictEqual(ks, [0, 1, 2]);
+  assert.strictEqual(roster({}).student("/avatar", {sid: "aaaaaaaa0", avatar: fox}).status, 404);      // not used: no such route
+});
+
+test("avatars are in the file for Stata and in the research table", () => {
+  const cl = roster({roster: ["Ana", "Ben"], student: {avatars: "repeat"}});
+  ["Ana", "Ben"].forEach((n, i) => { call(cl, "/join", {sid: "aaaaaaaa" + i, name: n}); call(cl, "/avatar", {sid: "aaaaaaaa" + i, avatar: cl.avatarList[3]}); });
+  const lines = cl.stata().split("\n");
+  assert.ok(lines.find(l => /^A\t/.test(l)).endsWith("avatar\tavatar_colour"));
+  assert.deepStrictEqual(lines.filter(l => /^N\t/.test(l)).map(l => l.split("\t").slice(-2)), [[cl.avatarList[3], "0"], [cl.avatarList[3], "1"]]);
+  assert.deepStrictEqual(cl.full({}).respondents.map(r => [r.avatar, r.avatar_colour]), [[cl.avatarList[3], 0], [cl.avatarList[3], 1]]);
+});

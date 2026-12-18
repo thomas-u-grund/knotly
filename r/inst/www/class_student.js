@@ -41,14 +41,15 @@ function startClass() {
   const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body), path).then(sent => fetch(here + path, {method: "POST", cache: "no-store",
     headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)})
     .then(r => { misses = r.status === 404 ? misses + 1 : 0; budget = r.status === 429; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
-  const routes = {"/join": consentGate(sendTo("/join")), "/draft": consentGate(sendTo("/draft")), "/sync": consentGate(sendTo("/sync"))};
+  const routes = {"/join": consentGate(sendTo("/join")), "/draft": consentGate(sendTo("/draft")), "/sync": consentGate(sendTo("/sync")), "/avatar": consentGate(sendTo("/avatar"))};
   const post = (path, body) => routes[path](body);
+  const avatar = avatarUI(C, body => post("/avatar", Object.assign({sid: sid}, body)), () => info());
   const esc = t => String(t).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
   const HOW = "<b>Tap</b> empty space to add a person and type the name. <b>Drag</b> from the small circle to another person" +
     " to tie them. <b>Tap a line twice</b> to remove it. Drag a person to move them." + (isMap ? " Everybody you add is tied to <b>you</b>." : "") + (C.askName ? " Write names the same way as your own." : "");
   function info() {
     if (wire.problem) { bar.innerHTML = "<b>" + wire.problem + "</b>"; return; }
-    const who = me ? "You are <b>" + esc(me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
+    const who = me ? "You are <b>" + esc(avatar.text() + me) + "</b>. " : number ? "You are <b>#" + number + "</b>. " : "";
     if (gone) { bar.innerHTML = who + "<b>This session has ended.</b> Thank you!"; return; }
     if (!open) { bar.innerHTML = who + "<b>Entries are closed.</b> Thank you!"; return; }
     if (noPin) { bar.innerHTML = who + "<b>A PIN is needed.</b> <a href=\"#\" onclick=\"location.reload();return false\">Tap here to enter it</a>."; return; }
@@ -69,6 +70,7 @@ function startClass() {
     if (r.number) number = r.number;
     if (r.me) me = r.me;
     open = !!r.open;
+    avatar.update(r);
     info(); lock();
   }
   function fail() { lost++; info(); }

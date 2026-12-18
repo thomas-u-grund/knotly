@@ -24,12 +24,21 @@ function createClass(cfg, saved, opts) {
   const css = listMode && cfg.css || null, cssSize = Math.max(2, cfg.cssSize || 8);
   const oneWay = listMode && list(cfg.labels).length === 1;
   const show = cfg.show || "names";
+  // avatars: an emoji of this list stands for a person on the screen (the same list as in the R package); the same one
+  // can be held by AVATAR_RINGS people, told apart by the colour of a ring
+  const AVATARS = ["\u{1F98A}", "\u{1F43C}", "\u{1F428}", "\u{1F981}", "\u{1F42F}", "\u{1F438}", "\u{1F435}", "\u{1F427}",
+    "\u{1F989}", "\u{1F984}", "\u{1F419}", "\u{1F98B}", "\u{1F422}", "\u{1F42C}", "\u{1F992}", "\u{1F993}",
+    "\u{1F418}", "\u{1F994}", "\u{1F41D}", "\u{1F41E}", "\u{1F980}", "\u{1F433}", "\u{1F99C}", "\u{1F9A9}",
+    "\u{1F430}", "\u{1F43B}", "\u{1F436}", "\u{1F431}", "\u{1F42D}", "\u{1F439}", "\u{1F437}", "\u{1F42E}",
+    "\u{1F414}", "\u{1F986}", "\u{1F985}", "\u{1F43A}", "\u{1F99D}", "\u{1F40C}", "\u{1F420}", "\u{1F335}"];
+  const AVATAR_RINGS = 8;
+  const avatarMode = cfg.student && (cfg.student.avatars === "unique" || cfg.student.avatars === "repeat") && (listMode || identify) ? cfg.student.avatars : "";
 
   // ---------------------------------------------------------------- the state
   const c = saved ? JSON.parse(JSON.stringify(saved)) : {
     open: true, students: {}, nodes: {}, ties: {}, claimed: {}, reports: {}, aside: {}, subset: {}, first: {},
-    alias: {}, passed: [], wrong: {}, consented: {}, joined: {}, v: 0, codes: null};
-  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "consented", "joined"].forEach(k => { c[k] = revive(c[k]); });
+    alias: {}, passed: [], wrong: {}, consented: {}, joined: {}, avatars: {}, v: 0, codes: null};
+  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "consented", "joined", "avatars"].forEach(k => { c[k] = revive(c[k]); });
 
   if (!saved && listMode) {
     const n = roster.length;
@@ -53,6 +62,27 @@ function createClass(cfg, saved, opts) {
 
   const rosterId = name => Object.keys(c.nodes).find(i => c.nodes[i].name === name) || null;
   const heldBy = sid => Object.keys(c.claimed).find(i => c.claimed[i] === sid) || null;
+  // what a phone needs to know: its own avatar and the ones it cannot choose
+  function avatarInfo(sid) {
+    if (!avatarMode) return {};
+    const id = heldBy(sid), mine = id && c.avatars[id], held = Object.keys(c.avatars).filter(i => i !== id).map(i => c.avatars[i].a);
+    const gone = avatarMode === "unique" ? Array.from(new Set(held)) : AVATARS.filter(a => held.filter(h => h === a).length >= AVATAR_RINGS);
+    return {avatar: mine ? mine.a : undefined, avatarColour: mine ? mine.k : undefined, avatarsTaken: gone};
+  }
+  function avatarChoose(sid, emoji) {
+    const id = heldBy(sid);
+    if (!avatarMode) return {error: "Avatars are not used in this session."};
+    if (!id) return {error: "Say who you are first."};
+    if (!c.open) return {error: "Entries are closed."};
+    if (typeof emoji !== "string" || !AVATARS.includes(emoji)) return {error: "Please choose one of the avatars."};
+    const others = Object.keys(c.avatars).filter(i => i !== id).map(i => c.avatars[i]).filter(a => a.a === emoji);
+    if ((avatarMode === "unique" && others.length) || others.length >= AVATAR_RINGS) return Object.assign({error: "That avatar is taken. Please choose another."}, avatarInfo(sid));
+    const used = new Set(others.map(a => a.k));
+    let k = 0; while (used.has(k)) k++;
+    c.avatars[id] = {a: emoji, k: k};
+    c.v++;
+    return Object.assign({ok: true}, avatarInfo(sid));
+  }
   const nameOf = id => c.nodes[id].name;
 
   // all reported ties: one per from, to and kind, with who reported it
@@ -142,7 +172,7 @@ function createClass(cfg, saved, opts) {
         ties: r.ties.map(t => ({other: nameOf(t.other), dir: t.dir, kind: t.kind})),
         css: list(r.css).map(t => ({from: nameOf(t.from), to: nameOf(t.to), kind: t.kind})),
         unsure: list(r.unsure).map(nameOf),
-        subset: css === "random" ? cssSubset(id).map(nameOf) : undefined};
+        subset: css === "random" ? cssSubset(id).map(nameOf) : undefined, ...avatarInfo(sid)};
     };
     if (mine) return state(mine);                                  // one phone, one name, until you release it
     const given = str(code).trim().toUpperCase();
@@ -207,6 +237,7 @@ function createClass(cfg, saved, opts) {
     if (!id) return false;
     delete c.claimed[id];
     delete c.joined[id];
+    delete c.avatars[id];
     if (!keep && c.reports[id]) { (c.aside[name] = c.aside[name] || []).push(c.reports[id]); delete c.reports[id]; }
     return true;
   }
@@ -220,7 +251,8 @@ function createClass(cfg, saved, opts) {
   }
 
   // ---------------------------------------------------------------- one network drawn together on a canvas
-  const sharedState = () => ({nodes: Object.values(c.nodes).map(v => Object.assign({student: !!c.claimed[v.id]}, v)),
+  const withAvatar = v => c.avatars[v.id] ? Object.assign(v, {avatar: c.avatars[v.id].a, avatar_colour: c.avatars[v.id].k}) : v;
+  const sharedState = () => ({nodes: Object.values(c.nodes).map(v => withAvatar(Object.assign({student: !!c.claimed[v.id]}, v))),
                               ties: Object.values(c.ties)});
   function canvasJoin(sid, s, name) {
     name = cut(String(name).replace(/[\t\r\n]+/g, " ").trim(), 60);
@@ -238,7 +270,7 @@ function createClass(cfg, saved, opts) {
     }
     if (s.node && s.node !== id) delete c.claimed[s.node];
     c.claimed[id] = sid; s.me = c.nodes[id].name; s.node = id; c.v++;
-    return {number: s.number, open: c.open, me: s.me};
+    return Object.assign({number: s.number, open: c.open, me: s.me}, avatarInfo(sid));
   }
   function applyOp(op, by) {
     if (!op || typeof op !== "object") return;
@@ -334,7 +366,7 @@ function createClass(cfg, saved, opts) {
     const open = new Set(about.filter(x => !x.choices.length).map(x => x.name));       // free text could give names away
     const nodes = shared.nodes.map((v, i) => {
       const out = {id: a[i], name: show === "none" ? "" : a[i]};
-      ["group", "shape", "x", "y", "student", "grp"].forEach(k => { if (v[k] !== undefined) out[k] = v[k]; });
+      ["group", "shape", "x", "y", "student", "grp", "avatar", "avatar_colour"].forEach(k => { if (v[k] !== undefined) out[k] = v[k]; });
       if (v.about) { out.about = {}; Object.keys(v.about).forEach(k => { if (!open.has(k)) out.about[k] = v.about[k]; }); }
       return out;
     }).sort((x, y) => x.id < y.id ? -1 : 1);
@@ -356,7 +388,7 @@ function createClass(cfg, saved, opts) {
     const ok = x => ({status: 200, body: x}), bad = {status: 400, body: {}}, none = {status: 404, body: {}};
     if (!b || typeof b !== "object") return bad;
     if (cfg.pin) { const asked = pinCheck(b.sid, b.pin); if (asked) return ok(asked); }
-    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report") ||
+    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report") || avatarMode && path === "/avatar" ||
                   !listMode && path === "/join" && identify || !listMode && path === "/sync" && cfg.mode === "shared";
     if (!known) return none;
     const s = student(b.sid);
@@ -365,13 +397,14 @@ function createClass(cfg, saved, opts) {
       if (b.consent !== true) return ok({open: c.open, consent: cfg.consent});
       c.consented[b.sid] = now();
     }
+    if (path === "/avatar") return ok(avatarChoose(b.sid, b.avatar));
     if (path === "/draft") {
       if (typeof b.text === "string" && c.open) { s.text = drawingText(b.text); s.view = cleanView(b.view); s.final = b.final === true; }
       return ok({number: s.number, open: c.open});
     }
     if (listMode) return ok(path === "/join" ? join(b.sid, b.name, b.code) : report(b.sid, b));
     if (path === "/join") {
-      if (b.name === undefined || b.name === null) return ok({number: s.number, open: c.open, me: s.me});
+      if (b.name === undefined || b.name === null) return ok(Object.assign({number: s.number, open: c.open, me: s.me}, avatarInfo(b.sid)));
       if (!c.open) return ok({error: "Entries are closed.", open: false});
       return ok(canvasJoin(b.sid, s, b.name));
     }
@@ -380,7 +413,7 @@ function createClass(cfg, saved, opts) {
       c.v++;
     }
     if (identify && !s.me) return ok({number: s.number, open: c.open});
-    const out = {number: s.number, open: c.open, v: c.v, me: s.me};
+    const out = Object.assign({number: s.number, open: c.open, v: c.v, me: s.me}, avatarInfo(b.sid));
     const liveMax = cfg.student && Number(cfg.student.live) > 0 ? Number(cfg.student.live) : 0;
     if (liveMax) out.live = s.number <= liveMax;                    // a live view for the first phones only
     if (b.quiet !== true && (Number(b.since) !== c.v || b.since === undefined || b.since === null)) out.state = sharedState();
@@ -415,8 +448,10 @@ function createClass(cfg, saved, opts) {
     const who = dict();
     Object.values(c.students).forEach(s => { if (s.me) who[s.number] = s.me; });
     const answers = about.map(a => a.name);
-    const columns = listMode ? answers.concat(["answered", "done", "consented_at", "joined_at", "answered_at"]) : attrs.concat(identify ? ["added_by"] : []);
+    const more = avatarMode ? ["avatar", "avatar_colour"] : [];
+    const columns = (listMode ? answers.concat(["answered", "done", "consented_at", "joined_at", "answered_at"]) : attrs.concat(identify ? ["added_by"] : [])).concat(more);
     const value = (v, k) => {
+      if (k === "avatar" || k === "avatar_colour") return c.avatars[v.id] ? (k === "avatar" ? c.avatars[v.id].a : c.avatars[v.id].k) : "";
       if (!listMode) return k === "added_by" ? who[v.by] : v.attrs && v.attrs[k];
       const r = c.reports[v.id];
       if (k === "answered") return r ? 1 : 0;
@@ -448,6 +483,7 @@ function createClass(cfg, saved, opts) {
 
   // ---------------------------------------------------------------- everything, as tables
   const when = t => t ? new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z") : "";
+  const avatarColumns = id => c.avatars[id] ? {avatar: c.avatars[id].a, avatar_colour: c.avatars[id].k} : {avatar: "", avatar_colour: ""};
   function respondent(id) {                              // times of the person who holds this name now
     const sid = c.claimed[id], r = c.reports[id];
     return {consented_at: when(sid && c.consented[sid]), joined_at: when(c.joined[id]), answered_at: when(r && r.at)};
@@ -465,12 +501,12 @@ function createClass(cfg, saved, opts) {
     let respondents;
     if (listMode) respondents = ids.map(id => {
       const r = c.reports[id], out = Object.assign({name: label(id)}, c.codes && !pseudonyms ? {code: c.codes[nameOf(id)]} : {}, pseudonyms ? {} : respondent(id),
-        {answered: r ? 1 : 0, done: r && r.done ? 1 : 0});
+        {answered: r ? 1 : 0, done: r && r.done ? 1 : 0}, avatarMode && !pseudonyms ? avatarColumns(id) : {});
       about.forEach(a => { if (!open.has(a.name)) out[a.name] = r && r.about && r.about[a.name] || ""; });
       return out;
     });
     else respondents = Object.keys(c.students).map(sid => { const s = c.students[sid];
-      return pseudonyms ? {number: s.number, name: label(s.node)} : {number: s.number, name: s.me || "", consented_at: when(c.consented[sid])}; });
+      return pseudonyms ? {number: s.number, name: label(s.node)} : Object.assign({number: s.number, name: s.me || "", consented_at: when(c.consented[sid])}, avatarMode && s.node ? avatarColumns(s.node) : {}); });
     const reports = (listMode ? rosterTies() : Object.values(c.ties)).filter(t => inside(t.a) && inside(t.b)).map(t => Object.assign({from: label(t.a), to: label(t.b), kind: kind(t.kind)},
       listMode ? {by_sender: t.by_sender ? 1 : 0, by_receiver: t.by_receiver ? 1 : 0} : {}));
     const seen = [];
@@ -519,6 +555,7 @@ function createClass(cfg, saved, opts) {
   }
 
   return {
+    avatarList: AVATARS,
     full: full,
     remove: remove,
     stata: stata,

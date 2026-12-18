@@ -88,6 +88,13 @@ nwknotly stop
 nwknotly shared, roster(Ana Ben Cem) nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "list") :> 0) > 0)
 nwknotly stop
+nwknotly shared, roster(Ana Ben Cem) avatars(repeat) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "avatars" + char(34) + ":" + char(34) + "repeat") :> 0) > 0)
+nwknotly stop
+capture noisily nwknotly shared, roster(Ana Ben Cem) avatars(many) nobrowse
+assert _rc == 198
+capture noisily nwknotly ego, avatars(unique) nobrowse
+assert _rc == 198
 capture noisily nwknotly shared, maxties(2) nobrowse
 assert _rc == 198
 capture noisily nwknotly shared, roster(Ana Ben Cem) maxties(2) minties(3) nobrowse

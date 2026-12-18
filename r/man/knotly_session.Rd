@@ -46,7 +46,8 @@ knotly_session(
   max_ties = NULL,
   min_ties = NULL,
   pick = NULL,
-  show_all = TRUE
+  show_all = TRUE,
+  avatars = FALSE
 )
 }
 \arguments{
@@ -168,6 +169,12 @@ taps the matching name from the roster (up to \code{max_ties}, 5 if not given; o
 directions (\code{labels} of length two, such as "I support" and "supports me")}
 
 \item{show_all}{with \code{pick = "type"}: keep a link "Show everyone" for those who cannot recall a name}
+
+\item{avatars}{\code{FALSE} (default), \code{TRUE} or \code{"unique"}, or \code{"repeat"}: participants choose an avatar (an
+emoji) that stands for them on your screen and on their phone, in a session with a roster or a shared drawing where
+participants give their name. With \code{"unique"} (and \code{TRUE}) an avatar can be taken by one person only; with
+\code{"repeat"} up to 8 people can choose the same one, told apart by a ring of their own colour. The results have the
+node attributes \code{avatar} and \code{avatar_colour}}
 }
 \value{
 an object of session \code{knotly_session}; print it for the addresses and counts

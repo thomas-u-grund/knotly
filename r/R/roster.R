@@ -75,11 +75,12 @@ roster_join <- function(cl, sid, name, code = NULL) {
   state <- function(id) {
     r <- cl$reports[[id]]
     nm <- function(i) cl$nodes[[i]]$name
-    list(open = cl$open, roster = everyone, me = nm(id), done = isTRUE(r$done), about = r$about,
+    c(list(open = cl$open, roster = everyone, me = nm(id), done = isTRUE(r$done), about = r$about,
          ties = lapply(r$ties, function(t) list(other = nm(t$other), dir = t$dir, kind = t$kind)),
          css = lapply(r$css, function(t) list(from = nm(t$from), to = nm(t$to), kind = t$kind)),
          unsure = I(unname(vapply(r$unsure, nm, ""))),
-         subset = if (identical(cl$css, "random")) I(unname(vapply(css_subset(cl, id), nm, ""))))
+         subset = if (identical(cl$css, "random")) I(unname(vapply(css_subset(cl, id), nm, "")))),
+      if (has_avatars(cl)) avatar_info(cl, sid))
   }
   if (!is.null(id)) return(state(id))                 # one phone, one name, until you release it
   # with personal codes nobody sees the list without one
@@ -158,6 +159,7 @@ knotly_release <- function(cl, name, keep = FALSE) {
   if (is.null(id)) stop(name, " is not on the roster", call. = FALSE)
   cl$claimed[[id]] <- NULL
   cl$joined[[id]] <- NULL
+  cl$avatars[[id]] <- NULL
   on.exit(save_soon(cl))
   if (!keep && !is.null(cl$reports[[id]])) {
     cl$aside[[name]] <- c(cl$aside[[name]], list(cl$reports[[id]]))
@@ -189,6 +191,10 @@ roster_collect <- function(cl) {
   vert$consented_at <- unname(vapply(names(cl$nodes), function(i) { s <- cl$claimed[[i]]; iso(if (!is.null(s)) cl$consented[[s]]) }, ""))
   vert$joined_at <- unname(vapply(names(cl$nodes), function(i) iso(cl$joined[[i]]), ""))
   vert$answered_at <- unname(vapply(names(cl$nodes), function(i) iso(cl$reports[[i]]$at), ""))
+  if (has_avatars(cl)) {
+    vert$avatar <- unname(vapply(names(cl$nodes), function(i) cl$avatars[[i]]$a %||% NA_character_, ""))
+    vert$avatar_colour <- unname(vapply(names(cl$nodes), function(i) as.integer(cl$avatars[[i]]$k %||% NA_integer_), 1L))
+  }
   for (k in names(cl$about)) vert[[k]] <- unname(vapply(names(cl$nodes), function(i) cl$reports[[i]]$about[[k]] %||% NA_character_, ""))
   td <- roster_ties(cl)
   ed <- data.frame(from = unname(nm[vapply(td, function(t) t$a, "")]), to = unname(nm[vapply(td, function(t) t$b, "")]),

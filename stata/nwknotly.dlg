@@ -66,6 +66,8 @@ BEGIN
   EDIT ed_max 275 298 60 ., numonly nomem
   TEXT tx_min 345 298 120 ., label("at least")
   EDIT ed_min 470 298 60 ., numonly nomem
+  TEXT tx_ava 15 358 250 ., label("Avatars (unique, repeat; empty: none)")
+  EDIT ed_ava 275 358 120 ., nomem
   CHECKBOX ck_typ 15 328 600 ., label("List of names: participants type a few letters instead of seeing everyone")
   CHECKBOX ck_live 15 268 600 ., label("Common canvas: phones show what the others draw, live (many more requests to the relay)")
 END
@@ -180,6 +182,9 @@ BEGIN
 		}
 		if screen.ed_min {
 			put " minties(" screen.ed_min ")"
+		}
+		if screen.ed_ava {
+			put " avatars(" screen.ed_ava ")"
 		}
 		if screen.ck_typ {
 			put " pick(type)"

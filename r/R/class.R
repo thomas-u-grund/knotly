@@ -33,6 +33,11 @@
 #'   taps the matching name from the roster (up to \code{max_ties}, 5 if not given; only the first direction is asked);
 #'   \code{"list"} shows every name. The default is \code{"type"} with one question and \code{"list"} when there are two
 #'   directions (\code{labels} of length two, such as "I support" and "supports me")
+#' @param avatars \code{FALSE} (default), \code{TRUE} or \code{"unique"}, or \code{"repeat"}: participants choose an avatar (an
+#'   emoji) that stands for them on your screen and on their phone, in a session with a roster or a shared drawing where
+#'   participants give their name. With \code{"unique"} (and \code{TRUE}) an avatar can be taken by one person only; with
+#'   \code{"repeat"} up to 8 people can choose the same one, told apart by a ring of their own colour. The results have the
+#'   node attributes \code{avatar} and \code{avatar_colour}
 #' @param show_all with \code{pick = "type"}: keep a link "Show everyone" for those who cannot recall a name
 #' @param names show names on the instructor's screen at the start (it can be switched there)
 #' @param live shared mode without a roster: \code{TRUE} lets the phones see what the others draw, as it happens, for the
@@ -118,7 +123,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
                          ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
-                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE) {
+                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE) {
+  avatar_kind <- avatar_mode(avatars)
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
   ask_name <- if (mode == "ego" && is.character(ask_name) && nzchar(trimws(paste(ask_name, collapse = " ")))) trimws(paste(ask_name, collapse = " ")) else FALSE
@@ -163,6 +169,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   if (!is.null(min_ties) && (!is.numeric(min_ties) || length(min_ties) != 1L || !is.finite(min_ties) || min_ties < 1 || min_ties != round(min_ties) || (!is.null(max_ties) && min_ties > max_ties))) stop("min_ties must be a whole number of at least 1 and not above max_ties", call. = FALSE)
   if (!list_mode && (!is.null(max_ties) || !is.null(min_ties) || pick == "type")) stop("max_ties, min_ties and pick = \"type\" need a roster", call. = FALSE)
   if (pick == "type" && is.null(max_ties)) max_ties <- 5
+  if (nzchar(avatar_kind) && !(list_mode || (mode == "shared" && isTRUE(identify)))) stop("avatars need a roster, or a shared drawing where participants give their name", call. = FALSE)
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
   for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question,
                                                      tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (plain_labels && identical(labels, "Select"))
@@ -172,7 +179,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                      about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
                                                      labels = I(as.character(labels)), kinds = I(as.character(data$kinds)),
                                                      maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties),
-                                                     pick = pick, showAll = isTRUE(show_all))
+                                                     pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS))
   for_screen <- list(mode = mode, title = title, map = as.integer(isTRUE(map)),
              names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
              about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
@@ -202,7 +209,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
       directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
       consent = consent, pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
-      student = if (list_mode) for_phones else list(mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), live = live_max, names = isTRUE(names),
+      student = if (list_mode) for_phones else list(mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), live = live_max, avatars = avatar_kind, avatarList = I(AVATARS), names = isTRUE(names),
                                                    identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
       screen = c(for_screen, saves = TRUE)), browse))
   }
@@ -232,7 +239,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
     if (anyDuplicated(tolower(roster))) stop("two names of the roster differ only in capital letters; please make them different", call. = FALSE)
   }
-  data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), live = live_max, names = isTRUE(names),
+  data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), live = live_max, avatars = avatar_kind, avatarList = I(AVATARS), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
   cl$result <- result
@@ -252,6 +259,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     file.path(tempdir(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
   cl$max_ties <- if (is.null(max_ties)) 0L else as.integer(max_ties)
+  cl$avatar_mode <- avatar_kind; cl$avatars <- list()
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
   cl$subset <- list()                # css random: by node id, whom the participant is asked about
@@ -310,7 +318,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     }
     cl$students[[sid]]
   }
-  shared_state <- function() list(nodes = unname(lapply(cl$nodes, function(v) { v$student <- !is.null(cl$claimed[[v$id]]); v })),
+  shared_state <- function() list(nodes = unname(lapply(cl$nodes, function(v) { v$student <- !is.null(cl$claimed[[v$id]]); with_avatar(cl, v) })),
                                    ties = unname(cl$ties))
   # a participant says who they are: an existing person of that name (not yet taken) or a new one
   join <- function(sid, s, name) {
@@ -334,7 +342,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     cl$claimed[[id]] <- sid
     s$me <- cl$nodes[[id]]$name; s$node <- id; cl$students[[sid]] <- s
     cl$v <- cl$v + 1
-    list(number = s$number, open = cl$open, me = s$me)
+    c(list(number = s$number, open = cl$open, me = s$me), if (has_avatars(cl)) avatar_info(cl, sid))
   }
   apply_op <- function(op, by) {
     if (!is.list(op) || is.null(names(op))) return()
@@ -401,6 +409,10 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       }
       return(json(list(number = s$number, open = cl$open)))
     }
+    if (has_avatars(cl) && m == "POST" && p == paste0(sp, "/avatar")) {
+      if (is.null(student(b$sid))) return(reply(400L, "{}"))
+      return(json(avatar_choose(cl, b$sid, b$avatar)))
+    }
     if (list_mode && m == "POST" && p %in% paste0(sp, c("/join", "/report"))) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
@@ -416,7 +428,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (m == "POST" && p == paste0(sp, "/join") && identify && !list_mode) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
-      if (is.null(b$name)) return(json(list(number = s$number, open = cl$open, me = s$me)))
+      if (is.null(b$name)) return(json(c(list(number = s$number, open = cl$open, me = s$me), if (has_avatars(cl)) avatar_info(cl, b$sid))))
       if (!cl$open) return(json(list(error = "Entries are closed.", open = FALSE)))
       if (!is.character(b$name) || length(b$name) != 1L || is.na(b$name)) return(json(list(error = "Please give your name.")))
       return(json(join(b$sid, s, b$name)))
@@ -432,6 +444,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       }
       if (identify && is.null(s$me)) return(json(list(number = s$number, open = cl$open)))
       out <- list(number = s$number, open = cl$open, v = cl$v, me = s$me)
+      if (has_avatars(cl)) out <- c(out, avatar_info(cl, b$sid))
       if (isTRUE(cl$live_max > 0L)) out$live <- s$number <= cl$live_max
       if (!isTRUE(b$quiet) && !identical(one_num(b$since, NA_real_), as.numeric(cl$v))) out$state <- shared_state()
       return(json(out))
@@ -523,7 +536,7 @@ masked <- function(cl, shared) {
   nodes <- lapply(order(a), function(i) {
     v <- shared$nodes[[i]]
     v$about <- v$about[setdiff(names(v$about), open)]
-    c(list(id = a[i], name = label[i]), v[intersect(c("group", "shape", "x", "y", "student", "about", "grp"), names(v))])
+    c(list(id = a[i], name = label[i]), v[intersect(c("group", "shape", "x", "y", "student", "about", "grp", "avatar", "avatar_colour"), names(v))])
   })
   ties <- lapply(shared$ties, function(t) { t$a <- a[match(t$a, ids)]; t$b <- a[match(t$b, ids)]; t[intersect(c("a", "b", "kind", "t"), names(t))] })
   list(nodes = nodes, ties = ties)
@@ -672,6 +685,10 @@ knotly_collect <- function(cl, sent_only = FALSE, anonymous = FALSE) {
                      added_by = vapply(nd, function(v) as.integer(v$by %||% NA), 1L), stringsAsFactors = FALSE)
   if (isTRUE(cl$identify)) {
     vert$student <- ids %in% names(cl$claimed)
+    if (has_avatars(cl)) {
+      vert$avatar <- vapply(ids, function(i) cl$avatars[[i]]$a %||% NA_character_, "", USE.NAMES = FALSE)
+      vert$avatar_colour <- vapply(ids, function(i) as.integer(cl$avatars[[i]]$k %||% NA_integer_), 1L, USE.NAMES = FALSE)
+    }
     who <- vapply(cl$students, function(s) s$me %||% NA_character_, "")
     num <- vapply(cl$students, function(s) s$number, 1L)
     vert$added_by <- unname(who[match(vert$added_by, num)])

@@ -129,3 +129,35 @@ test_that("Send to R also hands over the merged personal networks", {
   expect_equal(igraph::V(g)$student, c(TRUE, FALSE, FALSE))
   knotly_stop(cl)
 })
+
+test_that("avatars: unique, with ring colours when repeated, only the list, freed on release", {
+  nm <- c("Ana", "Ben", "Cem", "Dia")
+  expect_error(mk_session("ego", avatars = TRUE), "avatars need")
+  cl <- mk_session("shared", roster = nm, avatars = TRUE)
+  for (i in 1:3) send(cl, "/join", sprintf('{"sid":"aaaaaaaa%d","name":"%s"}', i, nm[i]))
+  pick <- function(i, a) jsonlite::fromJSON(send(cl, "/avatar", sprintf('{"sid":"aaaaaaaa%d","avatar":"%s"}', i, a))$body)
+  fox <- AVATARS[1]; panda <- AVATARS[2]
+  expect_true(pick(1, fox)$ok)
+  r <- pick(2, fox); expect_match(r$error, "taken"); expect_true(fox %in% r$avatarsTaken)
+  expect_match(pick(2, "x")$error, "Please choose")
+  expect_true(pick(2, panda)$ok)
+  expect_equal(jsonlite::fromJSON(send(cl, "/join", '{"sid":"aaaaaaaa1"}')$body)$avatar, fox)
+  g <- knotly_collect(cl)
+  expect_equal(igraph::V(g)$avatar[1:2], c(fox, panda))
+  knotly_release(cl, "Ana")
+  expect_true(pick(3, fox)$ok)
+  knotly_stop(cl)
+  cl <- mk_session("shared", roster = nm, avatars = "repeat")
+  for (i in 1:3) send(cl, "/join", sprintf('{"sid":"aaaaaaaa%d","name":"%s"}', i, nm[i]))
+  pick <- function(i, a) jsonlite::fromJSON(send(cl, "/avatar", sprintf('{"sid":"aaaaaaaa%d","avatar":"%s"}', i, a))$body)
+  expect_equal(c(pick(1, fox)$avatarColour, pick(2, fox)$avatarColour, pick(3, fox)$avatarColour), c(0L, 1L, 2L))
+  expect_equal(igraph::V(knotly_collect(cl))$avatar_colour[1:3], 0:2)
+  knotly_stop(cl)
+})
+
+test_that("the avatar list is the same in the browser engine", {
+  skip_if(Sys.which("node") == "")
+  js <- system2("node", c("-e", shQuote(paste0("const e=require(", dQuote(system.file("www/engine.js", package = "knotly"), FALSE),
+    ");process.stdout.write(JSON.stringify(e.createClass({mode:'shared',roster:['a','b']},null,{now:()=>1,random:()=>.5}).avatarList))"))), stdout = TRUE)
+  expect_equal(jsonlite::fromJSON(js), AVATARS)
+})

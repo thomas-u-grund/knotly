@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.0] - 2026-12-18
+
+- Avatars: avatars(unique|repeat).
+
 ## [0.5.1] - 2026-12-18
 
 - Combined people are kept after a reload; documentation: use the merged network file in Stata.

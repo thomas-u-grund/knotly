@@ -66,6 +66,8 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 <details>
   <summary>More options</summary>
   <div data-for="roster">
+    <label for="avatars">Avatars</label>
+    <select id="avatars"><option value="">No avatars</option><option value="unique">Participants choose an avatar, each one different</option><option value="repeat">Participants choose an avatar; the same one can be taken, told apart by a coloured ring</option></select>
     <label for="pick">How participants choose people</label>
     <select id="pick"><option value="">They type a few letters and tap the name (with two directions: the whole list)</option><option value="list">From the whole list</option><option value="type">Always type, also with two directions</option></select>
     <label for="maxties">At most this many people per question (empty: no limit; typing: 5 if empty)</label><input type="number" id="maxties" min="1" max="200">

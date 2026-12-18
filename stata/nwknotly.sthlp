@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.1  18dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.6.0  18dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -50,6 +50,7 @@
 {synopt:{opt tit:le(text)}}heading on the screen and the phones{p_end}
 {synopt:{opt dir:ected}}common canvas: ties have a direction (with a roster they always have){p_end}
 {synopt:{opt noid:entify}}common canvas: participants draw without giving a name{p_end}
+{synopt:{opt avat:ars(unique|repeat)}}participants choose an avatar (an emoji) that stands for them on your screen and on their phone; with {cmd:unique} one person each, with {cmd:repeat} up to 8 can take the same one, told apart by a coloured ring. For a list of names, or a common canvas where participants give their name. The results have the variables {cmd:avatar} and {cmd:avatar_colour}{p_end}
 {synopt:{opt maxt:ies(#)}}list of names: the most people a participant can choose for a question (and direction); checked by the server too{p_end}
 {synopt:{opt mint:ies(#)}}list of names: the least people to choose before going on (checked on the phone){p_end}
 {synopt:{opt pick(list|type)}}list of names: {cmd:list} shows every name; {cmd:type} (the default with one question; with two directions the default is {cmd:list}) shows empty places where the participant types a few letters and taps the matching name (up to {opt maxties()}, 5 if not given; only the first direction is asked){p_end}

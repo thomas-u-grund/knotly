@@ -85,22 +85,23 @@ function withPin(send) {
 }
 const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body), path).then(sent => fetch(here + path, {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)})
   .then(r => { misses = r.status === 404 ? misses + 1 : 0; budget = r.status === 429; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
-const routes = {"/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report"))};
+const routes = {"/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report")), "/avatar": consentGate(sendTo("/avatar"))};
+const avatar = avatarUI(D, body => post("/avatar", Object.assign({sid: sid}, body)), () => { if (typeof render === "function" && me) render(); });
 const post = (path, body) => routes[path](body);
 
 function note() {
   if (wire.problem) return wire.problem;
   if (gone) return "This session has ended. Thank you!";
-  if (!open) return (me ? "You are " + me + ". " : "") + "Entries are closed. Thank you!";
+  if (!open) return (me ? "You are " + avatar.text() + me + ". " : "") + "Entries are closed. Thank you!";
   if (noPin) return "A PIN is needed. Reload this page (keeping the link) to enter it.";
   if (failed && budget) return "This class has used up its share of the free relay. Please tell your teacher.";
   if (failed) return "No connection; trying again…";
   if (!me) return message || (needCode ? "Type your personal code." : "Who are you? Tap your name.");
-  if (changes !== sentAt && !drawing) return "You are " + me + ". Saving…";
-  if (done && changes === sentAt) return "You are " + me + ". Sent ✓ — you can still change it.";
+  if (changes !== sentAt && !drawing) return "You are " + avatar.text() + me + ". Saving…";
+  if (done && changes === sentAt) return "You are " + avatar.text() + me + ". Sent ✓ — you can still change it.";
   if (drawing) return marking ? "Tap the people whose ties you cannot judge." :
-    "You are " + me + ". To draw a tie, tap who it comes from, then who it goes to. Tap the same two again to remove. Drag to arrange.";
-  return "You are " + me + (D.css === "full" && D.about.length ? "." : ". Tap what applies to each person.");
+    "You are " + avatar.text() + me + ". To draw a tie, tap who it comes from, then who it goes to. Tap the same two again to remove. Drag to arrange.";
+  return "You are " + avatar.text() + me + (D.css === "full" && D.about.length ? "." : ". Tap what applies to each person.");
 }
 // at most D.maxTies people for one question and direction; D.minTies before going on
 const countOf = (dir, k) => Array.from(ties).filter(s => { const t = JSON.parse(s); return t[1] === dir && t[2] === k; }).length;
@@ -273,6 +274,7 @@ function questions(list) {
 
 function take(r) {
   open = r.open;
+  avatar.update(r);
   if (r.taken) taken = r.taken;
   if (r.roster) roster = r.roster;
   message = r.error || "";
