@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.2] - 2026-12-18
+
+- Help file points to the knotly website.
+
 ## [0.11.1] - 2026-12-18
 
 - Dialog: language, teams, tieabout.

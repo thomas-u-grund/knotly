@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.11.1  18dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.11.2  18dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -99,6 +99,8 @@ you accept. Variables: {cmd:person}, {cmd:isego} (drew a network) and {cmd:menti
 person). The personal networks stay. It uses {helpb nwegomerge}, which merges ego
 networks from any source.{p_end}
 
+
+{pstd}Website, tutorials and examples: {browse "https://thomas-u-grund.github.io/knotly/":thomas-u-grund.github.io/knotly}{p_end}
 
 {marker description}{...}
 {title:Description}
@@ -206,6 +208,8 @@ university's rules before using the answers for research.
 {title:Planning a session}
 
 {pstd}Which kind of session, what each choice costs on a relay, when to use {opt live} or your own relay: https://thomas-u-grund.github.io/knotly/help/plan.html{p_end}
+
+{pstd}Tutorials with pictures: {browse "https://thomas-u-grund.github.io/knotly/help/web.html":web version}, {browse "https://thomas-u-grund.github.io/knotly/help/plan.html":planning a session}{p_end}
 
 {title:Author}
 

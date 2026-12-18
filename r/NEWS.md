@@ -1,3 +1,7 @@
+# knotly 0.11.2
+
+* The Stata help file points to the website and tutorials.
+
 # knotly 0.11.1
 
 * Website and Stata dialog: fields for language, teams and questions about each person chosen; the new features on the landing page.
