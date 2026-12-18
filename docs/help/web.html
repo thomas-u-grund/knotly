@@ -157,6 +157,8 @@ friends: Who are your friends?</code></pre>
 <tr><td>Hide live view</td><td>hides the drawing while people answer; code and counts stay</td></tr>
 <tr><td>Practice with invented people</td><td>a rehearsal: nothing is sent or stored</td></tr></table>
 <p><img src="../img/help/web-gear.png" alt="The settings" loading="lazy"></p>
+<p><b>Compare</b> two questions (here "before" and "after"): dark lines are in both, a colour each for the ties that are only in one.</p>
+<p><img src="../img/help/web-compare.png" alt="Compare two questions" loading="lazy" style="max-width:560px"></p>
 <p><b>On a projector, decide what the room may see.</b> Everybody in the room can read your screen. With a list of names or a shared drawing, choose <b>Names on your screen</b> in the form before you start: <b>real names</b>, <b>stand-ins</b> such as P07 (nobody can tell who is who), or <b>no names</b>. With stand-ins, the button <b>Real names</b> behind the gear shows the real names when you want them, and <b>Names</b> hides or shows the labels at any moment. In R this is <code>show = "names"</code>, <code>"alias"</code> or <code>"none"</code>; in Stata <code>show()</code>. Phones always show the names on the list, and personal drawings are shown without names.</p>
 <p><b>Zoom</b> by pinching, or with <b>+</b> and <b>−</b>; drag the empty space to move, and press <b>Fit</b> to see everything.</p>
 <h3>Rehearse first</h3>
@@ -181,7 +183,7 @@ friends: Who are your friends?</code></pre>
 <li><b>Who may take part:</b> a <b>PIN</b> that you say aloud, or a <b>personal code</b> for every participant, which you download before you show the screen.</li>
 <li><b>Names on your screen:</b> real names, stand-ins such as P07, or none. Phones always show the names on the list.</li>
 <li><b>Ties among others:</b> participants can also say who is tied to whom as they see it.</li>
-<li><b>Research files:</b> respondents and times, who reported each tie, a backup of everything, and removing a person. <b>Forget all names</b> ends a study: every name becomes its ID (P01, P02, ...), codes and free text are dropped. Save the files and the key (<b>IDs, not names</b>) first; nothing can link the IDs to the names afterwards. In R: <code>knotly_forget_names(cl)</code>.</li>
+<li><b>Research files:</b> respondents and times, who reported each tie, a backup of everything, and removing a person. <b>Forget all names</b> ends a study: every name becomes its ID (P01, P02, ...), codes and free text are dropped. Save the files and the key (<b>IDs, not names</b>) first; nothing can link the IDs to the names afterwards. In R: <code>knotly_forget_names(cl)</code>. Afterwards the screen shows only IDs:<br><img src="../img/help/web-forget.png" alt="After forgetting the names" loading="lazy" style="max-width:560px"></li>
 <li><b>Where the data are:</b> in your browser, for up to 7 days or until you delete them. Phones talk to it through a relay; the content is encrypted with a key that is in the QR code. The relay sees session codes, IP addresses, times and sizes, and whoever runs it could alter the page it delivers. See <a href="local.html">running without the public relay</a>.</li>
 <li><b>In a survey:</b> knotly can also be a <a href="../web/survey.html">survey question</a>.</li>
 </ul>
