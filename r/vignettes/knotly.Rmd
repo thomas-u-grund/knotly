@@ -89,7 +89,7 @@ cl <- knotly_session("shared", roster = c("Anna", "Ben", "Carla", "David", "Emma
 
 1. Your screen opens in the browser and shows a QR code. Put it on the projector.
 2. Participants scan the code and tap their name.
-3. They mark, beside each person, "I support" or "supports me".
+3. They type a few letters of a name and tap the people they mean, up to five.
 4. The network grows on your screen.
 5. In R:
 
@@ -165,7 +165,7 @@ cl <- knotly_session("shared", roster = names,
                    labels = "I ask them")
 ```
 
-`labels` takes one or two texts. With one, participants report only their own ties. With two, such as the default
+`labels` takes one or two texts. With one, participants report only their own ties. With two, such as
 `c("I support", "supports me")`, both sides of a tie can report it, and the result says who did.
 
 ## Several questions in turn

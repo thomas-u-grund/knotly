@@ -107,7 +107,7 @@ test_that("the address shown to students may be a public one, but a private one 
 
 test_that("roster class: one phone per name, reports by the claimed name, release sets aside", {
   old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
-  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben", "Lea"), host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben", "Lea"), labels = c("I support", "supports me"), host = "127.0.0.1", browse = FALSE))
   on.exit(knotly_stop(cl), add = TRUE)
   call <- function(what, ...) {
     body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))

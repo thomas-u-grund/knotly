@@ -86,6 +86,10 @@ nwknotly shared, roster(Ana Ben Cem) question("Whom do you ask?") nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "type") :> 0) > 0)
 nwknotly stop
 nwknotly shared, roster(Ana Ben Cem) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "type") :> 0) > 0)
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), "Whom do you pick?") :> 0) > 0)
+nwknotly stop
+nwknotly shared, roster(Ana Ben Cem) labels("I support" "supports me") nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "list") :> 0) > 0)
 nwknotly stop
 nwknotly shared, roster(Ana Ben Cem) avatars(repeat) nobrowse

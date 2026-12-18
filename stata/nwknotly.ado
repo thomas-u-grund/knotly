@@ -1,4 +1,4 @@
-*! version 0.6.0  18dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.6.1  18dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -184,10 +184,11 @@ program define nwknotly, rclass
 		mata: _nwk_labels = _nwk_labels \ st_local("l")
 	}
 	mata: st_local("nl", strofreal(rows(_nwk_labels)))
-	// "I support / supports me" only says something when no question is asked; otherwise the question does
+	// one button "Select" unless two texts are given (for example "I support" "supports me")
 	mata: st_local("asked", strofreal(st_local("question") != "" | st_local("rounds") != "" | st_local("kinds") != ""))
-	if `nl' == 0 & !`asked' mata: _nwk_labels = ("I support" \ "supports me")
-	if `nl' == 0 & `asked' mata: _nwk_labels = J(1, 1, "Select")
+	if `nl' == 0 mata: _nwk_labels = J(1, 1, "Select")
+	local shownq `"`question'"'
+	if `"`shownq'"' == "" & `nl' == 0 & `"`rounds'"' == "" & `"`kinds'"' == "" local shownq "Whom do you pick?"
 	// with one question participants type names; with two directions ("I support", "supports me") they see the whole list
 	mata: st_local("nlab", strofreal(rows(_nwk_labels)))
 	if "`pick'" == "" local pick = cond(`list' & `nlab' == 1, "type", "list")
@@ -581,7 +582,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	data = _nwk_obj(("directed", strofreal(isdir), "map", strofreal(mode == "ego"), "rings", _nwk_arr(("1" \ "2" \ "3")),
 		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", "[]",
 		"nodes", "[]", "ties", "[]", "tieColors", tc))
-	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(question),
+	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
 		"about", about, "labels", labels, "kinds", kinds,
 		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == ""), "avatars", _nwk_q(st_local("avatars"))))

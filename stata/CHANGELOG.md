@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.1] - 2026-12-18
+
+- List of names: one button "Select" by default; "I support" "supports me" only when given in labels().
+
 ## [0.6.0] - 2026-12-18
 
 - Avatars: avatars(unique|repeat).

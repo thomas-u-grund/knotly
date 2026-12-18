@@ -50,7 +50,8 @@
 #'   instead of drawing, participants pick their name and mark their ties in a list. The network is directed.
 #' @param labels with a \code{roster}: the two buttons beside each person, for a tie from the participant to the
 #'   person and from the person to the participant; with one text only, participants report just their own ties to others.
-#'   By default "I support" and "supports me"; with \code{question}, \code{rounds} or \code{kinds}, one button "Select"
+#'   By default one button "Select" (participants name the people they mean). For both directions give two texts, for example
+#'   \code{c("I support", "supports me")}
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address participants open, if not \code{http://host:port} (for example a tunnel of your own)
@@ -159,9 +160,9 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     css <- match.arg(css, c("full", "random", "alters"))
     if (!list_mode) stop("css needs a roster", call. = FALSE)
   }
-  # "I support / supports me" only says something when no question is asked; otherwise the question does
+  # one button: participants name the people they mean; two texts (e.g. "I support", "supports me") give both directions
   plain_labels <- is.null(labels)
-  if (plain_labels) labels <- if (is.null(question) && is.null(rounds) && is.null(kinds)) c("I support", "supports me") else "Select"
+  if (plain_labels) labels <- "Select"
   if (list_mode) { directed <- TRUE; if (!length(labels) %in% 1:2) stop("labels needs one or two texts", call. = FALSE) }
   # one question: participants type names; two directions ("I support", "supports me"): the whole list
   pick <- if (is.null(pick)) (if (list_mode && length(labels) == 1L) "type" else "list") else match.arg(pick, c("list", "type"))
@@ -171,7 +172,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   if (pick == "type" && is.null(max_ties)) max_ties <- 5
   if (nzchar(avatar_kind) && !(list_mode || (mode == "shared" && isTRUE(identify)))) stop("avatars need a roster, or a shared drawing where participants give their name", call. = FALSE)
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
-  for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question,
+  for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question %||% if (plain_labels && is.null(rounds) && is.null(kinds)) "Whom do you pick?",
                                                      tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (plain_labels && identical(labels, "Select"))
                                                        (if (is.null(question)) "Who is tied to whom, as you see it?" else paste("As you see it:", question)) else if (identical(as.character(labels), c("I support", "supports me")))
                                                        "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),

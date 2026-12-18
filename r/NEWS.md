@@ -1,3 +1,7 @@
+# knotly 0.6.1
+
+* A list of names now has one button "Select" by default (participants name the people they mean), and, without a question of your own, the prompt "Whom do you pick?". For both directions give two texts, for example `labels = c("I support", "supports me")`. This also makes typing names the default when no question is given.
+
 # knotly 0.6.0
 
 * Avatars: with `avatars = TRUE` (or `"unique"`) every participant of a list of names or of a shared drawing with names chooses one of 40 pictures, which stands for them on your screen and on their phone. With `avatars = "repeat"` up to 8 people can choose the same one, told apart by a coloured ring and a number. Teachers set it in the web form, in R (`avatars`) or in Stata (`avatars()`). The results have the node attributes `avatar` and `avatar_colour`.

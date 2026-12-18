@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.6.0  18dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.6.1  18dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -62,7 +62,7 @@
 {synopt:{opt con:sent("text" ...)}}consent text; participants agree before anything is recorded{p_end}
 {syntab:Questions (with a roster)}
 {synopt:{opt ques:tion(text)}}what participants are asked{p_end}
-{synopt:{opt lab:els(texts)}}one or two buttons beside each person; default {cmd:"I support" "supports me"}, or one button {cmd:"Select"} when you ask your own question(s){p_end}
+{synopt:{opt lab:els(texts)}}one or two buttons beside each person; default one button {cmd:"Select"}; for both directions give two texts, for example {cmd:"I support" "supports me"}{p_end}
 {synopt:{opt round:s(name "text" ...)}}several questions in turn; the names become the kinds of tie{p_end}
 {synopt:{opt kin:ds(names)}}several kinds of tie on one page (not with {opt rounds()}){p_end}
 {synopt:{opt about("name: choices" ...)}}questions about the participant; {cmd:"name"} alone asks for free text{p_end}

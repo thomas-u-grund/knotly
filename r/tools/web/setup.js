@@ -53,10 +53,10 @@ function knotlyConfig(f, random) {
   });
   if (rounds.length > 6 || unique(rounds.map(r => r.name)).length !== rounds.length) fail("At most 6 questions, each with its own name.");
   const kinds = rounds.map(r => r.name);
-  // "I support / supports me" only says something when no question is asked; otherwise the question does
+  // one button "Select" unless the organiser gives two texts (for example "I support", "supports me")
   const typed = [String(f.label1 || "").trim(), String(f.label2 || "").trim()].filter(x => x);
   const plainLabels = !typed.length;
-  const labels = typed.length ? typed : String(f.question || "").trim() || rounds.length ? ["Select"] : ["I support", "supports me"];
+  const labels = typed.length ? typed : ["Select"];
   const whole = x => { const n = Number(x); return x === "" || x === undefined || x === null ? 0 : Number.isInteger(n) && n >= 1 && n <= 200 ? n : NaN; };
   const pick = list && (f.pick === "type" || (f.pick !== "list" && labels.length === 1)) ? "type" : "list";
   let maxTies = list ? whole(f.maxTies) : 0, minTies = list ? whole(f.minTies) : 0;
@@ -89,7 +89,7 @@ function knotlyConfig(f, random) {
     colors: COLORS, kinds: kinds, attrs: [], nodes: [], ties: [], tieColors: TIE_COLORS};
   const askName = String(f.askName === undefined ? "first name and first letter of your surname, e.g. Anna B" : f.askName).trim() || false;
   const student = list
-    ? {title: title, css: css, poll: 1500, question: question, tieColors: TIE_COLORS, cssQuestion: cssQuestion,
+    ? {title: title, css: css, poll: 1500, question: question || (plainLabels && !rounds.length ? "Whom do you pick?" : null), tieColors: TIE_COLORS, cssQuestion: cssQuestion,
        rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds,
        maxTies: maxTies, minTies: minTies, pick: pick, showAll: f.showAll !== false, avatars: avatars}
     : {mode: mode, askName: mode === "ego" && askName, question: question, poll: 1500, live: f.live ? Math.max(2, Math.min(200, Math.trunc(Number(f.livemax) || 30))) : 0, avatars: avatars, names: names, identify: identify};

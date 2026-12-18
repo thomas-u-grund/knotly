@@ -31,7 +31,7 @@ cl <- knotly_session("shared", roster = c("Anna", "Ben", "Carla", "David", "Emma
 ```
 
 Your screen opens in the browser. Participants scan the QR code, pick their name, and mark beside each person
-"I support" or "supports me". The network grows on your screen. **Keep R idle at the prompt while they do**: R
+"Select" for the people they mean (typing a few letters of a name). The network grows on your screen. **Keep R idle at the prompt while they do**: R
 answers the phones.
 
 ```r

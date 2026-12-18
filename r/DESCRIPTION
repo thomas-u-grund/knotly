@@ -1,7 +1,7 @@
 Package: knotly
 Type: Package
 Title: Draw Networks on Screen, Alone or with a Whole Session
-Version: 0.6.0
+Version: 0.6.1
 Authors@R: person("Thomas U.", "Grund", role = c("aut", "cre"), email = "thomas.u.grund@gmail.com")
 Description: Draw a network in the web browser with the mouse or a finger and get it as an 'igraph' object,
     including personal network maps. Or let a whole group build a network together: participants scan a code and
