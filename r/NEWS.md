@@ -1,3 +1,7 @@
+# knotly 0.11.4
+
+* The R and Stata tutorials, the participants and planning pages and the vignette explain teams, avatars, questions about each person chosen, the result on the phones, German and the report.
+
 # knotly 0.11.3
 
 * The Stata help links the Stata tutorial.

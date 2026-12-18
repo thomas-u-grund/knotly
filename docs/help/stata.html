@@ -35,6 +35,23 @@ nwknotly using &quot;knotly-drawings.nwdraw&quot;, nwclear    // every drawing</
 <p><code>.nwdraw</code> is the file that carries a drawing from the browser; <code>nwsave</code> turns it into Stata's <code>.nwdta</code>.</p>
 <h2>Several questions</h2><p>Each name becomes a type of tie, and your screen has a button for each.</p><pre><code>nwknotly shared, roster(Anna Ben Carla David) ///
   rounds(advice "Whom do you ask for advice?" friends "Who are your friends?")</code></pre>
+<h2>More for a list of names</h2>
+<p>All of these are options of <code>nwknotly shared, roster(...)</code>; the buttons on your screen are described in the <a href="web.html">web tutorial</a>.</p>
+<pre><code>* at most 3 people per question, at least 1; participants type a few letters of a name (the default with one question)
+nwknotly shared, roster(Anna Ben Carla David) maxties(3) minties(1)
+
+* questions about each person chosen: the answers are variables in the frame knotly_ties (strength = 1, 2, 3 ...)
+nwknotly shared, roster(Anna Ben Carla David) tieabout("strength: distant close very_close")
+
+* avatars: unique (one person each) or repeat (up to 8 share one, told apart by a ring); variables avatar and avatar_colour
+nwknotly shared, roster(Anna Ben Carla David) avatars(unique)
+
+* teams colour the screen; the question is called team
+nwknotly shared, roster(Anna Ben Carla David) teams(Red Blue)
+
+* German phones and screen
+nwknotly shared, roster(Anna Ben Carla David) language(de)</code></pre>
+<p>On your screen, in the gear menu: <b>Timer</b>, <b>Spotlight: most chosen</b>, <b>Show result on phones</b> and, under Export, the <b>One-page report</b>.</p>
 <h2>More</h2><p><code>help nwknotly</code> lists all options: questions, several rounds, consent, personal codes and a PIN.</p>
 
 </main></body></html>

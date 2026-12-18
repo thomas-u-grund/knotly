@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.4] - 2026-12-18
+
+- Tutorials: the newer options explained for Stata.
+
 ## [0.11.3] - 2026-12-18
 
 - Help file links the Stata tutorial, not the web one.

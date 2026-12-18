@@ -197,6 +197,30 @@ cl <- knotly_session("shared", roster = names,
 The answers become node attributes. On your screen you can colour, shape or size the nodes by them, and see how
 many ties stay within a category compared with chance.
 
+`teams = c("Red", "Blue")` is a shortcut for a question called `team` that also colours the screen.
+
+## Questions about each person chosen
+
+```{r, eval = FALSE}
+cl <- knotly_session("shared", roster = names,
+                     tie_about = list(strength = c("distant", "close", "very close")))
+```
+
+Beside each chosen name the participant answers the question. The answers are edge attributes: the choice
+(`strength`) and its position (`strength_n`, 1 for the first choice), which makes the network valued.
+
+## Avatars, language and the result on the phones
+
+```{r, eval = FALSE}
+cl <- knotly_session("shared", roster = names, avatars = TRUE, language = "de")
+```
+
+`avatars = TRUE` (or `"unique"`) lets each participant choose one of 40 animals that stands for them on your screen and on their
+phone; `"repeat"` lets up to 8 people share one, told apart by a coloured ring and a number. They are saved as node
+attributes `avatar` and `avatar_colour`. `language = "de"` makes the phones and your screen German. In the gear menu of your
+screen, **Show result on phones** lets finished participants look at the network once, and **Timer**, **Spotlight** and
+the **One-page report** (under Export) help in a lesson.
+
 # Your screen
 
 ```{r, echo = FALSE, out.width = "100%"}
