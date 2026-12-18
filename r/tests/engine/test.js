@@ -269,3 +269,12 @@ test("the result on the phones: nothing until the teacher shows it, then the pic
   assert.strictEqual(v.ties.length, 1);
   assert.strictEqual(call(cl, "/view", {sid: "zzzzzzzz9"}).wait, true);
 });
+
+test("teams from the web form are a question called team that colours the screen", () => {
+  const setup = require("../../tools/web/setup.js");
+  const make = f => setup.config(Object.assign({type: "roster", roster: "Ana\nBen\nCem", labels: "", question: ""}, f), n => 0);
+  const c = make({teams: "Red, Blue"});
+  const about = (c.student || c.config.student).about;
+  assert.deepStrictEqual(about.find(a => a.name === "team").choices, ["Red", "Blue"]);
+  assert.throws(() => make({teams: "Red"}), /two or more/);
+});

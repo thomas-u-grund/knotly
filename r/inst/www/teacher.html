@@ -103,6 +103,8 @@ body.net #big svg { overflow: hidden; touch-action: none; }
 #practiceflag { display: none; font: inherit; font-size: 14px; font-weight: 700; padding: 5px 14px; border: 0; border-radius: 999px; background: #ff8f00; color: #1d2733; cursor: pointer; }
 body.practice #practiceflag { display: inline-block; }
 body.practice #send, body.practice #close, body.practice #export, body.practice #exporting, body.practice #people, body.practice #real { display: none !important; }
+  #timer { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; background: #1d2733; color: #fff; border-radius: 14px; padding: 6px 22px; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; cursor: pointer; }
+  #timer.low { background: #c0392b; }
 </style>
 </head>
 <body>
@@ -113,6 +115,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
     <div>Scan the code, or open <span id="url"></span></div>
     <div id="mode"></div>
   </div>
+  <div id="timer" title="click to stop"></div>
   <div id="counts"></div>
 </header>
 <div id="bar">
@@ -157,6 +160,8 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
       <button id="names" title="show the names on the picture">Names</button>
       <button id="real" style="display:none" title="the real names instead of the aliases">Real names</button>
       <button id="people" style="display:none" title="who has joined; release a name">Who joined</button>
+      <select id="timerset" title="a countdown on your screen; at zero entries are closed (click the countdown to stop it)"><option value="">Timer: none</option><option value="1">Timer: 1 minute</option><option value="2">Timer: 2 minutes</option><option value="3">Timer: 3 minutes</option><option value="5">Timer: 5 minutes</option><option value="10">Timer: 10 minutes</option></select>
+      <button id="spot" style="display:none" title="make the most chosen people big and put them in the middle (press again to go back)">Spotlight: most chosen</button>
       <button id="reveal" style="display:none" title="participants can look at the finished network on their phone (one picture each, when they tap the button)">Show result on phones</button>
       <button id="hide" title="hide the drawings; the code and the counts stay">Hide live view</button>
     </div>
@@ -485,6 +490,7 @@ if (T.mode === "ego") {
     document.getElementById("wall").style.display = merged ? "none" : "";
     document.getElementById("panel").style.display = "none";
     document.getElementById("layout").style.display = merged ? "" : "none";
+    document.getElementById("spot").style.display = merged ? "" : "none";
     layout = "spring"; layoutBox.value = layout; pos = new Map(); pinned = new Set(); arranged = "";
     render();
   });
@@ -553,6 +559,7 @@ function render() {
     const joined = st.shared.nodes.filter(n => n.student).length;
     c.innerHTML = `<b>${joined}</b> joined`;
   } else c.innerHTML = `<b>${st.students.length}</b> drawing`;
+  if (T.roster || T.mode === "shared") document.getElementById("spot").style.display = "";
   if (T.roster) { document.getElementById("people").style.display = ""; document.getElementById("reveal").style.display = ""; }
   document.getElementById("reveal").classList.toggle("on", !!st.reveal);
   if (st.roster) showPeople(st.roster);
@@ -1248,6 +1255,33 @@ document.getElementById("hide").addEventListener("click", () => { hidden = !hidd
 document.getElementById("freeze").addEventListener("click", () => { frozen = !frozen; snap = last; document.body.classList.toggle("freeze", frozen); toggle("freeze", frozen); render(); });
 document.getElementById("names").addEventListener("click", () => { names = !names; toggle("names", names); render(); });
 toggle("names", names);
+// a countdown on the projector: at zero entries close (phones notice at their next tap); click it to stop
+let timerEnd = 0, timerTick = null;
+const timerBox = document.getElementById("timer");
+document.body.appendChild(timerBox);                // not inside the header, which may be hidden
+function timerStop() { timerEnd = 0; clearInterval(timerTick); timerBox.style.display = "none"; document.getElementById("timerset").value = ""; }
+document.getElementById("timerset").addEventListener("change", ev => {
+  const m = Number(ev.target.value);
+  clearInterval(timerTick);
+  if (!m) { timerStop(); return; }
+  timerEnd = Date.now() + m * 60000; timerBox.style.display = "block";
+  const tick = () => {
+    const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+    timerBox.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    timerBox.classList.toggle("low", left <= 15);
+    if (left === 0) { clearInterval(timerTick); if (open) fetch(T.base + "/close", {method: "POST"}).then(poll); timerBox.textContent = "Time is up"; setTimeout(timerStop, 5000); }
+  };
+  tick(); timerTick = setInterval(tick, 500);
+  document.getElementById("menu").classList.remove("open");
+});
+timerBox.addEventListener("click", timerStop);
+let spotted = null;                    // what the menus said before the spotlight
+document.getElementById("spot").addEventListener("click", () => {
+  const size = document.getElementById("size"), set = (el, v) => { if (el && el.value !== v) { el.value = v; el.dispatchEvent(new Event("change")); } };
+  if (spotted) { set(size, spotted.size); set(layoutBox, spotted.layout); spotted = null; toggle("spot", false); return; }
+  spotted = {size: size ? size.value : "", layout: layoutBox.value};
+  set(size, "chosen"); set(layoutBox, "centre"); toggle("spot", true);
+});
 document.getElementById("reveal").addEventListener("click", () => {
   fetch(T.base + (last && last.reveal ? "/unreveal" : "/reveal"), {method: "POST"}).then(poll);
 });

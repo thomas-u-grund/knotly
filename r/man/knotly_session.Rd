@@ -48,7 +48,8 @@ knotly_session(
   pick = NULL,
   show_all = TRUE,
   avatars = FALSE,
-  tie_about = NULL
+  tie_about = NULL,
+  teams = NULL
 )
 }
 \arguments{
@@ -182,6 +183,9 @@ node attributes \code{avatar} and \code{avatar_colour}}
 list of choices, for example \code{list(strength = c("distant", "close", "very close"), known = c("family", "work", "friends"))}.
 The answers become edge attributes: the choice (\code{strength}) and its position (\code{strength_n}, 1 for the first
 choice), which makes valued ties.}
+
+\item{teams}{with a \code{roster}: names of teams, such as \code{c("Red", "Blue")}. Participants choose their team after they
+say who they are; it is a question in \code{about} called \code{team}, and the colours on your screen show it unless you set \code{color_by}.}
 }
 \value{
 an object of session \code{knotly_session}; print it for the addresses and counts

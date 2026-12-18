@@ -56,6 +56,8 @@
 #'   list of choices, for example \code{list(strength = c("distant", "close", "very close"), known = c("family", "work", "friends"))}.
 #'   The answers become edge attributes: the choice (\code{strength}) and its position (\code{strength_n}, 1 for the first
 #'   choice), which makes valued ties.
+#' @param teams with a \code{roster}: names of teams, such as \code{c("Red", "Blue")}. Participants choose their team after they
+#'   say who they are; it is a question in \code{about} called \code{team}, and the colours on your screen show it unless you set \code{color_by}.
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address participants open, if not \code{http://host:port} (for example a tunnel of your own)
@@ -128,7 +130,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
                          ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
-                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL) {
+                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL, teams = NULL) {
   avatar_kind <- avatar_mode(avatars)
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
@@ -139,6 +141,14 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (mode != "shared") stop("show is for shared mode", call. = FALSE)
     names <- show != "none"
   } else show <- "names"
+  if (!is.null(teams)) {
+    teams <- unique(trimws(as.character(teams))); teams <- teams[nzchar(teams)]
+    if (length(teams) < 2) stop("teams: give two or more names", call. = FALSE)
+    if (mode != "shared" || is.null(roster)) stop("teams need a roster", call. = FALSE)
+    if ("team" %in% names(about)) stop("teams makes the question \"team\": about already has one with that name", call. = FALSE)
+    about <- c(as.list(about), list(team = teams))
+    if (is.null(color_by)) color_by <- "team"
+  }
   about <- check_about(about)
   tie_about <- check_about(tie_about)
   if (length(tie_about) && (mode != "shared" || is.null(roster))) stop("tie_about needs a roster", call. = FALSE)

@@ -1,3 +1,9 @@
+# knotly 0.9.0
+
+* Teams (`teams = c("Red", "Blue")`, Stata `teams()`, web form): participants choose a team, the colours on your screen show it.
+* A countdown timer in the gear menu; at zero entries close.
+* A "Spotlight: most chosen" button: size by times chosen and the most chosen in the middle, in one click.
+
 # knotly 0.8.0
 
 * Show the result on the phones: in the gear menu of your screen, "Show result on phones". Finished participants then have a button "See the network" that shows the network once, with themselves marked (and their avatar). Names appear as on your screen. One request per tap, no refreshing.

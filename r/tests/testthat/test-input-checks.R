@@ -202,3 +202,12 @@ test_that("the result on the phones: only after the teacher shows it, names as o
   expect_equal(unlist(lapply(v$nodes, `[[`, "name")), c("", "", ""))
   expect_equal(sum(unlist(lapply(v$nodes, `[[`, "me"))), 1)
 })
+
+test_that("teams are a question called team, and colour the screen", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  expect_error(knotly_session("shared", roster = c("A", "B"), teams = "Red", host = "127.0.0.1", browse = FALSE), "two or more")
+  expect_error(knotly_session("shared", teams = c("Red", "Blue"), host = "127.0.0.1", browse = FALSE), "roster")
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), teams = c("Red", "Blue"), host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  expect_equal(cl$about$team, c("Red", "Blue"))
+})

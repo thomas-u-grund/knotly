@@ -92,6 +92,11 @@ nwknotly stop
 nwknotly shared, roster(Ana Ben Cem) labels("I support" "supports me") nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "pick" + char(34) + ":" + char(34) + "list") :> 0) > 0)
 nwknotly stop
+nwknotly shared, roster(Ana Ben Cem) teams(Red Blue) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), "Blue") :> 0) > 0)
+nwknotly stop
+capture noisily nwknotly shared, roster(Ana Ben Cem) teams(Red Blue) about("team: a b") nobrowse
+assert _rc == 198
 nwknotly shared, roster(Ana Ben Cem) tieabout("strength: weak strong") nobrowse
 mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), "tieAbout") :> 0) > 0)
 nwknotly stop

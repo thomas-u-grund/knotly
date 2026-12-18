@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.0] - 2026-12-18
+
+- teams(); timer and spotlight on the screen.
+
 ## [0.8.0] - 2026-12-18
 
 - Show result on phones (button on the screen).

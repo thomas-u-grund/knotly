@@ -1,11 +1,11 @@
-*! version 0.8.0  18dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.9.0  18dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
 program define nwknotly, rclass
 	version 17.0
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
-		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
+		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) TEAMs(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
 		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) PICK(string) NOSHOWall AVATars(string) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
@@ -87,7 +87,7 @@ program define nwknotly, rclass
 		di as err "roster() belongs to {bf:nwknotly shared}"
 		exit 198
 	}
-	if !`list' & (`"`about'`tieabout'`rounds'`css'"' != "" | "`codes'" != "") {
+	if !`list' & (`"`about'`teams'`tieabout'`rounds'`css'"' != "" | "`codes'" != "") {
 		di as err "about(), rounds(), css() and codes need roster()"
 		exit 198
 	}
@@ -146,6 +146,15 @@ program define nwknotly, rclass
 	if `nk' > 6 {
 		di as err "at most 6 kinds of ties or rounds"
 		exit 198
+	}
+	// teams(Red Blue): a question "team" that colours the screen
+	if `"`teams'"' != "" {
+		if strpos(`"`about'"', "team") {
+			di as err "teams() makes the question team; about() has one of that name already"
+			exit 198
+		}
+		local about `"`about' "team: `teams'""'
+		if "`colorby'" == "" local colorby team
 	}
 	// tieabout("name: choice choice" ...): questions about each person chosen
 	mata: _nwk_tabout = _nwk_tchoices = J(0, 1, "")
