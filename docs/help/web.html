@@ -123,7 +123,7 @@ friends: Who are your friends?</code></pre>
 <p>Under <b>More options</b>, <b>Questions about each person they choose</b> lets you ask something about every person a participant picks: how close they are, how they know each other, how often they meet. Write one question per line, with its choices: <code>strength: distant, close, very close</code>. Beside each chosen name, the participant sees a menu for each question.</p>
 <ul>
 <li>The answers are attributes of the tie. For <code>strength</code> you get the choice (<code>close</code>) and its position (<code>strength_n</code>: 1 for the first choice, 2 for the second…), so the network is valued and you can use the numbers directly.</li>
-<li>On your screen the <b>width of each line shows the first question</b>: the more the first choice, the thinner, the last choice the thickest. It is also the weight in the exports (CSV, R, Stata).</li>
+<li>On your screen the <b>width of each line shows the first question</b>: the first choice is the thinnest, the last choice the thickest. If lines come out too heavy or too faint, change <b>Tie width</b> in the gear menu; it works live, and lines never get thicker than the nodes. The strength is also the weight in the exports (CSV, R, Stata).</li>
 <li>They are asked for the ties the participant reports from themselves, not for those reported about them.</li>
 <li>In R: <code>tie_about = list(strength = c("distant", "close", "very close"))</code>. In Stata: <code>tieabout("strength: distant close very_close")</code>; the answers are variables in the frame <code>knotly_ties</code>.</li>
 </ul>
@@ -149,6 +149,7 @@ friends: Who are your friends?</code></pre>
 <tr><td>Layout</td><td>by ties, most chosen in the middle, circle, grid, or as placed; you can also drag people</td></tr>
 <tr><td>Colour, shape, size</td><td>show answers about participants, groups in the network, or times chosen</td></tr>
 <tr><td>Node size, name size</td><td>make both readable from the back of the room</td></tr>
+<tr><td>Tie width</td><td>makes all lines thinner or thicker; use it if strong ties come out too heavy. Lines never get thicker than the nodes.</td></tr>
 <tr><td>Replay</td><td>shows again how the network grew</td></tr>
 <tr><td>Names</td><td>shows or hides the names on the picture</td></tr>
 <tr><td>Who joined</td><td>lists who is there, and releases a name picked by mistake</td></tr>

@@ -1,3 +1,7 @@
+# knotly 0.11.8
+
+* A "Tie width" slider in the gear menu makes all lines thinner or thicker, live; lines never get thicker than the nodes.
+
 # knotly 0.11.7
 
 * Tie strength is shown as the width of the lines on your screen (the first question of `tie_about`), and is the weight of the tie in the exports. The countdown timer is at the top right.

@@ -103,7 +103,7 @@ function knotlyI18n(lang) {
     "Show result on phones": "Ergebnis auf den Handys zeigen", "Spotlight: most chosen": "Im Rampenlicht: meistgewählte",
     "Timer: none": "Timer: keiner", "Timer: 1 minute": "Timer: 1 Minute", "Timer: 2 minutes": "Timer: 2 Minuten", "Timer: 3 minutes": "Timer: 3 Minuten",
     "Timer: 5 minutes": "Timer: 5 Minuten", "Timer: 10 minutes": "Timer: 10 Minuten", "Time is up": "Die Zeit ist um",
-    "Name size ": "Namensgröße ", "Node size ": "Knotengröße ",
+    "Name size ": "Namensgröße ", "Tie width ": "Beziehungsbreite ", "Node size ": "Knotengröße ",
     "Network for R, Python, Gephi (GraphML)": "Netzwerk für R, Python, Gephi (GraphML)", "Network for Stata (.nwdraw)": "Netzwerk für Stata (.nwdraw)",
     "People (CSV)": "Personen (CSV)", "Ties (CSV)": "Beziehungen (CSV)", "Picture (PNG)": "Bild (PNG)", "R data (.rds)": "R-Daten (.rds)",
     "R script, igraph (.R)": "R-Skript, igraph (.R)", "R script, statnet (.R)": "R-Skript, statnet (.R)", "R workspace (.RData)": "R-Arbeitsbereich (.RData)",

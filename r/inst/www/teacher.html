@@ -139,6 +139,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
       <select id="size" style="display:none" title="what the sizes show"><option value="">Size: all the same</option><option value="chosen">Size: times chosen</option></select>
       <label class="slide">Node size <input type="range" id="nodesize" min="0.4" max="2.5" step="0.1"></label>
       <label class="slide">Name size <input type="range" id="labelsize" min="0.5" max="3" step="0.1"></label>
+      <label class="slide">Tie width <input type="range" id="tiesize" min="0.2" max="2" step="0.1"></label>
       <div id="tiecolours" style="display:none"></div>
       <div id="nodecodes"></div>
       <select id="export" style="display:none" title="save what the screen shows as a file">
@@ -230,7 +231,7 @@ if (T.mode !== "ego") {                                  // title, code, address
 }
 
 // a drawing: positions upwards; a map from -100 to 100 around "you"
-const sizes = {node: 1, label: 1};
+const sizes = {node: 1, label: 1, tie: 1};
 try { Object.assign(sizes, JSON.parse(localStorage.getItem("knotly-sizes") || "{}")); } catch (e) { /* the usual sizes */ }
 const AVATAR_RING = ["", "#ff8f00", "#1e66f5", "#2ea043", "#a855f7", "#e11d48", "#0891b2", "#854d0e"];
 function picture(view, big) {
@@ -313,7 +314,7 @@ function picture(view, big) {
     };
     if (l.toJ) { arrow(to, 1); to -= long; }
     if (l.toI) { arrow(from, -1); from += long; }
-    if (to > from) el("line", {x1: at(from)[0], y1: at(from)[1], x2: at(to)[0], y2: at(to)[1], stroke: colour, "stroke-width": view.wmax > 1 && l.w ? lw * (.7 + 2.8 * (l.w - 1) / (view.wmax - 1)) : lw}, s);
+    if (to > from) el("line", {x1: at(from)[0], y1: at(from)[1], x2: at(to)[0], y2: at(to)[1], stroke: colour, "stroke-width": Math.min(r * 1.3, (view.wmax > 1 && l.w ? lw * (.7 + 2.8 * (l.w - 1) / (view.wmax - 1)) : lw) * sizes.tie)}, s);
   });
   view.nodes.forEach((nd, i) => {
     const p = P[i], col = typeof nd[2] === "string" ? nd[2] : nd[2] === 0 ? "#a0aec0" : T.colors[((nd[2] || 1) - 1) % T.colors.length], sh = nd[3];
@@ -844,7 +845,7 @@ function fit() { zoom.k = 1; zoom.x = zoom.y = 0; applyZoom(netSvg()); }
   document.getElementById("zin").addEventListener("click", () => netSvg() && middle(1.25));
   document.getElementById("zout").addEventListener("click", () => netSvg() && middle(.8));
   document.getElementById("zfit").addEventListener("click", fit);
-  [["nodesize", "node"], ["labelsize", "label"]].forEach(([id, what]) => {
+  [["nodesize", "node"], ["labelsize", "label"], ["tiesize", "tie"]].forEach(([id, what]) => {
     const slider = document.getElementById(id);
     slider.value = sizes[what];
     slider.addEventListener("input", () => {
