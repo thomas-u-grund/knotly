@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.0] - 2026-12-18
+
+- One-page report in the export menu of the screen.
+
 ## [0.10.0] - 2026-12-18
 
 - language(en|de).

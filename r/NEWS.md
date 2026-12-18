@@ -1,3 +1,7 @@
+# knotly 0.11.0
+
+* A one-page report in the export menu (HTML to print or save as PDF): the picture, the main numbers and the most chosen people.
+
 # knotly 0.10.0
 
 * German: `language = "de"` (Stata `language(de)`, a field in the web form) for the participants' phones and your screen. Texts you write yourself stay as written. In the drawing sessions the drawing tools are still English.

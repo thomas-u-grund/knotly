@@ -152,6 +152,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
         <option value="ties">Ties (CSV)</option>
         <option value="people">People (CSV)</option>
         <option value="png">Picture (PNG)</option>
+        <option value="report">One-page report (HTML, to print)</option>
       </select>
       <button id="merge" style="display:none" title="one network from everybody's own: the same name is the same person">Merge the networks</button>
       <button id="similar" style="display:none" title="names that may be the same person">Check similar names…</button>
@@ -1026,6 +1027,7 @@ function exported(what) {
   let st = frozen ? snap : last;
   const ego = T.mode === "ego", said = document.getElementById("said");
   if (!st) return;
+  if (what === "report") { if (ego && !merged) said.textContent = "Merge the networks first, then save the report."; else reportPage(st); return; }
   if (what === "png") { if (ego && !merged) said.textContent = "Merge the networks first, then save the picture."; else picturePNG(); return; }
   const drawn = st.students || [];
   if (ego && !what.startsWith("each-")) {                     // everybody's drawings as one network, with the names accepted as the same
@@ -1156,6 +1158,41 @@ function exported(what) {
     ties.forEach(t => out.push(["T", at.get(t.a) + 1, at.get(t.b) + 1, t.value === undefined ? 1 : t.value, t.kind || 0].join("\t")));
     saveFile("knotly-network.nwdraw", out.join("\n") + "\n", "text/plain");
   }
+}
+// one page for slides or print: the picture, the main numbers and who was chosen most
+function reportPage(st) {
+  const svg = document.querySelector("#big svg");
+  if (!svg) return;
+  const nodes = st.shared.nodes, at = new Map(nodes.map((v, i) => [v.id, i])), n = nodes.length;
+  const seen = new Set(), arcs = [];
+  st.shared.ties.forEach(t => { if (!at.has(t.a) || !at.has(t.b) || t.a === t.b) return; const k = t.a + ">" + t.b; if (!seen.has(k)) { seen.add(k); arcs.push([at.get(t.a), at.get(t.b)]); } });
+  const inn = nodes.map(() => 0), out = nodes.map(() => 0), parent = nodes.map((_, i) => i);
+  const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  let mutual = 0;
+  arcs.forEach(([a, b]) => { out[a]++; inn[b]++; if (seen.has(nodes[b].id + ">" + nodes[a].id)) mutual++; parent[find(a)] = find(b); });
+  const comps = new Set(nodes.map((_, i) => find(i))).size, isolates = nodes.filter((_, i) => !inn[i] && !out[i]).length;
+  const density = n > 1 ? arcs.length / (n * (n - 1)) : 0, recip = arcs.length ? mutual / arcs.length : 0;
+  const who = i => nodes[i].name || nodes[i].avatar || "#" + (i + 1);
+  const top = nodes.map((_, i) => i).sort((a, b) => inn[b] - inn[a]).slice(0, 5).filter(i => inn[i] > 0);
+  const de = T.language === "de", L = de
+    ? {nodes: "Personen", ties: "Beziehungen", density: "Dichte", recip: "Gegenseitig", comps: "Komponenten", iso: "Isolierte", mean: "Mittlerer Grad", top: "Am häufigsten gewählt", chosen: "mal gewählt", made: "Erstellt mit knotly"}
+    : {nodes: "People", ties: "Ties", density: "Density", recip: "Reciprocated", comps: "Components", iso: "Isolates", mean: "Mean degree", top: "Most chosen", chosen: "times chosen", made: "Made with knotly"};
+  const copy = svg.cloneNode(true);
+  copy.setAttribute("xmlns", NS); copy.removeAttribute("style"); copy.setAttribute("width", "100%"); copy.setAttribute("font-family", "Helvetica, Arial, sans-serif");
+  copy.querySelectorAll('[fill="transparent"]').forEach(e => e.remove());
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const f = (x, d) => (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toString();
+  const cell = (k, v) => "<div><b>" + esc(v) + "</b><span>" + esc(k) + "</span></div>";
+  const html = "<!DOCTYPE html><html lang=\"" + (de ? "de" : "en") + "\"><head><meta charset=\"utf-8\"><title>" + esc(T.title || "knotly") + "</title><style>" +
+    "body{font:16px/1.4 Helvetica,Arial,sans-serif;color:#1d2733;margin:0;padding:28px 36px;max-width:1000px}h1{margin:0 0 2px;font-size:28px}.d{color:#5b606b;margin-bottom:14px}" +
+    ".g{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.g div{border:1px solid #d5dbe1;border-radius:10px;padding:8px 16px;text-align:center;min-width:92px}.g b{display:block;font-size:26px}.g span{font-size:13px;color:#5b606b}" +
+    "svg{display:block;max-height:470px}ol{margin:6px 0 0;padding-left:22px}.f{margin-top:18px;font-size:12px;color:#8a909a}@media print{body{padding:0}}</style></head><body>" +
+    "<h1>" + esc(T.title || "knotly") + "</h1><div class=\"d\">" + new Date().toLocaleDateString(de ? "de-DE" : "en-GB") + "</div>" + new XMLSerializer().serializeToString(copy) +
+    "<div class=\"g\">" + cell(L.nodes, n) + cell(L.ties, arcs.length) + cell(L.density, f(density, 3)) + cell(L.recip, Math.round(recip * 100) + "%") + cell(L.comps, comps) +
+    cell(L.iso, isolates) + cell(L.mean, f(n ? 2 * arcs.length / n : 0, 1)) + "</div>" +
+    (top.length ? "<b>" + L.top + "</b><ol>" + top.map(i => "<li>" + esc(who(i)) + " (" + inn[i] + " " + L.chosen + ")</li>").join("") + "</ol>" : "") +
+    "<div class=\"f\">" + L.made + "</div></body></html>";
+  saveFile("knotly-report.html", html, "text/html");
 }
 function picturePNG() {
   const svg = document.querySelector("#big svg");
