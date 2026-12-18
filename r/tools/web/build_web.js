@@ -9,7 +9,7 @@ const safe = s => s.replace(/<\/script/gi, "<\\/script");
 const script = s => "<script>\n" + safe(s) + "\n</script>";
 const logo = "data:image/png;base64," + fs.readFileSync(path.join(root, "..", "brand", "knotly-web.png")).toString("base64");
 const templates = {teacher: read("teacher.html"), roster: read("roster_student.html"), draw: read("knotly.html"),
-                   seal: read("seal.js"), classStudent: read("class_student.js")};
+                   seal: read("seal.js") + "\n" + read("i18n.js"), i18n: read("i18n.js"), classStudent: read("class_student.js")};
 const page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>knotly web</title>
@@ -77,6 +77,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
     <label for="tieabout">Questions about each person they choose (one per line: name: choices)</label><textarea id="tieabout" placeholder="strength: distant, close, very close&#10;known: family, work, friends"></textarea>
     <label for="about">Questions about the participants</label><textarea id="about" placeholder="gender: female, male&#10;hometown"></textarea>
     <small>One per line. Without choices, participants type their answer.</small>
+    <label for="language">Language of the phones and of your screen</label><select id="language"><option value="en">English</option><option value="de">Deutsch</option></select>
     <label for="teams">Teams (names, separated by commas; participants choose theirs and the colours show it)</label><input type="text" id="teams" placeholder="Red, Blue, Green">
     <label for="colorby">Colour the nodes by (a name from above)</label><input type="text" id="colorby">
     <label class="inline"><input type="checkbox" id="chosen"> Bigger nodes for people who are chosen more often</label>

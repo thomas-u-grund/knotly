@@ -49,7 +49,8 @@ knotly_session(
   show_all = TRUE,
   avatars = FALSE,
   tie_about = NULL,
-  teams = NULL
+  teams = NULL,
+  language = "en"
 )
 }
 \arguments{
@@ -186,6 +187,9 @@ choice), which makes valued ties.}
 
 \item{teams}{with a \code{roster}: names of teams, such as \code{c("Red", "Blue")}. Participants choose their team after they
 say who they are; it is a question in \code{about} called \code{team}, and the colours on your screen show it unless you set \code{color_by}.}
+
+\item{language}{the language of the participants' phones and of your screen: \code{"en"} (English) or \code{"de"} (German).
+Texts you write yourself (questions, names, button texts) stay as you wrote them.}
 }
 \value{
 an object of session \code{knotly_session}; print it for the addresses and counts

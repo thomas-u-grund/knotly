@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.10.0] - 2026-12-18
+
+- language(en|de).
+
 ## [0.9.0] - 2026-12-18
 
 - teams(); timer and spotlight on the screen.

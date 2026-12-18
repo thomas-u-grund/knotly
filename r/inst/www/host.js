@@ -162,7 +162,7 @@
   function show() {
     const T = Object.assign({}, cfg.screen, {url: url, base: "/t/host",
       qr: knotlyQR.svg(url)});
-    const page = fill(HOST.templates.teacher, "/*TEACHER_DATA*/", "window.fetch = parent.knotlyFetch;\nconst T = " + scripted(T) + ";");
+    const page = fill(HOST.templates.teacher, "/*TEACHER_DATA*/", HOST.templates.i18n + "\nwindow.fetch = parent.knotlyFetch;\nconst T = " + scripted(T) + ";\nknotlyI18n(T.language);");
     document.getElementById("screen").srcdoc = page;
     say("");
   }

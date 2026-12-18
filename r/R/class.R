@@ -58,6 +58,8 @@
 #'   choice), which makes valued ties.
 #' @param teams with a \code{roster}: names of teams, such as \code{c("Red", "Blue")}. Participants choose their team after they
 #'   say who they are; it is a question in \code{about} called \code{team}, and the colours on your screen show it unless you set \code{color_by}.
+#' @param language the language of the participants' phones and of your screen: \code{"en"} (English) or \code{"de"} (German).
+#'   Texts you write yourself (questions, names, button texts) stay as you wrote them.
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address participants open, if not \code{http://host:port} (for example a tunnel of your own)
@@ -130,7 +132,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
                          ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
-                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL, teams = NULL) {
+                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL, teams = NULL, language = "en") {
+  language <- match.arg(language, c("en", "de"))
   avatar_kind <- avatar_mode(avatars)
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
@@ -189,7 +192,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   if (pick == "type" && is.null(max_ties)) max_ties <- 5
   if (nzchar(avatar_kind) && !(list_mode || (mode == "shared" && isTRUE(identify)))) stop("avatars need a roster, or a shared drawing where participants give their name", call. = FALSE)
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
-  for_phones <- list(title = title, css = css, poll = round(poll * 1000), question = question %||% if (plain_labels && is.null(rounds) && is.null(kinds)) "Whom do you pick?",
+  for_phones <- list(title = title, language = language, css = css, poll = round(poll * 1000), question = question %||% if (plain_labels && is.null(rounds) && is.null(kinds)) "Whom do you pick?",
                                                      tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (plain_labels && identical(labels, "Select"))
                                                        (if (is.null(question)) "Who is tied to whom, as you see it?" else paste("As you see it:", question)) else if (identical(as.character(labels), c("I support", "supports me")))
                                                        "Who supports whom, as you see it?" else paste0("As you see it: who would say \"", labels[1], "\" about whom?"),
@@ -199,7 +202,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                      maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties),
                                                      pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS),
                                                      tieAbout = I(lapply(names(tie_about), function(k) list(name = k, choices = I(tie_about[[k]])))))
-  for_screen <- list(mode = mode, title = title, map = as.integer(isTRUE(map)),
+  for_screen <- list(mode = mode, title = title, language = language, map = as.integer(isTRUE(map)),
              names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
              about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
              colorBy = if (identical(color_by, "groups")) "grp" else color_by %||% "", shapeBy = shape_by %||% "", sizeBy = size_by %||% "",
@@ -228,7 +231,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       mode = mode, roster = I(as.character(roster)), labels = I(as.character(labels)), kinds = I(cl$kinds),
       directed = cl$directed, attrs = I(cl$attrs), about = for_screen$about, css = css, cssSize = max(2L, as.integer(css_size)),
       consent = consent, pin = cl$pin, codes = if (length(cl$codes)) as.list(cl$codes), show = show, identify = isTRUE(identify), page = page_settings,
-      student = if (list_mode) for_phones else list(mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), live = live_max, avatars = avatar_kind, avatarList = I(AVATARS), names = isTRUE(names),
+      student = if (list_mode) for_phones else list(language = language, mode = mode, askName = ask_name, question = question, poll = round(poll * 1000), live = live_max, avatars = avatar_kind, avatarList = I(AVATARS), names = isTRUE(names),
                                                    identify = mode == "shared" && isTRUE(identify), roster = if (length(roster)) I(roster)),
       screen = c(for_screen, saves = TRUE)), browse))
   }
@@ -258,7 +261,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     if (length(roster) < 2) stop("roster needs at least two different names", call. = FALSE)
     if (anyDuplicated(tolower(roster))) stop("two names of the roster differ only in capital letters; please make them different", call. = FALSE)
   }
-  data$classmode <- list(mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), live = live_max, avatars = avatar_kind, avatarList = I(AVATARS), names = isTRUE(names),
+  data$classmode <- list(language = language, mode = mode, askName = ask_name, code = code, sealed = !is.null(key), question = question, poll = round(poll * 1000), live = live_max, avatars = avatar_kind, avatarList = I(AVATARS), names = isTRUE(names),
                          identify = identify, roster = if (length(roster)) I(roster) else NULL)
   cl <- new.env()
   cl$result <- result
@@ -306,7 +309,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     roster_setup(cl, roster, shuffle = show != "names")
     page <- www_file("roster_student.html")
     i <- grep("/*ROSTER_DATA*/", page, fixed = TRUE)
-    page[grep("/*SEAL_JS*/", page, fixed = TRUE)] <- paste(www_file("seal.js"), collapse = "\n")
+    page[grep("/*SEAL_JS*/", page, fixed = TRUE)] <- paste(c(www_file("seal.js"), www_file("i18n.js")), collapse = "\n")
     page[i] <- paste0("const D = ", script_json(c(list(code = code, sealed = !is.null(key)), for_phones)), ";")
     student_page <- paste(page, collapse = "\n")
   } else student_page <- fill_template(data)
@@ -314,7 +317,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   teacher <- www_file("teacher.html")
   i <- grep("/*TEACHER_DATA*/", teacher, fixed = TRUE)
   td <- c(list(url = url, base = paste0("/t/", tt), qr = qr_svg(url)), for_screen)
-  teacher[i] <- paste0("const T = ", script_json(td), ";")
+  teacher[i] <- paste(c(www_file("i18n.js"), paste0("const T = ", script_json(td), ";"), "knotlyI18n(T.language);"), collapse = "\n")
   teacher_page <- paste(teacher, collapse = "\n")
 
   reply <- function(status, body = "", type = "application/json; charset=utf-8")

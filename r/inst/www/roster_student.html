@@ -48,6 +48,7 @@
 "use strict";
 /*SEAL_JS*/
 const D = /*ROSTER_DATA*/{}/*END*/;
+knotlyI18n(D.language);
 const wire = sealer(D.sealed);
 const $ = id => document.getElementById(id);
 const here = location.pathname.replace(/\/+$/, "");

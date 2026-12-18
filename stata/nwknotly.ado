@@ -1,11 +1,11 @@
-*! version 0.9.0  18dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.10.0  18dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
 program define nwknotly, rclass
 	version 17.0
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
-		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) TEAMs(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
+		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) LANGuage(string) TEAMs(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
 		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) PICK(string) NOSHOWall AVATars(string) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
@@ -96,6 +96,11 @@ program define nwknotly, rclass
 		exit 198
 	}
 	if "`show'" == "" local show names
+	if "`language'" == "" local language en
+	if !inlist("`language'", "en", "de") {
+		di as err "language() is en or de"
+		exit 198
+	}
 	if !inlist("`avatars'", "", "unique", "repeat") {
 		di as err "avatars() is unique or repeat"
 		exit 198
@@ -616,13 +621,13 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	data = _nwk_obj(("directed", strofreal(isdir), "map", strofreal(mode == "ego"), "rings", _nwk_arr(("1" \ "2" \ "3")),
 		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", "[]",
 		"nodes", "[]", "ties", "[]", "tieColors", tc))
-	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
+	if (list) student = _nwk_obj(("language", _nwk_q(st_local("language")), "title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
 		"about", about, "labels", labels, "kinds", kinds,
 		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == ""), "avatars", _nwk_q(st_local("avatars")), "tieAbout", "[" + tabout + "]"))
-	else student = _nwk_obj(("mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "live", (st_local("live") != "" ? st_local("livemax") : "0"), "avatars", _nwk_q(st_local("avatars")), "names", _nwk_bool(mode == "shared" & show != "none"),
+	else student = _nwk_obj(("language", _nwk_q(st_local("language")), "mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "live", (st_local("live") != "" ? st_local("livemax") : "0"), "avatars", _nwk_q(st_local("avatars")), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify)))
-	screen = _nwk_obj(("mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),
+	screen = _nwk_obj(("language", _nwk_q(st_local("language")), "mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify), "roster", _nwk_bool(list), "show", _nwk_q(show), "css", _nwk_bool(css != ""), "kinds", kinds,
 		"about", about, "colorBy", _nwk_q(st_local("colorby")), "shapeBy", _nwk_q(st_local("shapeby")), "sizeBy", _nwk_q(st_local("sizeby")),
 		"tieColors", tc, "directed", strofreal(isdir), "colors", colors, "saves", "true", "client", _nwk_q("stata")))

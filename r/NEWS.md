@@ -1,3 +1,7 @@
+# knotly 0.10.0
+
+* German: `language = "de"` (Stata `language(de)`, a field in the web form) for the participants' phones and your screen. Texts you write yourself stay as written. In the drawing sessions the drawing tools are still English.
+
 # knotly 0.9.0
 
 * Teams (`teams = c("Red", "Blue")`, Stata `teams()`, web form): participants choose a team, the colours on your screen show it.

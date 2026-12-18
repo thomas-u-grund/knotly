@@ -211,3 +211,13 @@ test_that("teams are a question called team, and colour the screen", {
   on.exit(knotly_stop(cl), add = TRUE)
   expect_equal(cl$about$team, c("Red", "Blue"))
 })
+
+test_that("language: English or German, and the German pages carry the translator", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  expect_error(knotly_session("shared", roster = c("A", "B"), language = "fr", host = "127.0.0.1", browse = FALSE))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), language = "de", host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  get <- function(path) cl$app$call(list(REQUEST_METHOD = "GET", PATH_INFO = path, QUERY_STRING = "", rook.input = list(read = function() raw(0))))$body
+  expect_match(get(paste0("/c/", cl$code)), "\"language\":\"de\"", fixed = TRUE)
+  expect_match(get(paste0("/c/", cl$code)), "function knotlyI18n", fixed = TRUE)
+})

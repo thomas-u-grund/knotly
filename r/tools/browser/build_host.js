@@ -6,7 +6,7 @@ const www = path.join(__dirname, "..", "..", "inst", "www");
 const read = f => fs.readFileSync(path.join(www, f), "utf8");
 const inline = x => JSON.stringify(x).replace(/</g, "\\u003c");
 const templates = {teacher: read("teacher.html"), roster: read("roster_student.html"), draw: read("knotly.html"),
-                   seal: read("seal.js"), classStudent: read("class_student.js")};
+                   seal: read("seal.js") + "\n" + read("i18n.js"), i18n: read("i18n.js"), classStudent: read("class_student.js")};
 const script = s => "<script>\n" + s.replace(/<\/script/gi, "<\\/script") + "\n</script>";
 const page = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

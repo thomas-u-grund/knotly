@@ -4,6 +4,7 @@
 // shared: everyone edits one network; changes go to the server as records, the server's state comes back.
 function startClass() {
   const C = DATA.classmode;
+  knotlyI18n(C.language);
   document.body.classList.add("classmode");
   const bar = document.getElementById("classbar");
   const sendBtn = document.getElementById("send");

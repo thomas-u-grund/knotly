@@ -278,3 +278,11 @@ test("teams from the web form are a question called team that colours the screen
   assert.deepStrictEqual(about.find(a => a.name === "team").choices, ["Red", "Blue"]);
   assert.throws(() => make({teams: "Red"}), /two or more/);
 });
+
+test("language de: the setup carries it to phones and screen", () => {
+  const setup = require("../../tools/web/setup.js");
+  const c = setup.config({type: "roster", roster: "Ana\nBen", language: "de"}, n => 0);
+  assert.strictEqual(c.student.language, "de");
+  assert.strictEqual(c.screen.language, "de");
+  assert.strictEqual(setup.config({type: "roster", roster: "Ana\nBen"}, n => 0).student.language, "en");
+});
