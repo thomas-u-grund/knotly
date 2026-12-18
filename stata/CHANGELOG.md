@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.6] - 2026-12-18
+
+- Tutorial pictures for tie strength, the result on the phones, the timer, the spotlight and the report.
+
 ## [0.11.5] - 2026-12-18
 
 - Stata tutorial with pictures of the phones and the screen.

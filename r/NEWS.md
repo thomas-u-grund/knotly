@@ -1,3 +1,7 @@
+# knotly 0.11.6
+
+* Pictures in the tutorials for tie strength, the result on the phones, the timer, the spotlight and the report. On avatar sessions the title no longer runs under the avatar button.
+
 # knotly 0.11.5
 
 * The R and Stata tutorials show the phones and the screen.

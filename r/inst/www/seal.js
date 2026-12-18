@@ -79,6 +79,8 @@ function avatarUI(D, send, changed) {
     button.textContent = "";
     badge(button, 24);
     button.style.display = api.me ? "" : "none";
+    const head = document.querySelector("header");                       // the title must not run under the button
+    if (head) head.style.paddingRight = api.me ? "64px" : "";
     if (panel) fill();
   };
   const fill = () => {

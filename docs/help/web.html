@@ -100,6 +100,8 @@ friends: Who are your friends?</code></pre>
 <h2 id="report">One-page report</h2>
 <p>In the gear menu, <b>Exportieren… / Export…</b> has <b>One-page report (HTML, to print)</b>: the picture as it is on your screen, the main numbers (people, ties, density, reciprocated ties, components, isolates, mean degree) and the five most chosen people. Open the file in a browser and print it or save it as PDF for your slides. Names appear as on your screen, so with stand-ins or avatars the report shows those. It is German if you set the language to German.</p>
 
+<p><img src="../img/help/web-report.png" alt="The one-page report" loading="lazy" style="max-width:560px"></p>
+
 <h2 id="language">German</h2>
 <p>Under <b>More options</b>, <b>Language</b> switches the participants' phones and your screen to German. Your own texts (questions, names, button texts) stay as you wrote them. In R: <code>language = "de"</code>; in Stata: <code>language(de)</code>. For the drawing sessions (personal networks and the shared drawing) the name page and the notes are German; the drawing tools themselves are still English.</p>
 
@@ -109,8 +111,13 @@ friends: Who are your friends?</code></pre>
 <h2 id="timer">Timer and spotlight</h2>
 <p>In the gear menu, <b>Timer</b> puts a countdown on your screen (1 to 10 minutes). At zero, entries are closed; participants notice at their next tap. Click the countdown to stop it. <b>Spotlight: most chosen</b> makes the people chosen most often big and puts them in the middle; press it again to go back.</p>
 
+<p><img src="../img/help/web-timer.png" alt="The countdown on your screen" loading="lazy"></p>
+<p><img src="../img/help/web-spotlight.png" alt="The most chosen people big and in the middle" loading="lazy"></p>
+
 <h2 id="reveal">Showing the result on the phones</h2>
 <p>When the network is done, open the gear menu and press <b>Show result on phones</b>. Participants who are finished have a button <b>See the network</b>; it shows the whole network once, with themselves marked "you" (and their own avatar). Names appear as on your screen: with stand-ins or no names, they see only the picture. Nothing refreshes by itself, so it costs one request per tap and does not load the relay. Press the button again to hide it.</p>
+
+<p><img src="../img/help/web-result-phone.png" alt="The network on a participant's phone, with themselves marked you" loading="lazy" class="phone"><img src="../img/help/web-gear2.png" alt="The gear menu with the buttons Timer, Spotlight and Show result on phones" loading="lazy" style="max-width:420px"></p>
 
 <h2 id="tieabout">Questions about each person they choose</h2>
 <p>Under <b>More options</b>, <b>Questions about each person they choose</b> lets you ask something about every person a participant picks: how close they are, how they know each other, how often they meet. Write one question per line, with its choices: <code>strength: distant, close, very close</code>. Beside each chosen name, the participant sees a menu for each question.</p>
@@ -119,6 +126,8 @@ friends: Who are your friends?</code></pre>
 <li>They are asked for the ties the participant reports from themselves, not for those reported about them.</li>
 <li>In R: <code>tie_about = list(strength = c("distant", "close", "very close"))</code>. In Stata: <code>tieabout("strength: distant close very_close")</code>; the answers are variables in the frame <code>knotly_ties</code>.</li>
 </ul>
+
+<p><img src="../img/help/web-strength.png" alt="A phone with two chosen people and the question How close" loading="lazy" class="phone"></p>
 
 <h2 id="avatars">Avatars</h2>
 <p><img src="../img/avatars-screen.png" alt="Eight people shown as animals on your screen" loading="lazy"></p>
