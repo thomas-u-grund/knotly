@@ -1,3 +1,7 @@
+# knotly 0.12.2
+
+* "Hide live view" is now an eye button in the top bar (with a line through it while the view is hidden), instead of an entry behind the gear.
+
 # knotly 0.12.1
 
 * Web version: the buttons at the top of your screen were cut off when the page had scrolled by a few pixels (a footer line below the screen made the page taller than the window). The page no longer scrolls once the session runs.

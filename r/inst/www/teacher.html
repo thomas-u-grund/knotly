@@ -34,6 +34,7 @@
   body.hide #wall, body.hide #big { display: none; }
   body.hide #hidden { display: block; }
   button.icon { width: 40px; height: 36px; padding: 6px; display: inline-flex; align-items: center; justify-content: center; }
+  #hide .slash { display: none; } #hide.on .slash { display: inline; }
   button.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   #settings { position: relative; }
   #menu { display: none; position: absolute; left: 0; top: 42px; z-index: 5; min-width: 270px; flex-direction: column; gap: 6px; padding: 10px; background: #fff; border: 1px solid #c3ccd5; border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
@@ -121,6 +122,7 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
 <div id="bar">
   <button id="send" class="icon" title="Send to R: put the network as it is now into your R workspace" aria-label="Send to R"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
   <button id="freeze" class="icon" title="Freeze the picture while you talk about it (participants go on)" aria-label="Freeze"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="hide" class="icon" title="hide the drawings; the code and the counts stay" aria-label="Hide live view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button>
   <button id="close" class="icon warn" title="Close entries: nobody can change anything any more" aria-label="Close entries"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg></button>
   <button id="code" class="icon" style="display:none" title="Show or hide the QR code" aria-label="QR code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20v-2"/></svg></button>
   <span id="settings">
@@ -165,7 +167,6 @@ body.practice #send, body.practice #close, body.practice #export, body.practice 
       <select id="timerset" title="a countdown on your screen; at zero entries are closed (click the countdown to stop it)"><option value="">Timer: none</option><option value="1">Timer: 1 minute</option><option value="2">Timer: 2 minutes</option><option value="3">Timer: 3 minutes</option><option value="5">Timer: 5 minutes</option><option value="10">Timer: 10 minutes</option></select>
       <button id="spot" style="display:none" title="make the most chosen people big and put them in the middle (press again to go back)">Spotlight: most chosen</button>
       <button id="reveal" style="display:none" title="participants can look at the finished network on their phone (one picture each, when they tap the button)">Show result on phones</button>
-      <button id="hide" title="hide the drawings; the code and the counts stay">Hide live view</button>
     </div>
   </span>
   <span id="rounds" role="group" aria-label="Which question is shown"></span>

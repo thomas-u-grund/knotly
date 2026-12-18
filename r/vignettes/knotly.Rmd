@@ -270,7 +270,6 @@ Behind the gear, depending on the session:
 | Replay | show how the network grew |
 | Names, Real names | show or hide names |
 | Who joined | release a name |
-| Hide live view | keep only the code and the counts |
 
 Layouts and colours are for shared networks and the merged network.
 

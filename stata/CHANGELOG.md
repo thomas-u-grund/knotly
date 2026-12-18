@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.12.2] - 2026-12-18
+
+- Browser screen: "Hide live view" is an eye button in the top bar.
+
 ## [0.12.1] - 2026-12-18
 
 - Browser screen: the buttons at the top can no longer be pushed out of sight.
