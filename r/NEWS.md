@@ -1,3 +1,7 @@
+# knotly 0.11.7
+
+* Tie strength is shown as the width of the lines on your screen (the first question of `tie_about`), and is the weight of the tie in the exports. The countdown timer is at the top right.
+
 # knotly 0.11.6
 
 * Pictures in the tutorials for tie strength, the result on the phones, the timer, the spotlight and the report. On avatar sessions the title no longer runs under the avatar button.

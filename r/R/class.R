@@ -55,7 +55,7 @@
 #' @param tie_about with a \code{roster}: questions about each person a participant chooses ("name interpreters"), a named
 #'   list of choices, for example \code{list(strength = c("distant", "close", "very close"), known = c("family", "work", "friends"))}.
 #'   The answers become edge attributes: the choice (\code{strength}) and its position (\code{strength_n}, 1 for the first
-#'   choice), which makes valued ties.
+#'   choice), which makes valued ties. The first question also sets the width of the lines on your screen.
 #' @param teams with a \code{roster}: names of teams, such as \code{c("Red", "Blue")}. Participants choose their team after they
 #'   say who they are; it is a question in \code{about} called \code{team}, and the colours on your screen show it unless you set \code{color_by}.
 #' @param language the language of the participants' phones and of your screen: \code{"en"} (English) or \code{"de"} (German).
@@ -202,7 +202,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                      maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties),
                                                      pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS),
                                                      tieAbout = I(lapply(names(tie_about), function(k) list(name = k, choices = I(tie_about[[k]])))))
-  for_screen <- list(mode = mode, title = title, language = language, map = as.integer(isTRUE(map)),
+  for_screen <- list(mode = mode, title = title, language = language, tieWidth = if (length(tie_about)) length(tie_about[[1]]) else 0L, map = as.integer(isTRUE(map)),
              names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
              about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
              colorBy = if (identical(color_by, "groups")) "grp" else color_by %||% "", shapeBy = shape_by %||% "", sizeBy = size_by %||% "",
@@ -569,7 +569,7 @@ masked <- function(cl, shared) {
     v$about <- v$about[setdiff(names(v$about), open)]
     c(list(id = a[i], name = label[i]), v[intersect(c("group", "shape", "x", "y", "student", "about", "grp", "avatar", "avatar_colour"), names(v))])
   })
-  ties <- lapply(shared$ties, function(t) { t$a <- a[match(t$a, ids)]; t$b <- a[match(t$b, ids)]; t[intersect(c("a", "b", "kind", "t"), names(t))] })
+  ties <- lapply(shared$ties, function(t) { t$a <- a[match(t$a, ids)]; t$b <- a[match(t$b, ids)]; t[intersect(c("a", "b", "kind", "t", "value"), names(t))] })
   list(nodes = nodes, ties = ties)
 }
 # an export without names: aliases for names, in the order of the aliases, without positions

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.7] - 2026-12-18
+
+- Tie strength (first tieabout question) is the width of the lines on the screen and the weight of the tie.
+
 ## [0.11.6] - 2026-12-18
 
 - Tutorial pictures for tie strength, the result on the phones, the timer, the spotlight and the report.

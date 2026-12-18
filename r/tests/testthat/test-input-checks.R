@@ -221,3 +221,17 @@ test_that("language: English or German, and the German pages carry the translato
   expect_match(get(paste0("/c/", cl$code)), "\"language\":\"de\"", fixed = TRUE)
   expect_match(get(paste0("/c/", cl$code)), "function knotlyI18n", fixed = TRUE)
 })
+
+test_that("tie strength is the value of the tie on the screen", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), tie_about = list(strength = c("weak", "mid", "strong")), host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  call <- function(what, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    r <- cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what), rook.input = list(read = function() body)))
+    jsonlite::fromJSON(r$body, simplifyVector = FALSE)
+  }
+  call("/join", sid = "aaaaaaaa1", name = "Mia")
+  call("/report", sid = "aaaaaaaa1", final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 0, tq = list(strength = "strong"))))
+  expect_equal(roster_ties(cl)[[1]]$value, 3L)
+})

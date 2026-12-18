@@ -286,3 +286,10 @@ test("language de: the setup carries it to phones and screen", () => {
   assert.strictEqual(c.screen.language, "de");
   assert.strictEqual(setup.config({type: "roster", roster: "Ana\nBen"}, n => 0).student.language, "en");
 });
+
+test("tie strength reaches the screen as the value of the tie", () => {
+  const cl = roster({roster: ["Ana", "Ben"], student: {tieAbout: [{name: "strength", choices: ["weak", "mid", "strong"]}]}});
+  call(cl, "/join", {sid: "aaaaaaaa0", name: "Ana"});
+  call(cl, "/report", {sid: "aaaaaaaa0", final: true, ties: [{other: "Ben", dir: "out", kind: 0, tq: {strength: "strong"}}]});
+  assert.deepStrictEqual(cl.screen({}).shared.ties.map(t => t.value), [3]);
+});

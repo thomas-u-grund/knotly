@@ -103,7 +103,7 @@ body.net #big svg { overflow: hidden; touch-action: none; }
 #practiceflag { display: none; font: inherit; font-size: 14px; font-weight: 700; padding: 5px 14px; border: 0; border-radius: 999px; background: #ff8f00; color: #1d2733; cursor: pointer; }
 body.practice #practiceflag { display: inline-block; }
 body.practice #send, body.practice #close, body.practice #export, body.practice #exporting, body.practice #people, body.practice #real { display: none !important; }
-  #timer { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; background: #1d2733; color: #fff; border-radius: 14px; padding: 6px 22px; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; cursor: pointer; }
+  #timer { position: fixed; top: 62px; right: 22px; z-index: 30; background: #1d2733; color: #fff; border-radius: 14px; padding: 4px 18px; font-size: 38px; font-weight: 700; font-variant-numeric: tabular-nums; display: none; cursor: pointer; }
   #timer.low { background: #c0392b; }
 </style>
 </head>
@@ -292,8 +292,9 @@ function picture(view, big) {
     if (!lines.has(key)) {
       if (!pairs.has(pair)) pairs.set(pair, []);
       pairs.get(pair).push(key);
-      lines.set(key, {i: i, j: j, kind: t[2], pair: pair, toI: false, toJ: false});
+      lines.set(key, {i: i, j: j, kind: t[2], pair: pair, toI: false, toJ: false, w: 0});
     }
+    if (t[3] > lines.get(key).w) lines.get(key).w = t[3];
     if (view.directed) lines.get(key)[t[1] === j ? "toJ" : "toI"] = true;
   });
   const head = Math.max(r * .95, lw * 4), gap = Math.max(lw * 1.5, r * .3);
@@ -312,7 +313,7 @@ function picture(view, big) {
     };
     if (l.toJ) { arrow(to, 1); to -= long; }
     if (l.toI) { arrow(from, -1); from += long; }
-    if (to > from) el("line", {x1: at(from)[0], y1: at(from)[1], x2: at(to)[0], y2: at(to)[1], stroke: colour, "stroke-width": lw}, s);
+    if (to > from) el("line", {x1: at(from)[0], y1: at(from)[1], x2: at(to)[0], y2: at(to)[1], stroke: colour, "stroke-width": view.wmax > 1 && l.w ? lw * (.7 + 2.8 * (l.w - 1) / (view.wmax - 1)) : lw}, s);
   });
   view.nodes.forEach((nd, i) => {
     const p = P[i], col = typeof nd[2] === "string" ? nd[2] : nd[2] === 0 ? "#a0aec0" : T.colors[((nd[2] || 1) - 1) % T.colors.length], sh = nd[3];
@@ -738,7 +739,7 @@ function looks(nodes, ties) {
 function network(st) {
   const nodes = st.shared.nodes, big = document.getElementById("big");
   const at = new Map(nodes.map((v, i) => [v.id, i]));
-  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind]);
+  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind, t.value || 0]);
   const look = looks(nodes, ties);
   const height = Math.max(380, window.innerHeight - big.getBoundingClientRect().top - window.scrollY - 20);
   const beside = T.mode === "ego" || document.body.classList.contains("noqr") ? 0 : 250;         // room for the code
@@ -748,7 +749,7 @@ function network(st) {
   cancelAnimationFrame(moving);
   const goal = nodes.map(v => pos.get(v.id));
   const from = nodes.map((v, i) => dragging === v.id || !onScreen.has(v.id) ? goal[i] : onScreen.get(v.id));
-  const view = {consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
+  const view = {wmax: T.tieWidth || 0, consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
   const paint = at => {
     view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], look.colour[i], look.shape[i], 0, v.name, v.student ? 1 : 0, look.size[i], v.avatar || "", v.avatar_colour || 0]);
     nodes.forEach((v, i) => onScreen.set(v.id, at[i]));

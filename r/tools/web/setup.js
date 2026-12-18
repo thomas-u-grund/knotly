@@ -109,7 +109,7 @@ function knotlyConfig(f, random) {
        rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds,
        maxTies: maxTies, minTies: minTies, pick: pick, showAll: f.showAll !== false, avatars: avatars, tieAbout: tieAbout, language: language}
     : {language: language, mode: mode, askName: mode === "ego" && askName, question: question, poll: 1500, live: f.live ? Math.max(2, Math.min(200, Math.trunc(Number(f.livemax) || 30))) : 0, avatars: avatars, names: names, identify: identify};
-  const screen = {language: language, mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
+  const screen = {language: language, tieWidth: tieAbout.length ? tieAbout[0].choices.length : 0, mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
     kinds: kinds, about: about, colorBy: by(f.colorBy || (teams.length ? "team" : "")), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
     colors: COLORS, saves: true, client: "web"};
   const consent = String(f.consent || "").trim() || null;

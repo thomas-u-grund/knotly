@@ -39,7 +39,13 @@ roster_ties <- function(cl) {
     from <- if (out) id else t$other; to <- if (out) t$other else id
     key <- paste(from, to, t$kind)
     r <- rows[[key]] %||% list(a = from, b = to, kind = t$kind, by_sender = FALSE, by_receiver = FALSE)
-    if (out) { r$by_sender <- TRUE; r$tq <- t$tq } else r$by_receiver <- TRUE
+    if (out) {
+      r$by_sender <- TRUE; r$tq <- t$tq
+      if (length(cl$tie_about)) {            # the first question gives the width of the line on your screen, and the weight
+        v <- match(t$tq[[names(cl$tie_about)[1]]] %||% NA_character_, cl$tie_about[[1]])
+        if (!is.na(v)) r$value <- v
+      }
+    } else r$by_receiver <- TRUE
     rows[[key]] <- r
   }
   unname(rows)

@@ -91,7 +91,10 @@ function createClass(cfg, saved, opts) {
     Object.keys(c.reports).forEach(id => c.reports[id].ties.forEach(t => {
       const out = t.dir === "out", from = out ? id : t.other, to = out ? t.other : id, key = from + " " + to + " " + t.kind;
       const r = rows.get(key) || {a: from, b: to, kind: t.kind, by_sender: false, by_receiver: false};
-      if (out) { r.by_sender = true; if (t.tq) r.tq = t.tq; } else r.by_receiver = true;
+      if (out) {
+        r.by_sender = true; if (t.tq) r.tq = t.tq;
+        if (tieAbout.length && t.tq && t.tq[tieAbout[0].name]) r.value = tieAbout[0].choices.indexOf(t.tq[tieAbout[0].name]) + 1;   // the width of the line, and the weight
+      } else r.by_receiver = true;
       rows.set(key, r);
     }));
     return Array.from(rows.values());
@@ -387,7 +390,7 @@ function createClass(cfg, saved, opts) {
       if (v.about) { out.about = {}; Object.keys(v.about).forEach(k => { if (!open.has(k)) out.about[k] = v.about[k]; }); }
       return out;
     }).sort((x, y) => x.id < y.id ? -1 : 1);
-    return {nodes: nodes, ties: shared.ties.map(t => ({a: of.get(t.a), b: of.get(t.b), kind: t.kind, t: t.t}))};
+    return {nodes: nodes, ties: shared.ties.map(t => ({a: of.get(t.a), b: of.get(t.b), kind: t.kind, t: t.t, value: t.value}))};
   }
   function screenState(q) {
     const students = Object.values(c.students).map(s => ({number: s.number, final: s.final, view: s.view}));

@@ -123,6 +123,7 @@ friends: Who are your friends?</code></pre>
 <p>Under <b>More options</b>, <b>Questions about each person they choose</b> lets you ask something about every person a participant picks: how close they are, how they know each other, how often they meet. Write one question per line, with its choices: <code>strength: distant, close, very close</code>. Beside each chosen name, the participant sees a menu for each question.</p>
 <ul>
 <li>The answers are attributes of the tie. For <code>strength</code> you get the choice (<code>close</code>) and its position (<code>strength_n</code>: 1 for the first choice, 2 for the second…), so the network is valued and you can use the numbers directly.</li>
+<li>On your screen the <b>width of each line shows the first question</b>: the more the first choice, the thinner, the last choice the thickest. It is also the weight in the exports (CSV, R, Stata).</li>
 <li>They are asked for the ties the participant reports from themselves, not for those reported about them.</li>
 <li>In R: <code>tie_about = list(strength = c("distant", "close", "very close"))</code>. In Stata: <code>tieabout("strength: distant close very_close")</code>; the answers are variables in the frame <code>knotly_ties</code>.</li>
 </ul>

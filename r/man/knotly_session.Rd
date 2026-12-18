@@ -183,7 +183,7 @@ node attributes \code{avatar} and \code{avatar_colour}}
 \item{tie_about}{with a \code{roster}: questions about each person a participant chooses ("name interpreters"), a named
 list of choices, for example \code{list(strength = c("distant", "close", "very close"), known = c("family", "work", "friends"))}.
 The answers become edge attributes: the choice (\code{strength}) and its position (\code{strength_n}, 1 for the first
-choice), which makes valued ties.}
+choice), which makes valued ties. The first question also sets the width of the lines on your screen.}
 
 \item{teams}{with a \code{roster}: names of teams, such as \code{c("Red", "Blue")}. Participants choose their team after they
 say who they are; it is a question in \code{about} called \code{team}, and the colours on your screen show it unless you set \code{color_by}.}
