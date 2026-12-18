@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.5] - 2026-12-18
+
+- Stata tutorial with pictures of the phones and the screen.
+
 ## [0.11.4] - 2026-12-18
 
 - Tutorials: the newer options explained for Stata.

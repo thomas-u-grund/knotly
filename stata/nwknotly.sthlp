@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.11.4  18dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.11.5  18dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}

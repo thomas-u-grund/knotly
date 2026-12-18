@@ -16,6 +16,9 @@ g &lt;- knotly(g)     # change it</code></pre>
 cl &lt;- knotly_session(&quot;shared&quot;)     # one common canvas
 cl &lt;- knotly_session(&quot;ego&quot;)        # everyone draws their own personal network</code></pre>
 <p>Your screen opens with a QR code. Keep R idle while people answer. Then get the result, at any time:</p><pre><code>g &lt;- knotly_collect(cl)</code></pre>
+<p>This is what participants see on their phones (they tap their name, type a few letters, tap the person they mean), and your screen afterwards:</p>
+<p><img src="../img/help/web-t1.png" alt="Nothing chosen yet" loading="lazy" class="phone"><img src="../img/help/web-t2.png" alt="Typing ca shows Carla" loading="lazy" class="phone"><img src="../img/help/web-t3.png" alt="Carla chosen" loading="lazy" class="phone"></p>
+<p><img src="../img/help/web-t-run.png" alt="Your screen after eight people answered" loading="lazy"></p>
 <p>When you are completely done, and only then:</p><pre><code>knotly_stop(cl)</code></pre>
 <h2>Personal networks</h2>
 <p>Participants give their own name before they draw. <code>ask_name</code> says how to write it:</p><pre><code>cl &lt;- knotly_session(&quot;ego&quot;, ask_name = &quot;first name and first letter of your surname&quot;)
@@ -41,6 +44,8 @@ cl &lt;- knotly_session("shared", roster = names, avatars = TRUE)
 
 # teams colour the screen; German phones and screen
 cl &lt;- knotly_session("shared", roster = names, teams = c("Red", "Blue"), language = "de")</code></pre>
+<p><img src="../img/avatars-phone.png" alt="The grid of avatars on a phone" loading="lazy" class="phone"><img src="../img/avatars-phone2.png" alt="A phone after choosing the fox" loading="lazy" class="phone"></p>
+<p><img src="../img/avatars-screen.png" alt="Eight people shown as animals on your screen" loading="lazy"></p>
 <p>On your screen, in the gear menu: <b>Timer</b>, <b>Spotlight: most chosen</b>, <b>Show result on phones</b> and, under Export, the <b>One-page report</b>. Details are in the <a href="web.html">web tutorial</a>.</p>
 <h2>Research</h2><pre><code>cl &lt;- knotly_session(&quot;shared&quot;, roster = names, codes = TRUE,
                    consent = c(&quot;Who runs the study, what is collected, how long it is kept.&quot;,

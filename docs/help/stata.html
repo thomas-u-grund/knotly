@@ -12,6 +12,9 @@
 nwknotly shared, nwclear
 nwknotly ego, askname(first name and first letter of your surname)</code></pre>
 <p>Your browser opens with a QR code, and Stata waits. When everyone is done, press the <b>arrow</b> (Send to Stata) on your screen: the result is loaded. If you stopped the waiting, or used <code>nowait</code>, type:</p><pre><code>nwknotly get, nwclear</code></pre>
+<p>This is what participants see on their phones (they tap their name, type a few letters, tap the person they mean), and your screen afterwards:</p>
+<p><img src="../img/help/web-t1.png" alt="Nothing chosen yet" loading="lazy" class="phone"><img src="../img/help/web-t2.png" alt="Typing ca shows Carla" loading="lazy" class="phone"><img src="../img/help/web-t3.png" alt="Carla chosen" loading="lazy" class="phone"></p>
+<p><img src="../img/help/web-t-run.png" alt="Your screen after eight people answered" loading="lazy"></p>
 <p>Then work with it as with any network:</p><pre><code>nwplot knotly, label(_nwnode)
 nwsave myclass, replace</code></pre>
 <h2>Personal networks</h2>
@@ -51,6 +54,8 @@ nwknotly shared, roster(Anna Ben Carla David) teams(Red Blue)
 
 * German phones and screen
 nwknotly shared, roster(Anna Ben Carla David) language(de)</code></pre>
+<p><img src="../img/avatars-phone.png" alt="The grid of avatars on a phone" loading="lazy" class="phone"><img src="../img/avatars-phone2.png" alt="A phone after choosing the fox" loading="lazy" class="phone"></p>
+<p><img src="../img/avatars-screen.png" alt="Eight people shown as animals on your screen" loading="lazy"></p>
 <p>On your screen, in the gear menu: <b>Timer</b>, <b>Spotlight: most chosen</b>, <b>Show result on phones</b> and, under Export, the <b>One-page report</b>.</p>
 <h2>More</h2><p><code>help nwknotly</code> lists all options: questions, several rounds, consent, personal codes and a PIN.</p>
 
