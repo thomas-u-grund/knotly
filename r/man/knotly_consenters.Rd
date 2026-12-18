@@ -4,6 +4,7 @@
 \alias{knotly_consenters}
 \alias{knotly_pseudonymise}
 \alias{knotly_remove}
+\alias{knotly_forget_names}
 \title{Data protection: only those who took part, IDs instead of names, removing a person}
 \usage{
 knotly_consenters(x, from = x)
@@ -11,6 +12,8 @@ knotly_consenters(x, from = x)
 knotly_pseudonymise(x, key_file)
 
 knotly_remove(x, name)
+
+knotly_forget_names(x)
 }
 \arguments{
 \item{x}{a network from \code{knotly_collect()} or \code{knotly_survey_read()}, or a list of networks (such as
@@ -39,6 +42,11 @@ people. Answers to questions with choices stay: in a small group they can still 
 \code{knotly_remove()} removes a person and every tie that names them. Given a session, it removes what is stored
 about them and saves the session file again. Copies you made earlier (backups, exports, the file of a survey tool)
 are not touched: delete them yourself.
+
+\code{knotly_forget_names()} ends a study: in a running session, every name becomes its stand-in
+  (\code{P01}, \code{P02}, ...), and codes and free-text answers are dropped. Save the files first, with the key
+  (\code{knotly_pseudonymise()}): nothing links the stand-ins to the names afterwards. Phones that are still open stop
+  working. It cannot be undone; a saved session file is written again.
 }
 \examples{
 g <- igraph::graph_from_data_frame(data.frame(from = c("Anna", "Ben"), to = c("Ben", "Carla")),

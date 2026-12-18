@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.12.0] - 2026-12-18
+
+- Behind the gear of the browser screen: "Compare" for several questions, "Forget all names" for research, more numbers (mean degree, reciprocated ties, most chosen); `language(de)` also covers the drawing pages.
+
 ## [0.11.10] - 2026-12-18
 
 - Website text only.

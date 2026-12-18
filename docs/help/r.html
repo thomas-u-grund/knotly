@@ -60,7 +60,8 @@ cl &lt;- knotly_session("shared", roster = names, teams = c("Red", "Blue"), lang
 knotly_codes(cl)                         # hand these out
 g &lt;- knotly_collect(cl)
 g &lt;- knotly_consenters(g)                # only those who took part
-g &lt;- knotly_pseudonymise(g, &quot;key.csv&quot;)   # IDs instead of names; keep the key apart</code></pre>
+g &lt;- knotly_pseudonymise(g, &quot;key.csv&quot;)   # IDs instead of names; keep the key apart
+knotly_forget_names(cl)                  # the end of the study: names in the session become P01, P02, ...</code></pre>
 <h2>More</h2>
 <p>The package guide covers everything: <code>vignette("knotly")</code> (install with <code>build_vignettes = TRUE</code>), and <code>?knotly_session</code> lists all settings.</p>
 <h2>If something goes wrong</h2>

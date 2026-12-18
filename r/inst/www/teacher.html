@@ -306,7 +306,7 @@ function picture(view, big) {
     let from = edge(l.i), to = len - edge(l.j);
     if (to <= from) return;
     const at = d => [a.x + ux * d - uy * off, a.y + uy * d + ux * off];
-    const colour = !l.kind ? PLAIN : view.consensus ? BELIEVED[l.kind - 1] : KINDCOLORS[l.kind - 1];
+    const colour = !l.kind ? (view.compare ? "#1d2733" : PLAIN) : view.consensus ? BELIEVED[l.kind - 1] : KINDCOLORS[l.kind - 1];
     const long = Math.min(head, (to - from) / (l.toI && l.toJ ? 2 : 1)), wide = long * .48;
     const arrow = (tip, dir) => {
       const q = at(tip), c = at(tip - dir * long);
@@ -531,7 +531,17 @@ function sharedStats(v) {
   v.ties.forEach(t => { parent[find(t[0])] = find(t[1]); deg[t[0]]++; deg[t[1]]++; });
   const comps = new Set(v.nodes.map((_, i) => find(i))).size;
   const dens = n > 1 ? m / (v.directed ? n * (n - 1) : n * (n - 1) / 2) : 0;
-  return `<b>${n}</b> nodes · <b>${m}</b> ties · density <b>${dens.toFixed(3)}</b> · components <b>${comps}</b> · isolates <b>${deg.filter(d => !d).length}</b>`;
+  let more = "";
+  const seen = new Set(v.ties.map(t => t[0] + ">" + t[1]));
+  if (v.directed && seen.size) {
+    const mutual = [...seen].filter(k => { const [a, b] = k.split(">"); return seen.has(b + ">" + a); }).length;
+    const into = v.nodes.map(() => 0);
+    seen.forEach(k => { into[+k.split(">")[1]]++; });
+    const top = Math.max(...into), who = into.map((d, i) => d === top ? i : -1).filter(i => i >= 0).map(i => v.nodes[i][5]).filter(x => x);
+    more = ` · reciprocated <b>${Math.round(100 * mutual / seen.size)}%</b>` + (top && who.length && who.length <= 3 ? ` · most chosen <b>${who.map(esc).join(", ")}</b> (${top})` : "");
+  }
+  more = ` · mean degree <b>${(2 * m / n).toFixed(1)}</b>` + more;
+  return `<b>${n}</b> nodes · <b>${m}</b> ties · density <b>${dens.toFixed(3)}</b> · components <b>${comps}</b> · isolates <b>${deg.filter(d => !d).length}</b>` + more;
 }
 
 // ---- replay: the ties one after the other, in the order in which they appeared
@@ -658,7 +668,8 @@ function spring(nodes, ties, W, H, set) {
   out.forEach((p, k) => set(linked[k], p));
 }
 // ---- what the colours and sizes show
-const pick = {colour: T.colorBy || "", shape: T.shapeBy || "", size: T.sizeBy || "", which: 0, view: ""};
+const pick = {colour: T.colorBy || "", shape: T.shapeBy || "", size: T.sizeBy || "", which: 0, view: "", cmp: null};
+let cmpText = "";
 let legend = "";
 const SHAPES = ["●", "■", "▲", "◆"];
 // the choices in the order given to R; for free text, what was answered, sorted
@@ -691,10 +702,25 @@ function codes(colourKey, colourLevels, shapeKey, shapeLevels) {
     menu.addEventListener("change", ev => { ev.stopPropagation(); chosenShape[shapeKey + "|" + x] = +menu.value; render(); });
   });
 }
+// two questions side by side (the same one asked twice, before and after): grey in both, a colour for each in only one
+function compareTies(all, a, b) {
+  const key = t => view_directed() ? t[0] + ">" + t[1] : Math.min(t[0], t[1]) + "-" + Math.max(t[0], t[1]);
+  const inA = new Map(), inB = new Map();
+  all.forEach(t => { if (t[2] === a) inA.set(key(t), t); if (t[2] === b) inB.set(key(t), t); });
+  const out = [];
+  inA.forEach((t, k) => out.push(inB.has(k) ? [t[0], t[1], 0, t[3]] : [t[0], t[1], a, t[3]]));
+  inB.forEach((t, k) => { if (!inA.has(k)) out.push([t[0], t[1], b, t[3]]); });
+  const both = out.filter(t => !t[2]).length, onlyA = out.filter(t => t[2] === a && a !== b).length, onlyB = out.filter(t => t[2] === b && a !== b).length;
+  const name = i => esc(T.kinds[i - 1]);
+  cmpText = ` · <span style="color:#1d2733">▬</span> in both: <b>${both}</b> · <span style="color:${KINDCOLORS[a - 1]}">▬</span> only in ${name(a)}: <b>${onlyA}</b> · <span style="color:${KINDCOLORS[b - 1]}">▬</span> only in ${name(b)}: <b>${onlyB}</b>`;
+  return out;
+}
+const view_directed = () => !!T.directed;
 function looks(nodes, ties) {
   const answers = key => nodes.map(v => (v.about || {})[key] || "");
   legend = "";
-  if ((T.kinds || []).length > 1 && !pick.view)          // what the colours of the lines stand for
+  if (pick.cmp) legend = cmpText;
+  else if ((T.kinds || []).length > 1 && !pick.view)          // what the colours of the lines stand for
     legend = T.kinds.map((k, i) => !pick.which || pick.which === i + 1 ? ` · <span style="color:${KINDCOLORS[i]}">▬</span> ${esc(k)}` : "").join("");
   const key = pick.colour;
   let colour = nodes.map(v => chosenColour["|"] || v.group), shape = nodes.map(v => chosenShape["|"] || v.shape), size = nodes.map(() => 1);
@@ -740,7 +766,9 @@ function looks(nodes, ties) {
 function network(st) {
   const nodes = st.shared.nodes, big = document.getElementById("big");
   const at = new Map(nodes.map((v, i) => [v.id, i]));
-  const ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind, t.value || 0]);
+  let ties = st.shared.ties.filter(t => at.has(t.a) && at.has(t.b) && (!pick.which || t.kind === pick.which)).map(t => [at.get(t.a), at.get(t.b), t.kind, t.value || 0]);
+  if (pick.cmp) ties = compareTies(st.shared.ties.filter(t => at.has(t.a) && at.has(t.b)).map(t => [at.get(t.a), at.get(t.b), t.kind, t.value || 0]), pick.cmp[0], pick.cmp[1]);
+  else cmpText = "";
   const look = looks(nodes, ties);
   const height = Math.max(380, window.innerHeight - big.getBoundingClientRect().top - window.scrollY - 20);
   const beside = T.mode === "ego" || document.body.classList.contains("noqr") ? 0 : 250;         // room for the code
@@ -750,7 +778,7 @@ function network(st) {
   cancelAnimationFrame(moving);
   const goal = nodes.map(v => pos.get(v.id));
   const from = nodes.map((v, i) => dragging === v.id || !onScreen.has(v.id) ? goal[i] : onScreen.get(v.id));
-  const view = {wmax: T.tieWidth || 0, consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
+  const view = {compare: !!pick.cmp, wmax: T.tieWidth || 0, consensus: !!pick.view, map: 0, directed: T.directed, aspect: layout === "placed" ? 0 : aspect, ties: ties, box: [height * aspect, height]};
   const paint = at => {
     view.nodes = nodes.map((v, i) => [at[i][0], -at[i][1], look.colour[i], look.shape[i], 0, v.name, v.student ? 1 : 0, look.size[i], v.avatar || "", v.avatar_colour || 0]);
     nodes.forEach((v, i) => onScreen.set(v.id, at[i]));
@@ -956,11 +984,22 @@ if (T.mode !== "ego") {
       b.textContent = k; b.title = i ? "Show only the ties of this question" : "Show the ties of all questions";
       b.setAttribute("aria-pressed", String(!i));
       b.addEventListener("click", () => {
-        pick.which = i;
+        pick.which = i; pick.cmp = null; cmpBox.style.display = "none";
         box.querySelectorAll("button").forEach((x, j) => x.setAttribute("aria-pressed", String(j === i)));
         render();
       });
     });
+    const cmpButton = box.appendChild(document.createElement("button")), cmpBox = box.appendChild(document.createElement("span"));
+    cmpButton.textContent = "Compare"; cmpButton.title = "Two questions side by side: what stayed, what is only in one";
+    cmpBox.style.cssText = "display:none;margin-left:6px";
+    const sel = () => { const m = cmpBox.appendChild(document.createElement("select")); T.kinds.forEach((k, i) => m.add(new Option(k, i + 1))); return m; };
+    const selA = sel(); cmpBox.append(" with "); const selB = sel(); selB.value = 2;
+    const set = () => { pick.cmp = [+selA.value, +selB.value]; render(); };
+    cmpButton.addEventListener("click", () => {
+      box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === cmpButton)));
+      cmpBox.style.display = ""; pick.which = 0; set();
+    });
+    [selA, selB].forEach(m => m.addEventListener("change", set));
   }
   if (T.css) reveal("view").addEventListener("change", ev => {
     pick.view = ev.target.value; poll();
@@ -1235,6 +1274,7 @@ if (T.saves) {
   if (T.css) offer("css", "Research: ties as each person sees them (CSV)");
   offer("backup", "Research: everything, as a backup (JSON)");
   if (T.mode !== "ego") offer("remove", "Research: remove a person…");
+  if (T.mode !== "ego") offer("forget", "Research: forget all names (after saving)…");
   // how the research tables are written
   const option = text => {
     const label = document.createElement("label"), box = document.createElement("input");
@@ -1253,6 +1293,14 @@ if (T.saves) {
       if (!name || !confirm("Remove " + name + " from this session? This cannot be undone.")) return;
       fetch(T.base + "/remove", {method: "POST", body: JSON.stringify({name: name})}).then(r => {
         said.textContent = r.ok ? name + " was removed. Delete earlier backups and exports yourself." : name + " is not in this session.";
+      });
+      return;
+    }
+    if (what === "full:forget") {
+      if (!confirm("Forget all names?\n\nEvery name in this session becomes its ID (P01, P02, ...), codes and free text are dropped. " +
+        "Save the research files and the key (\"IDs, not names\") first: nothing can link the IDs to the names afterwards. This cannot be undone.")) return;
+      fetch(T.base + "/forget", {method: "POST", body: "{}"}).then(r => {
+        said.textContent = r.ok ? "All names are forgotten. Delete earlier backups and exports with names yourself." : "Could not forget the names.";
       });
       return;
     }

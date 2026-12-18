@@ -90,6 +90,40 @@ knotly_remove <- function(x, name) {
   lapply(x[setdiff(names(x), name)], one)
 }
 
+#' @rdname knotly_consenters
+#' @details \code{knotly_forget_names()} ends a study: in a running session, every name becomes its stand-in
+#'   (\code{P01}, \code{P02}, ...), and codes and free-text answers are dropped. Save the files first, with the key
+#'   (\code{knotly_pseudonymise()}): nothing links the stand-ins to the names afterwards. Phones that are still open stop
+#'   working. It cannot be undone; a saved session file is written again.
+#' @export
+knotly_forget_names <- function(x) {
+  if (!inherits(x, "knotly_session")) stop("knotly_forget_names() takes a running session", call. = FALSE)
+  cl <- x
+  if (cl$mode == "ego") stop("an ego session holds no names to forget", call. = FALSE)
+  if (identical(cl$run_in, "browser")) stop("this session runs in your browser: use 'Research: forget all names' behind the gear", call. = FALSE)
+  refresh(cl)
+  ids <- names(cl$nodes)
+  a <- aliases(cl, ids)
+  of <- stats::setNames(a, vapply(cl$nodes, function(v) v$name, ""))
+  open <- names(cl$about)[lengths(cl$about) == 0]
+  for (i in seq_along(ids)) cl$nodes[[ids[i]]]$name <- a[i]
+  cl$students <- lapply(cl$students, function(s) {
+    s$me <- if (!is.null(s$node) && !is.null(cl$nodes[[s$node]])) cl$nodes[[s$node]]$name else NULL
+    s$text <- NULL
+    s
+  })
+  cl$reports <- lapply(cl$reports, function(r) { if (!is.null(r$about)) r$about <- r$about[setdiff(names(r$about), open)]; r })
+  if (length(cl$aside)) { names(cl$aside) <- ifelse(names(cl$aside) %in% names(of), of[names(cl$aside)], names(cl$aside)) }
+  cl$codes <- NULL
+  cl$v <- (cl$v %||% 0) + 1
+  file <- cl$file %||% cl$source
+  if (!is.null(file)) {
+    saveRDS(mget(setdiff(ls(cl, all.names = TRUE), c(NOT_SAVED, "source")), envir = cl), file)
+    message("All names are forgotten. ", file, " was saved again; delete older copies and exports yourself.")
+  } else message("All names are forgotten. Nothing is saved to a file: delete older copies and exports yourself.")
+  invisible(cl)
+}
+
 remove_from_class <- function(cl, name) {
   if (cl$mode == "ego") stop("an ego session holds no names to remove; delete the drawing from the result", call. = FALSE)
   if (identical(cl$run_in, "browser")) stop("this session runs in your browser: use 'Remove a person' behind the gear", call. = FALSE)

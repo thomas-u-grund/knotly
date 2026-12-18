@@ -360,9 +360,10 @@ g <- knotly_collect(cl)
 g <- knotly_consenters(g)                      # only who took part, and the ties among them
 g <- knotly_pseudonymise(g, "key.csv")         # IDs instead of names; store key.csv apart from the data
 knotly_remove(cl, "Anna Lee")                  # somebody withdraws: them and every tie that names them
+knotly_forget_names(cl)                        # the end of the study: every name in the session becomes P01, P02, ...; save the data and the key first
 ```
 
-In the browser the same is behind the gear: *remove a person*, and two boxes for the research files. The survey
+In the browser the same is behind the gear: *remove a person*, *forget all names*, and two boxes for the research files. The survey
 builder page has the two boxes next to the downloads.
 
 What knotly does not do for you: ethics approval, informing people who are named but do not take part,

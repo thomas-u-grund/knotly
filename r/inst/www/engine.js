@@ -578,10 +578,28 @@ function createClass(cfg, saved, opts) {
     return true;
   }
 
+  // the end of a study: every name becomes its stand-in (P01, P02, ...), codes and free text are dropped. The names are gone
+  // from this session; save the key ("IDs, not names" export) before, because nothing links the two afterwards
+  function forget() {
+    const ids = Object.keys(c.nodes), a = aliases(ids), of = {};
+    ids.forEach((id, i) => { of[c.nodes[id].name] = a[i]; });
+    const open = new Set(about.filter(x => !x.choices.length).map(x => x.name));
+    ids.forEach((id, i) => { c.nodes[id].name = a[i]; });
+    Object.values(c.students).forEach(s => { s.me = s.node && c.nodes[s.node] ? c.nodes[s.node].name : null; s.text = null; });
+    Object.values(c.reports).forEach(r => { if (r.about) open.forEach(k => { delete r.about[k]; }); });
+    Object.keys(c.aside).forEach(k => { if (of[k]) c.aside[of[k]] = c.aside[k]; delete c.aside[k]; });
+    c.codes = null;
+    if (Array.isArray(cfg.roster)) cfg.roster = cfg.roster.map(n => of[n] || n);
+    delete cfg.codes;
+    c.v++;
+    return ids.length;
+  }
+
   return {
     avatarList: AVATARS,
     full: full,
     remove: remove,
+    forget: forget,
     stata: stata,
     student(path, body) {
       const res = answer(path, body);

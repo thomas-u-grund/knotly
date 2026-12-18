@@ -103,7 +103,7 @@ friends: Who are your friends?</code></pre>
 <p><img src="../img/help/web-report.png" alt="The one-page report" loading="lazy" style="max-width:560px"></p>
 
 <h2 id="language">German</h2>
-<p>Under <b>More options</b>, <b>Language</b> switches the participants' phones and your screen to German. Your own texts (questions, names, button texts) stay as you wrote them. In R: <code>language = "de"</code>; in Stata: <code>language(de)</code>. For the drawing sessions (personal networks and the shared drawing) the name page and the notes are German; the drawing tools themselves are still English.</p>
+<p>Under <b>More options</b>, <b>Language</b> switches the participants' phones and your screen to German. Your own texts (questions, names, button texts) stay as you wrote them. In R: <code>language = "de"</code>; in Stata: <code>language(de)</code>. For the drawing sessions (personal networks and the shared drawing) the name page, the notes and the drawing tools are German.</p>
 
 <h2 id="teams">Teams</h2>
 <p>Under <b>More options</b>, <b>Teams</b> takes names such as <code>Red, Blue, Green</code>. After they say who they are, participants choose their team, and the colours on your screen show it. It is a question about the participants called <code>team</code>, so it is also in the results and you can use it like any other. In R: <code>teams = c("Red", "Blue")</code>; in Stata: <code>teams(Red Blue)</code>.</p>
@@ -150,6 +150,7 @@ friends: Who are your friends?</code></pre>
 <tr><td>Colour, shape, size</td><td>show answers about participants, groups in the network, or times chosen</td></tr>
 <tr><td>Node size, name size</td><td>make both readable from the back of the room</td></tr>
 <tr><td>Tie width</td><td>makes all lines thinner or thicker; use it if strong ties come out too heavy. Lines never get thicker than the nodes.</td></tr>
+<tr><td>Compare (above the picture)</td><td>with two or more questions: two of them side by side. Dark lines are in both, a colour each for the ones only in one. Use the same question twice (before and after) to see what changed.</td></tr>
 <tr><td>Replay</td><td>shows again how the network grew</td></tr>
 <tr><td>Names</td><td>shows or hides the names on the picture</td></tr>
 <tr><td>Who joined</td><td>lists who is there, and releases a name picked by mistake</td></tr>
@@ -180,7 +181,7 @@ friends: Who are your friends?</code></pre>
 <li><b>Who may take part:</b> a <b>PIN</b> that you say aloud, or a <b>personal code</b> for every participant, which you download before you show the screen.</li>
 <li><b>Names on your screen:</b> real names, stand-ins such as P07, or none. Phones always show the names on the list.</li>
 <li><b>Ties among others:</b> participants can also say who is tied to whom as they see it.</li>
-<li><b>Research files:</b> respondents and times, who reported each tie, a backup of everything, and removing a person.</li>
+<li><b>Research files:</b> respondents and times, who reported each tie, a backup of everything, and removing a person. <b>Forget all names</b> ends a study: every name becomes its ID (P01, P02, ...), codes and free text are dropped. Save the files and the key (<b>IDs, not names</b>) first; nothing can link the IDs to the names afterwards. In R: <code>knotly_forget_names(cl)</code>.</li>
 <li><b>Where the data are:</b> in your browser, for up to 7 days or until you delete them. Phones talk to it through a relay; the content is encrypted with a key that is in the QR code. The relay sees session codes, IP addresses, times and sizes, and whoever runs it could alter the page it delivers. See <a href="local.html">running without the public relay</a>.</li>
 <li><b>In a survey:</b> knotly can also be a <a href="../web/survey.html">survey question</a>.</li>
 </ul>

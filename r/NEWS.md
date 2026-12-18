@@ -1,3 +1,10 @@
+# knotly 0.12.0
+
+* Forget the names: `knotly_forget_names(cl)` in R, "Research: forget all names" behind the gear in the browser. Every name in the session becomes its ID (P01, P02, ...), codes and free text are dropped; for the end of a study, after the files and the key are saved.
+* Compare: with two or more questions, "Compare" on your screen shows two of them side by side (dark: in both; a colour each: only in one). Ask the same question twice to see what changed.
+* More numbers on your screen: mean degree, how many ties are reciprocated, who was chosen most.
+* German also for the drawing pages (personal networks, shared drawing) and for the new menu entries.
+
 # knotly 0.11.10
 
 * Website: the landing page shows avatars without names and says that names can be switched off.

@@ -293,3 +293,15 @@ test("tie strength reaches the screen as the value of the tie", () => {
   call(cl, "/report", {sid: "aaaaaaaa0", final: true, ties: [{other: "Ben", dir: "out", kind: 0, tq: {strength: "strong"}}]});
   assert.deepStrictEqual(cl.screen({}).shared.ties.map(t => t.value), [3]);
 });
+
+test("forget: names become stand-ins, ties and exports keep working", () => {
+  const cl = roster({});
+  call(cl, "/join", {sid: A, name: "Ana"});
+  call(cl, "/report", {sid: A, ties: [{other: "Ben", dir: "out", kind: 0}], final: true});
+  assert.strictEqual(cl.forget(), 3);
+  const f = cl.full({});
+  const names = new Set(f.ties.flatMap(t => [t.from, t.to]).concat(f.respondents.map(r => r.name)));
+  [...names].forEach(n => assert.match(n, /^P\d\d$/));
+  assert.strictEqual(f.ties.length, 1);
+  assert.ok(![...names].some(n => ["Ana", "Ben", "Cem"].includes(n)));
+});
