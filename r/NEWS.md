@@ -1,3 +1,7 @@
+# knotly 0.11.3
+
+* The Stata help links the Stata tutorial.
+
 # knotly 0.11.2
 
 * The Stata help file points to the website and tutorials.

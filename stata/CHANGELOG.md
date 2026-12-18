@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.3] - 2026-12-18
+
+- Help file links the Stata tutorial, not the web one.
+
 ## [0.11.2] - 2026-12-18
 
 - Help file points to the knotly website.
