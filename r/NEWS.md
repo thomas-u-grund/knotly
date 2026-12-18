@@ -1,3 +1,12 @@
+# knotly 0.11.10
+
+* Website: the landing page shows avatars without names and says that names can be switched off.
+
+# knotly 0.11.9
+
+* The toolbar of your screen stays at the top of the window, however the page is scrolled, so it can always be clicked.
+* Vignette: limiting and typing the choices, and the tie width.
+
 # knotly 0.11.8
 
 * A "Tie width" slider in the gear menu makes all lines thinner or thicker, live; lines never get thicker than the nodes.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.10] - 2026-12-18
+
+- Website text only.
+
+## [0.11.9] - 2026-12-18
+
+- Screen: the toolbar stays at the top of the window.
+
 ## [0.11.8] - 2026-12-18
 
 - Screen: Tie width slider.

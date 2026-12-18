@@ -155,6 +155,19 @@ knotly_restore(cl, "Anna")                  # bring the answers back
 knotly_release(cl, "Ben", keep = TRUE)      # same person, new phone
 ```
 
+### Limiting and typing the choices
+
+With one question, participants type a few letters of a name and tap the matching person from your list (`pick = "type"`,
+the default). With two directions (`labels = c("I support", "supports me")`) they see the whole list. You can limit
+the choices:
+
+```{r, eval = FALSE}
+cl <- knotly_session("shared", roster = names, max_ties = 5, min_ties = 1)   # 1 to 5 people per question
+cl <- knotly_session("shared", roster = names, pick = "list")                 # always the whole list
+```
+
+`max_ties` is enforced by R: a phone cannot send more. `min_ties` only keeps the phone's button from sending too early.
+
 # Your questions
 
 ## One question, your wording
@@ -207,7 +220,9 @@ cl <- knotly_session("shared", roster = names,
 ```
 
 Beside each chosen name the participant answers the question. The answers are edge attributes: the choice
-(`strength`) and its position (`strength_n`, 1 for the first choice), which makes the network valued.
+(`strength`) and its position (`strength_n`, 1 for the first choice), which makes the network valued. On your screen the
+width of each line shows the first question; the **Tie width** slider in the gear menu makes all lines thinner or
+thicker, live, and lines never get thicker than the nodes.
 
 ## Avatars, language and the result on the phones
 
