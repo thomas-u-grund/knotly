@@ -97,6 +97,14 @@ friends: Who are your friends?</code></pre>
 <p><img src="../img/help/web-shared-run.png" alt="A network of seven drawn by two people together" loading="lazy"></p>
 <p class="note">With the live view on, everybody can delete people and ties that others added. That is fine in a small group that trusts each other. For a large class, keep the default or use a list of names.</p>
 
+<h2 id="tieabout">Questions about each person they choose</h2>
+<p>Under <b>More options</b>, <b>Questions about each person they choose</b> lets you ask something about every person a participant picks: how close they are, how they know each other, how often they meet. Write one question per line, with its choices: <code>strength: distant, close, very close</code>. Beside each chosen name, the participant sees a menu for each question.</p>
+<ul>
+<li>The answers are attributes of the tie. For <code>strength</code> you get the choice (<code>close</code>) and its position (<code>strength_n</code>: 1 for the first choice, 2 for the second…), so the network is valued and you can use the numbers directly.</li>
+<li>They are asked for the ties the participant reports from themselves, not for those reported about them.</li>
+<li>In R: <code>tie_about = list(strength = c("distant", "close", "very close"))</code>. In Stata: <code>tieabout("strength: distant close very_close")</code>; the answers are variables in the frame <code>knotly_ties</code>.</li>
+</ul>
+
 <h2 id="avatars">Avatars</h2>
 <p><img src="../img/avatars-screen.png" alt="Eight people shown as animals on your screen" loading="lazy"></p>
 <p>For a bit of fun, and a way to show somebody on the projector without a name: under <b>More options</b>, set <b>Avatars</b>. After they say who they are, every participant sees a grid of 40 pictures (animals and a cactus) and taps one. It then stands for them on your screen instead of the dot, and on their own phone, next to their name, so that they know who they are in the picture.</p>

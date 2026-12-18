@@ -62,6 +62,17 @@ clean_about <- function(cl, about) {
   out
 }
 
+# what a participant said about one person they chose: only the listed questions and choices
+clean_tie_about <- function(cl, tq) {
+  out <- list()
+  if (!is.list(tq)) return(out)
+  for (k in names(cl$tie_about)) {
+    v <- substr(trimws(as.character(unlist(tq[[k]]) %||% "")), 1, 60)
+    if (length(v) == 1 && nzchar(v) && v %in% cl$tie_about[[k]]) out[[k]] <- v
+  }
+  out
+}
+
 # ---- the order in which ties appeared, for the replay
 tie_key <- function(t) paste(t$a, t$b, t$kind)
 stamp <- function(cl) {

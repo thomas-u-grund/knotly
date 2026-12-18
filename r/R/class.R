@@ -52,6 +52,10 @@
 #'   person and from the person to the participant; with one text only, participants report just their own ties to others.
 #'   By default one button "Select" (participants name the people they mean). For both directions give two texts, for example
 #'   \code{c("I support", "supports me")}
+#' @param tie_about with a \code{roster}: questions about each person a participant chooses ("name interpreters"), a named
+#'   list of choices, for example \code{list(strength = c("distant", "close", "very close"), known = c("family", "work", "friends"))}.
+#'   The answers become edge attributes: the choice (\code{strength}) and its position (\code{strength_n}, 1 for the first
+#'   choice), which makes valued ties.
 #' @param port the port; by default a free one
 #' @param host the address of this computer in the local network; found by itself if \code{NULL}
 #' @param url the address participants open, if not \code{http://host:port} (for example a tunnel of your own)
@@ -124,7 +128,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
                          ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
-                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE) {
+                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL) {
   avatar_kind <- avatar_mode(avatars)
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
   mode <- match.arg(mode)
@@ -136,6 +140,9 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     names <- show != "none"
   } else show <- "names"
   about <- check_about(about)
+  tie_about <- check_about(tie_about)
+  if (length(tie_about) && (mode != "shared" || is.null(roster))) stop("tie_about needs a roster", call. = FALSE)
+  if (any(vapply(tie_about, length, 1L) == 0L)) stop("tie_about: give the choices for every question", call. = FALSE)
   if (!is.null(consent)) {
     consent <- paste(as.character(consent[!is.na(consent)]), collapse = "\n")
     if (!nzchar(trimws(consent))) consent <- NULL
@@ -180,7 +187,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                      about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
                                                      labels = I(as.character(labels)), kinds = I(as.character(data$kinds)),
                                                      maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties),
-                                                     pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS))
+                                                     pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS),
+                                                     tieAbout = I(lapply(names(tie_about), function(k) list(name = k, choices = I(tie_about[[k]])))))
   for_screen <- list(mode = mode, title = title, map = as.integer(isTRUE(map)),
              names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
              about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
@@ -254,6 +262,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$claimed <- list()              # node id -> participant id (identify)
   cl$list_mode <- list_mode
   cl$about <- about
+  cl$tie_about <- tie_about
   cl$first <- list()                  # tie -> the order in which it appeared
   if (is.character(autosave) && !dir.exists(dirname(autosave))) stop("autosave: the folder ", dirname(autosave), " does not exist", call. = FALSE)
   cl$file <- if (isFALSE(autosave)) NULL else if (is.character(autosave)) autosave else

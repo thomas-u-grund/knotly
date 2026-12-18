@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.7.0] - 2026-12-18
+
+- tieabout(): questions about each person chosen; the answers are variables in the frame knotly_ties.
+
 ## [0.6.1] - 2026-12-18
 
 - List of names: one button "Select" by default; "I support" "supports me" only when given in labels().

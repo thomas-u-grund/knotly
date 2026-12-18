@@ -161,3 +161,23 @@ test_that("the avatar list is the same in the browser engine", {
     ");process.stdout.write(JSON.stringify(e.createClass({mode:'shared',roster:['a','b']},null,{now:()=>1,random:()=>.5}).avatarList))"))), stdout = TRUE)
   expect_equal(jsonlite::fromJSON(js), AVATARS)
 })
+
+
+test_that("tie_about: answers about each chosen person become edge attributes", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  expect_error(knotly_session("shared", tie_about = list(a = c("x", "y")), host = "127.0.0.1", browse = FALSE), "roster")
+  cl <- suppressMessages(knotly_session("shared", roster = c("Mia", "Ben"), tie_about = list(strength = c("weak", "strong")), host = "127.0.0.1", browse = FALSE))
+  on.exit(knotly_stop(cl), add = TRUE)
+  call <- function(what, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    r <- cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = paste0("/c/", cl$code, what), rook.input = list(read = function() body)))
+    jsonlite::fromJSON(r$body, simplifyVector = FALSE)
+  }
+  call("/join", sid = "aaaaaaaa1", name = "Mia")
+  call("/report", sid = "aaaaaaaa1", final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 0, tq = list(strength = "strong", junk = "x"))))
+  g <- knotly_collect(cl)
+  e <- igraph::as_data_frame(g)
+  expect_equal(e$strength, "strong"); expect_equal(e$strength_n, 2L)
+  call("/report", sid = "aaaaaaaa1", final = TRUE, ties = list(list(other = "Ben", dir = "out", kind = 0, tq = list(strength = "enormous"))))
+  expect_true(is.na(igraph::as_data_frame(knotly_collect(cl))$strength))
+})

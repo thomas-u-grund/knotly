@@ -240,3 +240,17 @@ test("avatars are in the file for Stata and in the research table", () => {
   assert.deepStrictEqual(lines.filter(l => /^N\t/.test(l)).map(l => l.split("\t").slice(-2)), [[cl.avatarList[3], "0"], [cl.avatarList[3], "1"]]);
   assert.deepStrictEqual(cl.full({}).respondents.map(r => [r.avatar, r.avatar_colour]), [[cl.avatarList[3], 0], [cl.avatarList[3], 1]]);
 });
+
+test("questions about each person chosen: answers kept, checked, and in the exports", () => {
+  const cl = roster({roster: ["Ana", "Ben"], student: {tieAbout: [{name: "strength", choices: ["weak", "strong"]}]}});
+  call(cl, "/join", {sid: "aaaaaaaa0", name: "Ana"});
+  call(cl, "/report", {sid: "aaaaaaaa0", final: true, ties: [{other: "Ben", dir: "out", kind: 0, tq: {strength: "strong", other: "x"}}]});
+  assert.deepStrictEqual(call(cl, "/join", {sid: "aaaaaaaa0"}).ties[0].tq, {strength: "strong"});
+  call(cl, "/report", {sid: "aaaaaaaa0", final: true, ties: [{other: "Ben", dir: "out", kind: 0, tq: {strength: "huge"}}]});
+  assert.deepStrictEqual(call(cl, "/join", {sid: "aaaaaaaa0"}).ties[0].tq, undefined);
+  call(cl, "/report", {sid: "aaaaaaaa0", final: true, ties: [{other: "Ben", dir: "out", kind: 0, tq: {strength: "weak"}}]});
+  const lines = cl.stata().split("\n");
+  assert.ok(lines.includes("H\tstrength"));
+  assert.ok(lines.find(l => /^B\t/.test(l)).endsWith("\t1"));
+  assert.deepStrictEqual(cl.full({}).ties.map(t => [t.strength, t.strength_n]), [["weak", 1]]);
+});

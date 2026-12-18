@@ -1,3 +1,7 @@
+# knotly 0.7.0
+
+* Questions about each person a participant chooses (`tie_about`), such as tie strength or how they know each other. The answers are edge attributes: the choice and its position (`strength`, `strength_n`), which makes valued ties. Also in the web form and in Stata (`tieabout()`, variables in the frame `knotly_ties`).
+
 # knotly 0.6.1
 
 * A list of names now has one button "Select" by default (participants name the people they mean), and, without a question of your own, the prompt "Whom do you pick?". For both directions give two texts, for example `labels = c("I support", "supports me")`. This also makes typing names the default when no question is given.

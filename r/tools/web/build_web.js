@@ -74,6 +74,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
     <label for="minties">At least this many people before going on (empty: none)</label><input type="number" id="minties" min="1" max="200">
     <label class="inline"><input type="checkbox" id="showall" checked> A link "Show everyone" when they type</label>
     <label for="rounds">Several questions in turn</label><textarea id="rounds" placeholder="advice: Whom do you ask for advice?&#10;friends: Who are your friends?"></textarea>
+    <label for="tieabout">Questions about each person they choose (one per line: name: choices)</label><textarea id="tieabout" placeholder="strength: distant, close, very close&#10;known: family, work, friends"></textarea>
     <label for="about">Questions about the participants</label><textarea id="about" placeholder="gender: female, male&#10;hometown"></textarea>
     <small>One per line. Without choices, participants type their answer.</small>
     <label for="colorby">Colour the nodes by (a name from above)</label><input type="text" id="colorby">

@@ -107,6 +107,20 @@ function note() {
 const countOf = (dir, k) => Array.from(ties).filter(s => { const t = JSON.parse(s); return t[1] === dir && t[2] === k; }).length;
 const full = dir => D.maxTies > 0 && countOf(dir, kind) >= D.maxTies;
 const lacking = () => D.minTies > 0 && !drawing && countOf("out", kind) < D.minTies && (D.labels.length < 2 || countOf("in", kind) < D.minTies);
+// questions about each person chosen ("name interpreters"): beside a chosen name, only for ties from me
+const tqs = {}, tqKey2 = t => JSON.stringify([t[0], t[2]]);
+const tqKey = n => JSON.stringify([n, kind]);
+function tieQuestions(row, n, off) {
+  if (!(D.tieAbout || []).length || !ties.has(JSON.stringify([n, "out", kind]))) return;
+  const box = make("div", {className: "about", style: "flex-basis:100%"}, row), mine = tqs[tqKey(n)] = tqs[tqKey(n)] || {};
+  D.tieAbout.forEach(a => {
+    make("label", {textContent: a.name}, box);
+    const f = make("select", {disabled: off}, box);
+    [""].concat(a.choices).forEach(c => make("option", {value: c, textContent: c || "…"}, f));
+    f.value = mine[a.name] || "";
+    f.addEventListener("change", () => { mine[a.name] = f.value; done = false; changes++; schedule(3 * D.poll); $("note").textContent = note(); });
+  });
+}
 function typeView(list, q, off) {
   const lim = D.maxTies, key = n => JSON.stringify([n, "out", kind]), picks = roster.filter(n => ties.has(key(n)));
   if (D.about.length && !q && kind <= 1) questions(list);
@@ -115,6 +129,7 @@ function typeView(list, q, off) {
     const row = make("div", {className: "row"}, list);
     make("div", {className: "name", textContent: n}, row);
     make("button", {textContent: "Remove", disabled: off, onclick: () => { ties.delete(key(n)); done = false; changed(3 * D.poll); }}, make("div", {className: "two"}, row));
+    tieQuestions(row, n, off);
   });
   if (picks.length < lim) {
     if (!q) make("p", {textContent: "Type a few letters of a name.", style: "color:#5b606b"}, list);
@@ -183,6 +198,7 @@ function render() {
         done = false; changed(3 * D.poll);
       }}, two);
     });
+    tieQuestions(row, n, off);
   });
 }
 // ---- the drawing of ties among others
@@ -278,7 +294,7 @@ function take(r) {
   if (r.taken) taken = r.taken;
   if (r.roster) roster = r.roster;
   message = r.error || "";
-  if (r.me) { if (!me) window.scrollTo(0, 0); me = r.me; done = r.done; ties = new Set(r.ties.map(t => JSON.stringify([t.other, t.dir, t.kind]))); $("search").value = "";
+  if (r.me) { if (!me) window.scrollTo(0, 0); me = r.me; done = r.done; ties = new Set(r.ties.map(t => JSON.stringify([t.other, t.dir, t.kind]))); r.ties.forEach(t => { if (t.tq) tqs[JSON.stringify([t.other, t.kind])] = Object.assign({}, t.tq); }); $("search").value = "";
     among = new Set((r.css || []).map(t => JSON.stringify([t.from, t.to, t.kind]))); unsure = new Set(r.unsure || []); subset = r.subset || []; about = r.about || {}; }
 }
 function join(name, code) {
@@ -297,7 +313,7 @@ function send() {
   if (sending || gone || !me || changes === sentAt) return;
   sending = true;
   const now = changes;
-  post("/report", {sid: sid, ties: Array.from(ties, k => { const t = JSON.parse(k); return {other: t[0], dir: t[1], kind: t[2]}; }), final: done,
+  post("/report", {sid: sid, ties: Array.from(ties, k => { const t = JSON.parse(k); return Object.assign({other: t[0], dir: t[1], kind: t[2]}, t[1] === "out" && tqs[tqKey2(t)] ? {tq: tqs[tqKey2(t)]} : {}); }), final: done,
     css: Array.from(among, k => { const t = JSON.parse(k); return {from: t[0], to: t[1], kind: t[2]}; }), unsure: Array.from(unsure), about: about})
     .then(r => {
       failed = 0; sentAt = now; open = r.open;

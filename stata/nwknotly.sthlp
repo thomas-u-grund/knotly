@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.6.1  18dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.7.0  18dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -65,6 +65,7 @@
 {synopt:{opt lab:els(texts)}}one or two buttons beside each person; default one button {cmd:"Select"}; for both directions give two texts, for example {cmd:"I support" "supports me"}{p_end}
 {synopt:{opt round:s(name "text" ...)}}several questions in turn; the names become the kinds of tie{p_end}
 {synopt:{opt kin:ds(names)}}several kinds of tie on one page (not with {opt rounds()}){p_end}
+{synopt:{opt tieab:out("name: choices" ...)}}questions about each person a participant chooses, for example {cmd:tieabout("strength: distant close very_close")}; the answers are variables of the frame {cmd:knotly_ties}: {cmd:strength} (the position of the choice, 1 for the first) and so on, which makes valued ties{p_end}
 {synopt:{opt about("name: choices" ...)}}questions about the participant; {cmd:"name"} alone asks for free text{p_end}
 {synopt:{opt css(type)}}participants also say who is tied among others: {opt full}, {opt random} or {opt alters}{p_end}
 {synopt:{opt csss:ize(#)}}others asked about with {cmd:css(random)}; default 8{p_end}

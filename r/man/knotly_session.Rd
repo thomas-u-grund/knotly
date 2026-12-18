@@ -47,7 +47,8 @@ knotly_session(
   min_ties = NULL,
   pick = NULL,
   show_all = TRUE,
-  avatars = FALSE
+  avatars = FALSE,
+  tie_about = NULL
 )
 }
 \arguments{
@@ -79,7 +80,8 @@ instead of drawing, participants pick their name and mark their ties in a list. 
 
 \item{labels}{with a \code{roster}: the two buttons beside each person, for a tie from the participant to the
 person and from the person to the participant; with one text only, participants report just their own ties to others.
-By default "I support" and "supports me"; with \code{question}, \code{rounds} or \code{kinds}, one button "Select"}
+By default one button "Select" (participants name the people they mean). For both directions give two texts, for example
+\code{c("I support", "supports me")}}
 
 \item{port}{the port; by default a free one}
 
@@ -175,6 +177,11 @@ emoji) that stands for them on your screen and on their phone, in a session with
 participants give their name. With \code{"unique"} (and \code{TRUE}) an avatar can be taken by one person only; with
 \code{"repeat"} up to 8 people can choose the same one, told apart by a ring of their own colour. The results have the
 node attributes \code{avatar} and \code{avatar_colour}}
+
+\item{tie_about}{with a \code{roster}: questions about each person a participant chooses ("name interpreters"), a named
+list of choices, for example \code{list(strength = c("distant", "close", "very close"), known = c("family", "work", "friends"))}.
+The answers become edge attributes: the choice (\code{strength}) and its position (\code{strength_n}, 1 for the first
+choice), which makes valued ties.}
 }
 \value{
 an object of session \code{knotly_session}; print it for the addresses and counts

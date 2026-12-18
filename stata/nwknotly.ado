@@ -1,11 +1,11 @@
-*! version 0.6.1  18dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.7.0  18dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
 program define nwknotly, rclass
 	version 17.0
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
-		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
+		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
 		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) PICK(string) NOSHOWall AVATars(string) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
@@ -87,7 +87,7 @@ program define nwknotly, rclass
 		di as err "roster() belongs to {bf:nwknotly shared}"
 		exit 198
 	}
-	if !`list' & (`"`about'`rounds'`css'"' != "" | "`codes'" != "") {
+	if !`list' & (`"`about'`tieabout'`rounds'`css'"' != "" | "`codes'" != "") {
 		di as err "about(), rounds(), css() and codes need roster()"
 		exit 198
 	}
@@ -146,6 +146,27 @@ program define nwknotly, rclass
 	if `nk' > 6 {
 		di as err "at most 6 kinds of ties or rounds"
 		exit 198
+	}
+	// tieabout("name: choice choice" ...): questions about each person chosen
+	mata: _nwk_tabout = _nwk_tchoices = J(0, 1, "")
+	local tnames
+	foreach a of local tieabout {
+		local p = strpos(`"`a'"', ":")
+		local k = strtrim(cond(`p', substr(`"`a'"', 1, `p' - 1), `"`a'"'))
+		local ch = strtrim(cond(`p', substr(`"`a'"', `p' + 1, .), ""))
+		confirm name `k'
+		if inlist("`k'", "from", "to", "kind") | substr("`k'", 1, 3) == "by_" | `: list k in tnames' {
+			di as err "tieabout(): `k' cannot be used as the name of a question"
+			exit 198
+		}
+		local tnames `tnames' `k'
+		mata: _nwk_tabout = _nwk_tabout \ st_local("k")
+		mata: _nwk_tchoices = _nwk_tchoices \ st_local("ch")
+		mata: st_local("nch", strofreal(rows(_nwk_split(st_local("ch")))))
+		if `nch' < 2 {
+			di as err "tieabout(): give two or more choices for `k', for example tieabout("strength: distant close very_close")"
+			exit 198
+		}
 	}
 	// about("name: choice choice" "name" ...)
 	mata: _nwk_about = _nwk_choices = J(0, 1, "")
@@ -268,7 +289,7 @@ program define nwknotly, rclass
 	return local page `"`page'"'
 	return local id `id'
 	return local pin `pincode'
-	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_labels _nwk_colors _nwk_consent
+	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_tabout _nwk_tchoices _nwk_labels _nwk_colors _nwk_consent
 
 	// Stata waits for the arrow on the screen, so that nothing has to be typed. Not with codes, which are
 	// listed first, and not when no screen is opened.
@@ -417,7 +438,8 @@ program define _nwknotly_load, rclass
 	return scalar nodes = r(nodes)
 	return scalar ties = r(ties)
 	if `nB' {
-		mata: _nwk_frame("knotly_ties", ("from", "to", "kind", "by_sender", "by_receiver"), "B")
+		mata: _nwk_hnames()
+		mata: _nwk_frame("knotly_ties", ("from", "to", "kind", "by_sender", "by_receiver", tokens(st_local("hnames"))), "B")
 		di as txt "Who reported each tie: frame {res:knotly_ties}"
 	}
 	if `nC' {
@@ -555,8 +577,9 @@ string scalar _nwk_obj(string rowvector p)
 // the settings of the session, put into the page
 void _nwk_page(string scalar tmpl, string scalar page)
 {
-	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_labels, _nwk_colors
+	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_tabout, _nwk_tchoices, _nwk_labels, _nwk_colors
 	external string scalar _nwk_consent
+	string scalar tabout
 	string scalar mode, title, question, css, cssq, show, about, kinds, labels, tc, colors, data, student, screen, codes, cfg, html, marker, chunk, x
 	real scalar list, identify, isdir, i, fh
 
@@ -568,6 +591,8 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	list = st_local("list") == "1"
 	identify = st_local("identify") == "1"
 	isdir = st_local("isdir") == "1"
+	tabout = ""
+	for (i = 1; i <= rows(_nwk_tabout); i++) tabout = tabout + (i > 1 ? "," : "") + _nwk_obj(("name", _nwk_q(_nwk_tabout[i]), "choices", _nwk_arr(_nwk_split(_nwk_tchoices[i]))))
 	about = ""
 	for (i = 1; i <= rows(_nwk_about); i++) about = about + (i > 1 ? "," : "") + _nwk_obj(("name", _nwk_q(_nwk_about[i]), "choices", _nwk_arr(_nwk_split(_nwk_choices[i]))))
 	about = "[" + about + "]"
@@ -585,7 +610,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	if (list) student = _nwk_obj(("title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
 		"about", about, "labels", labels, "kinds", kinds,
-		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == ""), "avatars", _nwk_q(st_local("avatars"))))
+		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == ""), "avatars", _nwk_q(st_local("avatars")), "tieAbout", "[" + tabout + "]"))
 	else student = _nwk_obj(("mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "live", (st_local("live") != "" ? st_local("livemax") : "0"), "avatars", _nwk_q(st_local("avatars")), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify)))
 	screen = _nwk_obj(("mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),
@@ -848,6 +873,22 @@ void _nwk_split_ego(string scalar folder)
 }
 
 // the lines of one letter as a frame; the columns that are numbers become numbers
+// the names of the questions about each person chosen (line H), as variable names
+void _nwk_hnames()
+{
+	external string colvector _nwk_lines
+	string colvector L
+	string rowvector f
+	real scalar i
+
+	L = select(_nwk_lines, substr(_nwk_lines, 1, 2) :== "H" + char(9))
+	st_local("hnames", "")
+	if (!rows(L)) return
+	f = tokens(subinstr(substr(L[1], 3, .), char(9), " "))
+	for (i = 1; i <= cols(f); i++) f[i] = strtoname(f[i])
+	st_local("hnames", invtokens(f))
+}
+
 void _nwk_frame(string scalar frame, string rowvector names, string scalar tag)
 {
 	external string colvector _nwk_lines
@@ -875,7 +916,7 @@ void _nwk_frame(string scalar frame, string rowvector names, string scalar tag)
 	st_addobs(n)
 	for (j = 1; j <= cols(names); j++) {
 		col = X[., j]
-		if (names[j] == "kind" | substr(names[j], 1, 3) == "by_") {
+		if (names[j] == "kind" | substr(names[j], 1, 3) == "by_" | (tag == "B" & j > 5)) {
 			(void) st_addvar("byte", names[j])
 			st_store(., names[j], strtoreal(col))
 		}

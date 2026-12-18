@@ -91,7 +91,7 @@ function createClass(cfg, saved, opts) {
     Object.keys(c.reports).forEach(id => c.reports[id].ties.forEach(t => {
       const out = t.dir === "out", from = out ? id : t.other, to = out ? t.other : id, key = from + " " + to + " " + t.kind;
       const r = rows.get(key) || {a: from, b: to, kind: t.kind, by_sender: false, by_receiver: false};
-      if (out) r.by_sender = true; else r.by_receiver = true;
+      if (out) { r.by_sender = true; if (t.tq) r.tq = t.tq; } else r.by_receiver = true;
       rows.set(key, r);
     }));
     return Array.from(rows.values());
@@ -169,7 +169,7 @@ function createClass(cfg, saved, opts) {
     const state = id => {
       const r = c.reports[id] || {ties: []};
       return {open: c.open, roster: everyone, me: nameOf(id), done: !!r.done, about: r.about,
-        ties: r.ties.map(t => ({other: nameOf(t.other), dir: t.dir, kind: t.kind})),
+        ties: r.ties.map(t => Object.assign({other: nameOf(t.other), dir: t.dir, kind: t.kind}, t.tq && Object.keys(t.tq).length ? {tq: t.tq} : {})),
         css: list(r.css).map(t => ({from: nameOf(t.from), to: nameOf(t.to), kind: t.kind})),
         unsure: list(r.unsure).map(nameOf),
         subset: css === "random" ? cssSubset(id).map(nameOf) : undefined, ...avatarInfo(sid)};
@@ -196,6 +196,12 @@ function createClass(cfg, saved, opts) {
     return state(id);
   }
 
+  const tieAbout = list(cfg.student && cfg.student.tieAbout);
+  function cleanTq(tq) {
+    const out = {};
+    tieAbout.forEach(a => { const v = tq && has(tq, a.name) ? String(tq[a.name]).trim().slice(0, 60) : ""; if (v && a.choices.includes(v)) out[a.name] = v; });
+    return out;
+  }
   // a phone sends all its ties each time, so a lost or repeated request does no harm
   function report(sid, b) {
     const id = heldBy(sid);
@@ -205,7 +211,7 @@ function createClass(cfg, saved, opts) {
     const ties = unique(list(b.ties).slice(0, 4000).map(t => {
       const other = rosterId(str(t && t.other)), kind = t ? kindOf(t.kind) : null;
       if (!other || other === id || !dirs.includes(t.dir) || kind === null) return null;
-      return {other: other, dir: t.dir, kind: kind};
+      return {other: other, dir: t.dir, kind: kind, tq: t.dir === "out" ? cleanTq(t.tq) : undefined};
     }).filter(x => x));
     const most = cfg.student && Number(cfg.student.maxTies) > 0 ? Number(cfg.student.maxTies) : 0, seen = {};
     const kept = most ? ties.filter(t => { const k = t.kind + " " + t.dir; seen[k] = (seen[k] || 0) + 1; return seen[k] <= most; }) : ties;
@@ -464,7 +470,9 @@ function createClass(cfg, saved, opts) {
     nodes.forEach(v => out.push(line(["N", label.get(v.id), v.group || 1, Math.round(v.x || 0), Math.round(800 - (v.y || 0)), "", "", v.shape || 1, ""]
       .concat(columns.map(k => clean(value(v, k)))))));
     ties.forEach(t => out.push(line(["T", at.get(t.a), at.get(t.b), t.value === undefined ? 1 : t.value, t.kind || 0])));
-    if (listMode) ties.forEach(t => out.push(line(["B", label.get(t.a), label.get(t.b), t.kind || 0, t.by_sender ? 1 : 0, t.by_receiver ? 1 : 0])));
+    if (listMode && tieAbout.length) out.push(line(["H"].concat(tieAbout.map(a => clean(a.name)))));
+    if (listMode) ties.forEach(t => out.push(line(["B", label.get(t.a), label.get(t.b), t.kind || 0, t.by_sender ? 1 : 0, t.by_receiver ? 1 : 0]
+      .concat(tieAbout.map(a => clean(t.tq && t.tq[a.name] ? a.choices.indexOf(t.tq[a.name]) + 1 : ""))))));
     if (css) {
       Object.keys(c.nodes).filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
         const r = c.reports[i];
@@ -508,7 +516,8 @@ function createClass(cfg, saved, opts) {
     else respondents = Object.keys(c.students).map(sid => { const s = c.students[sid];
       return pseudonyms ? {number: s.number, name: label(s.node)} : Object.assign({number: s.number, name: s.me || "", consented_at: when(c.consented[sid])}, avatarMode && s.node ? avatarColumns(s.node) : {}); });
     const reports = (listMode ? rosterTies() : Object.values(c.ties)).filter(t => inside(t.a) && inside(t.b)).map(t => Object.assign({from: label(t.a), to: label(t.b), kind: kind(t.kind)},
-      listMode ? {by_sender: t.by_sender ? 1 : 0, by_receiver: t.by_receiver ? 1 : 0} : {}));
+      listMode ? Object.assign({by_sender: t.by_sender ? 1 : 0, by_receiver: t.by_receiver ? 1 : 0},
+        ...tieAbout.map(a => ({[a.name]: t.tq && t.tq[a.name] || "", [a.name + "_n"]: t.tq && t.tq[a.name] ? a.choices.indexOf(t.tq[a.name]) + 1 : ""}))) : {}));
     const seen = [];
     if (css) ids.filter(i => c.reports[i] && c.reports[i].done).forEach(i => {
       const r = c.reports[i];

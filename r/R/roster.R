@@ -39,7 +39,7 @@ roster_ties <- function(cl) {
     from <- if (out) id else t$other; to <- if (out) t$other else id
     key <- paste(from, to, t$kind)
     r <- rows[[key]] %||% list(a = from, b = to, kind = t$kind, by_sender = FALSE, by_receiver = FALSE)
-    if (out) r$by_sender <- TRUE else r$by_receiver <- TRUE
+    if (out) { r$by_sender <- TRUE; r$tq <- t$tq } else r$by_receiver <- TRUE
     rows[[key]] <- r
   }
   unname(rows)
@@ -76,7 +76,7 @@ roster_join <- function(cl, sid, name, code = NULL) {
     r <- cl$reports[[id]]
     nm <- function(i) cl$nodes[[i]]$name
     c(list(open = cl$open, roster = everyone, me = nm(id), done = isTRUE(r$done), about = r$about,
-         ties = lapply(r$ties, function(t) list(other = nm(t$other), dir = t$dir, kind = t$kind)),
+         ties = lapply(r$ties, function(t) c(list(other = nm(t$other), dir = t$dir, kind = t$kind), if (length(t$tq)) list(tq = t$tq))),
          css = lapply(r$css, function(t) list(from = nm(t$from), to = nm(t$to), kind = t$kind)),
          unsure = I(unname(vapply(r$unsure, nm, ""))),
          subset = if (identical(cl$css, "random")) I(unname(vapply(css_subset(cl, id), nm, "")))),
@@ -121,7 +121,7 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
     dirs <- if (isTRUE(cl$one_way) && !identical(cl$css, "full")) "out" else c("out", "in")
     if (is.null(other) || identical(other, id) || !(dir %in% dirs)) return(NULL)
     if (length(kind) != 1 || is.na(kind) || kind < 0 || kind > length(cl$kinds)) return(NULL)
-    list(other = other, dir = dir, kind = kind)
+    list(other = other, dir = dir, kind = kind, tq = if (dir == "out") clean_tie_about(cl, t$tq))
   })
   keep <- unique(Filter(Negate(is.null), clean))
   if (isTRUE(cl$max_ties > 0L)) {        # at most max_ties people for each question and direction: the first ones stay
@@ -201,5 +201,10 @@ roster_collect <- function(cl) {
                    kind = vapply(td, function(t) if (t$kind > 0) cl$kinds[t$kind] else NA_character_, ""),
                    by_sender = vapply(td, function(t) t$by_sender, TRUE),
                    by_receiver = vapply(td, function(t) t$by_receiver, TRUE))
+  for (k in names(cl$tie_about)) {
+    ans <- vapply(td, function(t) t$tq[[k]] %||% NA_character_, "")
+    ed[[k]] <- ans
+    ed[[paste0(k, "_n")]] <- match(ans, cl$tie_about[[k]])
+  }
   igraph::graph_from_data_frame(ed, directed = TRUE, vertices = vert)
 }

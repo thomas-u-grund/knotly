@@ -46,6 +46,15 @@ function knotlyConfig(f, random) {
     return {name: name, choices: choices};
   });
   if (unique(about.map(a => a.name)).length !== about.length) fail("About the participants: two questions have the same name.");
+  const tieAbout = !list ? [] : lines(f.tieAbout).map(line => {
+    const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
+    const choices = i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim()).filter(x => x));
+    if (!/^[\p{L}_][\p{L}\p{N}_]{0,30}$/u.test(name) || ["from", "to", "kind", "by_sender", "by_receiver"].includes(name))
+      fail('About the people they choose: "' + name + '" cannot be used as a name. Use one word, such as strength.');
+    if (choices.length < 2) fail("About the people they choose: give two or more choices for " + name + ", for example strength: distant, close, very close.");
+    return {name: name, choices: choices};
+  });
+  if (unique(tieAbout.map(a => a.name)).length !== tieAbout.length) fail("About the people they choose: two questions have the same name.");
   const rounds = !list ? [] : lines(f.rounds).map(line => {
     const i = line.indexOf(":");
     if (i < 1 || !line.slice(i + 1).trim()) fail('Several questions: write each as "advice: Whom do you ask for advice?"');
@@ -91,7 +100,7 @@ function knotlyConfig(f, random) {
   const student = list
     ? {title: title, css: css, poll: 1500, question: question || (plainLabels && !rounds.length ? "Whom do you pick?" : null), tieColors: TIE_COLORS, cssQuestion: cssQuestion,
        rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds,
-       maxTies: maxTies, minTies: minTies, pick: pick, showAll: f.showAll !== false, avatars: avatars}
+       maxTies: maxTies, minTies: minTies, pick: pick, showAll: f.showAll !== false, avatars: avatars, tieAbout: tieAbout}
     : {mode: mode, askName: mode === "ego" && askName, question: question, poll: 1500, live: f.live ? Math.max(2, Math.min(200, Math.trunc(Number(f.livemax) || 30))) : 0, avatars: avatars, names: names, identify: identify};
   const screen = {mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
     kinds: kinds, about: about, colorBy: by(f.colorBy), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
@@ -230,7 +239,7 @@ $("form").addEventListener("submit", ev => {
   let cfg;
   try {
     cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), askName: v("askname"), label1: v("label1"), label2: v("label2"),
-      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, avatars: $("avatars").value, pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, showAll: $("showall").checked, livemax: $("livemax").value,
+      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, avatars: $("avatars").value, tieAbout: v("tieabout"), pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, showAll: $("showall").checked, livemax: $("livemax").value,
       consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
       identify: $("identify").checked, relay: $("relay").value.trim() || (window.KNOTLY_OWN_RELAY ? location.origin : "https://relay.knotly.workers.dev")}, random);
   } catch (e) { $("error").textContent = e.message; return; }
