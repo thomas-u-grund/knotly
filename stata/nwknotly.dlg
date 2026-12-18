@@ -2,7 +2,7 @@ VERSION 17
 INCLUDE _std_large
 SYNCHRONOUS_ONLY
 DEFINE _dlgwd 640
-DEFINE _dlght 420
+DEFINE _dlght 480
 INCLUDE header
 
 HELP hlp1, view("help nwknotly")
@@ -67,7 +67,13 @@ BEGIN
   TEXT tx_min 345 298 120 ., label("at least")
   EDIT ed_min 470 298 60 ., numonly nomem
   TEXT tx_ava 15 358 250 ., label("Avatars (unique, repeat; empty: none)")
-  EDIT ed_ava 275 358 120 ., nomem
+  EDIT ed_ava 275 358 100 ., nomem
+  TEXT tx_lng 395 358 100 ., label("Language (en, de)")
+  EDIT ed_lng 500 358 60 ., nomem
+  TEXT tx_tie 15 388 250 ., label(`"About each person chosen: "name: choices" ..."')
+  EDIT ed_tie 275 388 355 ., nomem
+  TEXT tx_tem 15 418 250 ., label("Teams (names, e.g. Red Blue)")
+  EDIT ed_tem 275 418 355 ., nomem
   CHECKBOX ck_typ 15 328 600 ., label("List of names: participants type a few letters instead of seeing everyone")
   CHECKBOX ck_live 15 268 600 ., label("Common canvas: phones show what the others draw, live (many more requests to the relay)")
 END
@@ -182,6 +188,15 @@ BEGIN
 		}
 		if screen.ed_min {
 			put " minties(" screen.ed_min ")"
+		}
+		if screen.ed_lng {
+			put " language(" screen.ed_lng ")"
+		}
+		if screen.ed_tie {
+			put " tieabout(" screen.ed_tie ")"
+		}
+		if screen.ed_tem {
+			put " teams(" screen.ed_tem ")"
 		}
 		if screen.ed_ava {
 			put " avatars(" screen.ed_ava ")"

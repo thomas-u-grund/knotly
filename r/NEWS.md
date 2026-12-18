@@ -1,3 +1,7 @@
+# knotly 0.11.1
+
+* Website and Stata dialog: fields for language, teams and questions about each person chosen; the new features on the landing page.
+
 # knotly 0.11.0
 
 * A one-page report in the export menu (HTML to print or save as PDF): the picture, the main numbers and the most chosen people.

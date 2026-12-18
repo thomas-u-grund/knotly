@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.11.1] - 2026-12-18
+
+- Dialog: language, teams, tieabout.
+
 ## [0.11.0] - 2026-12-18
 
 - One-page report in the export menu of the screen.
