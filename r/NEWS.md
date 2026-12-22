@@ -1,6 +1,11 @@
+# knotly 0.14.0
+
+* Combining people on your screen. On the common canvas, where everybody types their own name, "Combine two people…" is now on your screen: click two people who are the same person (for example "Anna" and "Ana"), choose the name that stays, and they become one. The ties of both are kept (a tie both had counts once), a phone that held the one that went carries on as the other, and phones that still send ties for the old one are redirected. It cannot be undone, and it needs a session in which names are shown. In personal-network sessions the same tool is on the live screen after "Merge the networks".
+* `guests` now also works with `run_in = "r"`: R answers the phones, the instructor can join or remove added people behind "Who joined", and `knotly_collect()` marks them (`guest`, `added_by`).
+
 # knotly 0.13.0
 
-* A list of names that is not complete: with `guests = 3` in R (`run_in = "browser"`), `guests(3)` in Stata, or "People who are not on the list" in the web form, each participant may add up to that many people. They type the name in the search box and tap Add; the person appears on everybody's list. Behind "Who joined" you can join an added person with someone on the list (every tie follows) or remove them. A name that is already there (capitals and accents do not matter) is never added twice. The result marks added people (`guest`, `added_by`). Not with `css`. German texts included.
+* A list of names that is not complete: with `guests = 3` in R, `guests(3)` in Stata, or "People who are not on the list" in the web form, each participant may add up to that many people. They type the name in the search box and tap Add; the person appears on everybody's list. Behind "Who joined" you can join an added person with someone on the list (every tie follows) or remove them. A name that is already there (capitals and accents do not matter) is never added twice. The result marks added people (`guest`, `added_by`). Not with `css`. German texts included.
 
 # knotly 0.12.2
 

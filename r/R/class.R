@@ -30,7 +30,7 @@
 #' @param guests session with a roster: how many people who are not on the roster each participant may add (a whole number from 1
 #'   to 50; \code{NULL}, the default, means none). Added people appear in the participants' lists; behind \strong{Who joined} you can
 #'   join an added person with someone on the roster, or remove them. The result marks them (\code{guest}, \code{added_by}). Needs
-#'   \code{run_in = "browser"} and no \code{css}
+#'   no \code{css}.
 #' @param min_ties session with a roster: the least people a participant must choose for a question before going on
 #'   (checked on the phone only)
 #' @param pick session with a roster: \code{"type"} shows empty places where the participant types a few letters and
@@ -195,7 +195,6 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   if (!is.null(guests) && (!is.numeric(guests) || length(guests) != 1L || !is.finite(guests) || guests < 1 || guests > 50 || guests != round(guests))) stop("guests must be a whole number from 1 to 50", call. = FALSE)
   if (!is.null(guests) && !list_mode) stop("guests needs a roster", call. = FALSE)
   if (!is.null(guests) && !is.null(css)) stop("guests cannot be combined with css", call. = FALSE)
-  if (!is.null(guests) && !identical(run_in, "browser")) stop("guests needs run_in = \"browser\"", call. = FALSE)
   if (!list_mode && (!is.null(max_ties) || !is.null(min_ties) || pick == "type")) stop("max_ties, min_ties and pick = \"type\" need a roster", call. = FALSE)
   if (pick == "type" && is.null(max_ties)) max_ties <- 5
   if (nzchar(avatar_kind) && !(list_mode || (mode == "shared" && isTRUE(identify)))) stop("avatars need a roster, or a shared drawing where participants give their name", call. = FALSE)
@@ -210,7 +209,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                      maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties), guests = if (is.null(guests)) 0L else as.integer(guests),
                                                      pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS),
                                                      tieAbout = I(lapply(names(tie_about), function(k) list(name = k, choices = I(tie_about[[k]])))))
-  for_screen <- list(mode = mode, title = title, language = language, tieWidth = if (length(tie_about)) length(tie_about[[1]]) else 0L, map = as.integer(isTRUE(map)),
+  for_screen <- list(canMerge = TRUE, mode = mode, title = title, language = language, tieWidth = if (length(tie_about)) length(tie_about[[1]]) else 0L, map = as.integer(isTRUE(map)),
              names = isTRUE(names), identify = mode == "shared" && isTRUE(identify), roster = list_mode, show = show, css = !is.null(css), kinds = I(as.character(data$kinds)),
              about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
              colorBy = if (identical(color_by, "groups")) "grp" else color_by %||% "", shapeBy = shape_by %||% "", sizeBy = size_by %||% "",
@@ -290,6 +289,8 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     file.path(tempdir(), sprintf("knotly-%s-%s.rds", format(Sys.time(), "%Y%m%d-%H%M"), code))
   cl$one_way <- list_mode && length(labels) == 1
   cl$max_ties <- if (is.null(max_ties)) 0L else as.integer(max_ties)
+  cl$guests <- if (is.null(guests)) 0L else as.integer(guests)       # people each participant may add who are not on the roster
+  cl$gone <- list()                  # common canvas: people the teacher joined with another: old id -> id that stays
   cl$avatar_mode <- avatar_kind; cl$avatars <- list(); cl$reveal <- FALSE
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
@@ -389,7 +390,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       }
     } else if (!is.null(op$node)) {
       r <- op$node
-      if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || length(cl$nodes) >= 2000) return()
+      if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || !is.null(cl$gone[[r$id]]) || length(cl$nodes) >= 2000) return()
       old <- cl$nodes[[r$id]]
       if (!(!is.null(cl$claimed[[r$id]]) && !is.null(old)) && !nzchar(trimws(one_str(r$name, 80L)))) return()      # a person needs a name
       name <- if (!is.null(cl$claimed[[r$id]]) && !is.null(old)) old$name else one_str(r$name, 80L)
@@ -402,6 +403,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                attrs = kept, by = if (is.null(old)) by else old$by)
     } else if (!is.null(op$tie)) {
       r <- op$tie
+      if (is.list(r) && !is.null(names(r))) { r$a <- to_id(cl, r$a); r$b <- to_id(cl, r$b) }       # people joined by the teacher
       if (!is.list(r) || is.null(names(r)) || !one_id(r$id) || !one_id(r$a) || !one_id(r$b) || identical(r$a, r$b) ||
           is.null(cl$nodes[[r$a]]) || is.null(cl$nodes[[r$b]]) || length(cl$ties) >= 10000) return()
       old <- cl$ties[[r$id]]
@@ -448,6 +450,18 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       if (is.null(student(b$sid))) return(reply(400L, "{}"))
       return(json(roster_view(cl, b$sid)))
     }
+    if (list_mode && isTRUE(cl$guests > 0L) && m == "POST" && p == paste0(sp, "/guest")) {
+      if (is.null(student(b$sid))) return(reply(400L, "{}"))
+      return(json(roster_guest(cl, b$sid, b$name)))
+    }
+    if (list_mode && m == "POST" && p == paste0(tp, "/guest-merge")) {      # your screen only
+      ok <- tryCatch(roster_guest_merge(cl, one_str(b$name, 200L), if (is.null(b$into)) NULL else one_str(b$into, 200L)), error = function(e) FALSE)
+      return(if (isTRUE(ok)) json(list(ok = TRUE)) else reply(400L, "{}"))
+    }
+    if (!list_mode && mode == "shared" && m == "POST" && p == paste0(tp, "/canvas-merge")) {      # your screen only
+      ok <- tryCatch(canvas_merge(cl, one_str(b$from, 80L), one_str(b$into, 80L)), error = function(e) FALSE)
+      return(if (isTRUE(ok)) json(list(ok = TRUE)) else reply(400L, "{}"))
+    }
     if (list_mode && m == "POST" && p %in% paste0(sp, c("/join", "/report"))) {
       s <- student(b$sid)
       if (is.null(s)) return(reply(400L, "{}"))
@@ -493,6 +507,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       if (cl$show == "none" || (cl$show == "alias" && !grepl("real=1", q))) shared <- masked(cl, shared)
       out <- list(open = cl$open, reveal = isTRUE(cl$reveal), students = st, shared = shared)
       if (list_mode && (cl$show == "names" || grepl("people=1", q))) out$roster <- roster_status(cl)
+      if (list_mode && isTRUE(cl$guests > 0L) && (cl$show == "names" || grepl("people=1", q))) out$guests <- guest_rows(cl)
       return(json(out))
     }
     if (m == "POST" && p == paste0(tp, "/send")) return(json(send_to_r(cl, b$merged)))       # your screen only
@@ -528,6 +543,42 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
 
 # the button on your screen: the result as it is now goes into the workspace knotly_session() was called from
 # the merged personal networks of the instructor's screen (people combined by hand included) as one graph
+# the common canvas: two people who are one. The teacher joins them; what a phone still says about the one that went goes to the other
+to_id <- function(cl, x) {
+  k <- 0L
+  while (is.character(x) && length(x) == 1L && !is.na(x) && !is.null(cl$gone[[x]]) && k < 50L) { x <- cl$gone[[x]]; k <- k + 1L }
+  x
+}
+canvas_merge <- function(cl, drop, keep) {
+  f <- cl$nodes[[drop]]; t <- cl$nodes[[keep]]
+  if (isTRUE(cl$list_mode) || !identical(cl$mode, "shared") || is.null(f) || is.null(t) || identical(drop, keep)) return(FALSE)
+  if (!is.null(cl$claimed[[drop]]) && !is.null(cl$claimed[[keep]])) return(FALSE)          # two phones cannot be one person
+  if (!is.null(cl$claimed[[drop]])) {                                                        # the phone goes on as the person that stays
+    sid <- cl$claimed[[drop]]
+    cl$claimed[[drop]] <- NULL; cl$claimed[[keep]] <- sid
+    s <- cl$students[[sid]]
+    if (!is.null(s)) { s$node <- keep; s$me <- t$name; cl$students[[sid]] <- s }
+    if (!is.null(cl$avatars[[drop]]) && is.null(cl$avatars[[keep]])) cl$avatars[[keep]] <- cl$avatars[[drop]]
+  }
+  cl$avatars[[drop]] <- NULL
+  seen <- character(); ties <- list()
+  for (tie in cl$ties) {
+    a <- if (identical(tie$a, drop)) keep else tie$a
+    b <- if (identical(tie$b, drop)) keep else tie$b
+    if (identical(a, b)) next
+    k <- paste(c(if (isTRUE(cl$directed) || a < b) c(a, b) else c(b, a), tie$kind), collapse = " ")
+    if (k %in% seen) next
+    seen <- c(seen, k); tie$a <- a; tie$b <- b; ties[[tie$id]] <- tie
+  }
+  cl$ties <- ties
+  cl$nodes[[keep]]$attrs <- utils::modifyList(f$attrs %||% list(), t$attrs %||% list())
+  for (i in names(cl$gone)) if (identical(cl$gone[[i]], drop)) cl$gone[[i]] <- keep
+  cl$gone[[drop]] <- keep
+  cl$nodes[[drop]] <- NULL
+  cl$v <- cl$v + 1
+  TRUE
+}
+
 merged_graph <- function(m, mode = "ego") {
   nodes <- rows(m$nodes); ties <- rows(m$ties)
   if (!length(nodes) || length(nodes) > 5000L) return(NULL)

@@ -259,5 +259,4 @@ test_that("guests are checked: a roster, a whole number, no css, the browser", {
   expect_error(mk_session("shared", roster = c("A", "B", "C"), guests = 0, run_in = "browser"), "guests")
   expect_error(mk_session("shared", roster = c("A", "B", "C"), guests = 51, run_in = "browser"), "guests")
   expect_error(mk_session("shared", guests = 2, run_in = "browser"), "roster")
-  expect_error(mk_session("shared", roster = c("A", "B", "C"), guests = 2), "run_in")
 })

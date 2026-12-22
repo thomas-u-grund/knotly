@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.0] - 2026-12-22
+
+- Instructor screen: "Combine two people..." now also on the common canvas (everybody types their own name): click two people who are the same person, choose the name that stays. Phones carry on as the one that stays. Cannot be undone.
+
 ## [0.13.0] - 2026-12-22
 
 - `guests(#)`: with a list of names, each participant may add up to # people who are not on the list; join them with someone on the list or remove them behind "Who joined". Node variables `guest` and `added_by`.

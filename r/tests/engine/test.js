@@ -380,3 +380,56 @@ test("guests: not with css, hidden names place them at random, forget gives them
   assert.ok(f.respondents.every(r => /^P\d\d$/.test(r.name)));
   assert.strictEqual(f.respondents.filter(r => r.guest === 1).length, 1);
 });
+
+test("common canvas: the teacher joins two people who are one; phones that still talk about the old one are redirected", () => {
+  const cl = make({mode: "shared", directed: false, kinds: []});
+  const sync = (sid, ops, name) => cl.student("/sync", {sid: sid, ops: ops}).body;
+  call(cl, "/join", {sid: A, name: "Ana"});
+  call(cl, "/join", {sid: B, name: "Anna"});                       // the same person, written twice
+  const ids = () => Object.fromEntries(cl.screen({}).shared.nodes.map(v => [v.name, v.id]));
+  const c0 = "cccccccccc";
+  sync(A, [{node: {id: "n1", name: "Cem", x: 1, y: 1}}, {node: {id: "n2", name: "Dia", x: 2, y: 2}}]);
+  const id = ids();
+  sync(A, [{tie: {id: "t1", a: id.Ana, b: id.Cem}}]);
+  sync(B, [{tie: {id: "t2", a: id.Anna, b: id.Cem}}, {tie: {id: "t3", a: id.Anna, b: id.Dia}}, {tie: {id: "t4", a: id.Anna, b: id.Ana}}]);
+  assert.strictEqual(cl.screen({}).shared.ties.length, 4);
+  // two phones cannot be one person
+  assert.strictEqual(cl.canvasMerge(id.Anna, id.Ana), false);
+  // release the phone of "Anna" first: then it can go
+  cl.release && cl.release("Anna");
+  call(cl, "/join", {sid: B, name: "Anna"});
+  assert.strictEqual(cl.canvasMerge("nope", id.Ana), false);
+  assert.strictEqual(cl.canvasMerge(id.Ana, id.Ana), false);
+  // an unclaimed person joins a claimed one
+  const e = make({mode: "shared", directed: false, kinds: []});
+  e.student("/join", {sid: A, name: "Ana"});
+  e.student("/sync", {sid: A, ops: [{node: {id: "m1", name: "Ana K", x: 1, y: 1}}, {node: {id: "m2", name: "Cem", x: 1, y: 2}}]});
+  e.student("/sync", {sid: A, ops: [{tie: {id: "u1", a: "m1", b: "m2"}}]});
+  const nodes = () => Object.fromEntries(e.screen({}).shared.nodes.map(v => [v.name, v.id]));
+  const nm = nodes();
+  e.student("/sync", {sid: A, ops: [{tie: {id: "u2", a: nm.Ana, b: nm.Cem}}]});
+  assert.strictEqual(e.screen({}).shared.ties.length, 2);
+  assert.strictEqual(e.canvasMerge(nm["Ana K"], nm.Ana), true);
+  assert.strictEqual(e.screen({}).shared.nodes.length, 2);
+  assert.strictEqual(e.screen({}).shared.ties.length, 1);              // the double tie is one now
+  // a phone that has not heard of it yet still draws on the old id: it lands on the person that stayed, a node op for the old one is ignored
+  const before = e.screen({}).shared.nodes.length;
+  e.student("/sync", {sid: A, ops: [{node: {id: "m1", name: "Ana K", x: 9, y: 9}}, {tie: {id: "u3", a: "m1", b: nm.Cem, kind: 0}}]});
+  assert.strictEqual(e.screen({}).shared.nodes.length, before);
+  assert.ok(e.screen({}).shared.ties.every(t => t.a !== "m1" && t.b !== "m1"));
+  // the claimed person: the phone that held the old one goes on as the one that stays
+  const f = make({mode: "shared", directed: false, kinds: []});
+  f.student("/join", {sid: B, name: "Ben"});
+  f.student("/sync", {sid: A, ops: []});
+  const nb = Object.fromEntries(f.screen({}).shared.nodes.map(v => [v.name, v.id]));
+  f.student("/sync", {sid: B, ops: [{node: {id: "k1", name: "Benno", x: 3, y: 3}}]});
+  assert.strictEqual(f.canvasMerge(nb.Ben, "k1"), true);
+  assert.strictEqual(f.student("/join", {sid: B}).body.me, "Benno");
+  assert.strictEqual(f.screen({}).shared.nodes.length, 1);
+  // state survives saving and loading: the old id still redirects
+  const g = createClass({mode: "shared", directed: false, kinds: []}, JSON.parse(JSON.stringify(f.state())), {now: () => 1000});
+  g.student("/sync", {sid: B, ops: [{node: {id: nb.Ben, name: "Ben", x: 0, y: 0}}]});
+  assert.strictEqual(g.screen({}).shared.nodes.length, 1);
+  // not in a session with a roster
+  assert.strictEqual(roster({}).canvasMerge("p1", "p2"), false);
+});

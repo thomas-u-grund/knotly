@@ -458,7 +458,13 @@ function pickToCombine(v) {
   line.textContent = "One person. Which name stays?";
   const choice = (keep, drop) => {
     const x = document.createElement("button"); x.textContent = keep.name; x.style.marginLeft = "6px";
-    x.onclick = () => { joined[drop.id] = keep.id; joinedNames[drop.id] = [drop.name, keep.name]; keepJoins(); firstPick = null; render(); joinPanel(); };
+    x.onclick = () => {
+      if (T.mode === "shared") {              // the common canvas: the engine joins them (for good) and every phone goes on with the one that stays
+        if (!confirm("Join " + drop.name + " with " + keep.name + "? This cannot be undone.")) return;
+        fetch(T.base + "/canvas-merge", {method: "POST", body: JSON.stringify({from: drop.id, into: keep.id})}).then(() => { firstPick = null; poll(); joinPanel("Joined " + drop.name + " with " + keep.name + ". Click two more people, or press Done."); });
+        return;
+      }
+      joined[drop.id] = keep.id; joinedNames[drop.id] = [drop.name, keep.name]; keepJoins(); firstPick = null; render(); joinPanel(); };
     line.appendChild(x);
   };
   choice(a, b); choice(b, a);
@@ -502,6 +508,16 @@ if (T.mode === "ego") {
   combine.addEventListener("click", () => {
     if (combining) { combining = false; firstPick = null; combine.textContent = "Combine two people…"; document.getElementById("panel").style.display = "none"; render(); return; }
     if (!confirm("This shows names on the screen. Continue?")) return;
+    combining = true; firstPick = null; combine.textContent = "Stop combining"; joinPanel(); render();
+  });
+}
+
+// the common canvas where everybody typed their own name: the same person may be there twice; the teacher joins them
+if (T.mode === "shared" && !T.roster && T.canMerge && T.show === "names") {
+  const combine = document.getElementById("combine");
+  combine.style.display = "";
+  combine.addEventListener("click", () => {
+    if (combining) { combining = false; firstPick = null; combine.textContent = "Combine two people…"; document.getElementById("panel").style.display = "none"; render(); return; }
     combining = true; firstPick = null; combine.textContent = "Stop combining"; joinPanel(); render();
   });
 }

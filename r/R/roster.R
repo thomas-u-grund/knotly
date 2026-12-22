@@ -74,8 +74,70 @@ knotly_codes <- function(cl) {
   data.frame(name = names(cl$codes), code = unname(cl$codes))
 }
 
+# ---- people who are not on the roster, added by a participant (guests)
+fold <- function(x) chartr("àáâãäåçèéêëìíîïñòóôõöùúûüýÿāăąćĉċčďēĕėęěĝğġģĥĩīĭįĵķĺļľńņňōŏőŕŗřśŝşšţťũūŭůűųŵŷźżž", "aaaaaaceeeeiiiinooooouuuuyyaaaccccdeeeeegggghiiiijklllnnnooorrrssssttuuuuuuwyzzz", tolower(x))
+guest_ids <- function(cl) names(cl$nodes)[vapply(cl$nodes, function(v) isTRUE(v$guest), TRUE)]
+guest_info <- function(cl, id) {
+  if (!isTRUE(cl$guests > 0L)) return(NULL)
+  gi <- guest_ids(cl)
+  mine <- sum(vapply(cl$nodes[gi], function(v) identical(v$by, id), TRUE))
+  list(guests = I(unname(vapply(cl$nodes[gi], function(v) v$name, ""))), guestsLeft = max(0L, cl$guests - as.integer(mine)))
+}
+roster_guest <- function(cl, sid, name) {
+  err <- function(m, id = NULL) c(list(open = cl$open, error = m), if (!is.null(id)) guest_info(cl, id))
+  id <- held_by(cl, sid)
+  if (!isTRUE(cl$guests > 0L)) return(err("Adding people is not used in this session."))
+  if (is.null(id)) return(err("Say who you are first."))
+  if (!cl$open) return(err("Entries are closed."))
+  nm <- if (is.character(name) && length(name) == 1L && !is.na(name)) substr(trimws(gsub("\\s+", " ", gsub("[[:cntrl:]]+", " ", name))), 1L, 60L) else ""
+  if (!nzchar(nm)) return(err("Please type a name."))
+  same <- which(vapply(cl$nodes, function(v) identical(fold(v$name), fold(nm)), TRUE))
+  if (length(same)) return(c(list(open = cl$open, ok = TRUE, existing = cl$nodes[[same[1]]]$name), guest_info(cl, id)))
+  if (length(guest_ids(cl)) >= 500L) return(err("No more people can be added.", id))
+  if (guest_info(cl, id)$guestsLeft < 1L) return(err(paste0("You have added as many people as you can (", cl$guests, ")."), id))
+  n <- 1L
+  while (!is.null(cl$nodes[[paste0("g", n)]])) n <- n + 1L
+  gid <- paste0("g", n)
+  me <- cl$nodes[[id]]
+  xs <- vapply(cl$nodes, function(v) v$x, 1); ys <- vapply(cl$nodes, function(v) v$y, 1)
+  if (identical(cl$show, "names")) { a <- stats::runif(1) * 2 * pi; x <- me$x + 60 * cos(a); y <- me$y + 60 * sin(a) }       # next to who added them
+  else { x <- min(xs) + stats::runif(1) * (max(xs) - min(xs) + 1); y <- min(ys) + stats::runif(1) * (max(ys) - min(ys) + 1) }   # a place must not say who added them
+  cl$nodes[[gid]] <- list(id = gid, name = nm, group = 1L, shape = 1L, x = x, y = y, guest = TRUE, by = id)
+  cl$v <- cl$v + 1
+  c(list(open = cl$open, ok = TRUE, name = nm), guest_info(cl, id))
+}
+# the teacher joins a guest to another person (into = NULL: drops the guest and the ties to them)
+roster_guest_merge <- function(cl, name, into = NULL) {
+  f <- roster_id(cl, name)
+  t <- if (is.null(into)) NULL else roster_id(cl, into)
+  if (is.null(f) || !isTRUE(cl$nodes[[f]]$guest) || (!is.null(into) && (is.null(t) || identical(t, f)))) return(FALSE)
+  fix <- function(r, owner) {
+    seen <- character(); ties <- list()
+    for (x in r$ties) {
+      if (identical(x$other, f)) { if (is.null(t)) next; x$other <- t }
+      if (identical(x$other, owner)) next
+      k <- paste(x$other, x$dir, x$kind)
+      if (k %in% seen) next
+      seen <- c(seen, k); ties[[length(ties) + 1L]] <- x
+    }
+    r$ties <- ties
+    r
+  }
+  for (id in names(cl$reports)) cl$reports[[id]] <- fix(cl$reports[[id]], id)
+  for (nm in names(cl$aside)) { oid <- roster_id(cl, nm); cl$aside[[nm]] <- lapply(cl$aside[[nm]], fix, owner = oid) }
+  if (!is.null(t)) for (g in guest_ids(cl)) if (identical(cl$nodes[[g]]$by, f)) cl$nodes[[g]]$by <- t
+  cl$nodes[[f]] <- NULL
+  cl$v <- cl$v + 1
+  TRUE
+}
+guest_rows <- function(cl) lapply(guest_ids(cl), function(i) {
+  by <- cl$nodes[[cl$nodes[[i]]$by]]
+  list(name = cl$nodes[[i]]$name, by = if (is.null(by)) "" else by$name,
+       ties = sum(vapply(cl$reports, function(r) sum(vapply(r$ties, function(x) identical(x$other, i), TRUE)), 1L)))
+})
+
 roster_join <- function(cl, sid, name, code = NULL) {
-  everyone <- I(unname(vapply(cl$nodes, function(v) v$name, "")))       # only now, after the PIN
+  everyone <- I(unname(vapply(cl$nodes[setdiff(names(cl$nodes), guest_ids(cl))], function(v) v$name, "")))       # only now, after the PIN; guests are not names to claim
   id <- held_by(cl, sid)
   taken <- function() I(unname(vapply(cl$nodes[setdiff(names(cl$claimed), held_by(cl, sid))], function(v) v$name, "")))
   state <- function(id) {
@@ -86,7 +148,7 @@ roster_join <- function(cl, sid, name, code = NULL) {
          css = lapply(r$css, function(t) list(from = nm(t$from), to = nm(t$to), kind = t$kind)),
          unsure = I(unname(vapply(r$unsure, nm, ""))),
          subset = if (identical(cl$css, "random")) I(unname(vapply(css_subset(cl, id), nm, "")))),
-      if (has_avatars(cl)) avatar_info(cl, sid))
+      if (has_avatars(cl)) avatar_info(cl, sid), guest_info(cl, id))
   }
   if (!is.null(id)) return(state(id))                 # one phone, one name, until you release it
   # with personal codes nobody sees the list without one
@@ -106,6 +168,7 @@ roster_join <- function(cl, sid, name, code = NULL) {
     }
     id <- roster_id(cl, owner)
   }
+  if (!is.null(id) && isTRUE(cl$nodes[[id]]$guest)) id <- NULL      # an added person is not a name to claim
   if (is.null(id)) return(list(open = cl$open, error = "Please choose your name from the list.", taken = taken()))
   if (!is.null(cl$claimed[[id]]))
     return(hide(list(open = cl$open, error = paste0(cl$nodes[[id]]$name, " is already taken. If that is you, tell your teacher."), taken = taken())))
@@ -141,7 +204,7 @@ roster_report <- function(cl, sid, ties, done, css = NULL, unsure = NULL, about 
   }
   if (length(cl$about)) r$about <- clean_about(cl, if (is.list(about)) about else list())
   cl$reports[[id]] <- r
-  list(open = cl$open)
+  c(list(open = cl$open), guest_info(cl, id))
 }
 
 # what a phone sees when the teacher has shown the result: the picture of the whole network, once, on request.
@@ -159,7 +222,7 @@ roster_view <- function(cl, sid) {
        ties = lapply(roster_ties(cl), function(t) list(a = match(t$a, ids) - 1L, b = match(t$b, ids) - 1L)))
 }
 
-roster_status <- function(cl) lapply(unname(cl$nodes), function(v)
+roster_status <- function(cl) lapply(unname(cl$nodes[setdiff(names(cl$nodes), guest_ids(cl))]), function(v)
   list(name = v$name, claimed = !is.null(cl$claimed[[v$id]]), done = isTRUE(cl$reports[[v$id]]$done),
        aside = length(cl$aside[[v$name]]) > 0))
 
@@ -217,6 +280,10 @@ roster_collect <- function(cl) {
     vert$avatar_colour <- unname(vapply(names(cl$nodes), function(i) as.integer(cl$avatars[[i]]$k %||% NA_integer_), 1L))
   }
   for (k in names(cl$about)) vert[[k]] <- unname(vapply(names(cl$nodes), function(i) cl$reports[[i]]$about[[k]] %||% NA_character_, ""))
+  if (isTRUE(cl$guests > 0L)) {
+    vert$guest <- unname(vapply(cl$nodes, function(v) isTRUE(v$guest), TRUE))
+    vert$added_by <- unname(vapply(cl$nodes, function(v) if (isTRUE(v$guest) && !is.null(cl$nodes[[v$by]])) cl$nodes[[v$by]]$name else NA_character_, ""))
+  }
   td <- roster_ties(cl)
   ed <- data.frame(from = unname(nm[vapply(td, function(t) t$a, "")]), to = unname(nm[vapply(td, function(t) t$b, "")]),
                    kind = vapply(td, function(t) if (t$kind > 0) cl$kinds[t$kind] else NA_character_, ""),

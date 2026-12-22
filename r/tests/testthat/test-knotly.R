@@ -415,3 +415,56 @@ test_that("an ego class without drawings gives an empty list", {
   on.exit(knotly_stop(cl), add = TRUE)
   expect_length(knotly_collect(cl), 0)
 })
+
+test_that("R sessions: people added by participants, the teacher joins them, and the common canvas can join two people", {
+  old <- options(knotly.listen = "127.0.0.1"); on.exit(options(old))
+  mk <- function(...) suppressMessages(knotly_session("shared", host = "127.0.0.1", browse = FALSE, relay = FALSE, autosave = FALSE, ...))
+  req <- function(cl, path, ...) {
+    body <- charToRaw(as.character(jsonlite::toJSON(list(...), auto_unbox = TRUE)))
+    r <- cl$app$call(list(REQUEST_METHOD = "POST", PATH_INFO = path, rook.input = list(read = function() body)))
+    list(status = r$status, body = if (nzchar(r$body)) jsonlite::fromJSON(r$body, simplifyVector = FALSE))
+  }
+  a <- "aaaaaaaaaa"; b <- "bbbbbbbbbb"
+  cl <- mk(roster = c("Mia", "Ben"), guests = 2, show = "names")
+  on.exit(knotly_stop(cl), add = TRUE)
+  p <- function(w) paste0("/c/", cl$code, w)
+  expect_equal(req(cl, p("/join"), sid = a, name = "Mia")$body$guestsLeft, 2)
+  g1 <- req(cl, p("/guest"), sid = a, name = "  Zoë   Kim ")$body
+  expect_equal(g1$name, "Zoë Kim"); expect_equal(g1$guestsLeft, 1)
+  expect_equal(req(cl, p("/guest"), sid = a, name = "zoe kim")$body$existing, "Zoë Kim")      # accents and case do not make a new person
+  expect_equal(req(cl, p("/guest"), sid = a, name = "ben")$body$existing, "Ben")
+  expect_equal(req(cl, p("/guest"), sid = a, name = "Dan")$body$guestsLeft, 0)
+  expect_match(req(cl, p("/guest"), sid = a, name = "Eve")$body$error, "as many")
+  expect_match(req(cl, p("/guest"), sid = b, name = "Eve")$body$error, "who you are")
+  expect_equal(length(req(cl, p("/join"), sid = b, name = "Ben")$body$guests), 2)             # others see them
+  expect_match(req(cl, p("/join"), sid = "cccccccccc", name = "Dan")$body$error, "choose your name")   # not a name to claim
+  req(cl, p("/report"), sid = a, ties = list(list(other = "Zoë Kim", dir = "out", kind = 0), list(other = "Dan", dir = "out", kind = 0), list(other = "Ben", dir = "out", kind = 0)))
+  req(cl, p("/report"), sid = b, ties = list(list(other = "Dan", dir = "out", kind = 0)))
+  v <- igraph::as_data_frame(knotly_collect(cl), "vertices")
+  expect_equal(sum(v$guest), 2); expect_equal(v$added_by[v$name == "Dan"], "Mia")
+  expect_true(roster_guest_merge(cl, "Dan", "Ben"))
+  e <- igraph::as_data_frame(knotly_collect(cl))
+  expect_false("Dan" %in% c(e$from, e$to))
+  expect_false(roster_guest_merge(cl, "Ben", "Mia"))                                         # only added people
+  expect_true(roster_guest_merge(cl, "Zoë Kim", NULL))
+  expect_equal(igraph::vcount(knotly_collect(cl)), 2)
+  expect_equal(igraph::ecount(knotly_collect(cl)), 1)
+
+  cs <- mk()
+  on.exit(knotly_stop(cs), add = TRUE)
+  q <- function(w) paste0("/c/", cs$code, w)
+  req(cs, q("/join"), sid = a, name = "Ana"); req(cs, q("/join"), sid = b, name = "Anna")
+  req(cs, q("/sync"), sid = a, ops = list(list(node = list(id = "n1", name = "Cem", x = 1, y = 1))))
+  ids <- vapply(cs$nodes, function(v) v$name, ""); idof <- function(n) names(ids)[ids == n]
+  req(cs, q("/sync"), sid = a, ops = list(list(tie = list(id = "t1", a = idof("Ana"), b = "n1"))))
+  req(cs, q("/sync"), sid = b, ops = list(list(tie = list(id = "t2", a = idof("Anna"), b = "n1")), list(tie = list(id = "t3", a = idof("Anna"), b = idof("Ana")))))
+  expect_equal(length(cs$ties), 3)
+  expect_false(canvas_merge(cs, idof("Anna"), idof("Ana")))                                  # two phones
+  call_stu <- function(w, ...) req(cs, q(w), ...)$body
+  an <- idof("Anna")
+  cs$claimed[[an]] <- NULL; cs$students[[b]]$node <- NULL                                  # the phone of Anna is released
+  expect_true(canvas_merge(cs, an, idof("Ana")))
+  expect_equal(length(cs$nodes), 2); expect_equal(length(cs$ties), 1)
+  req(cs, q("/sync"), sid = a, ops = list(list(tie = list(id = "t9", a = an, b = "n1")), list(node = list(id = an, name = "Anna"))))
+  expect_equal(length(cs$nodes), 2); expect_true(all(vapply(cs$ties, function(x) x$a != an && x$b != an, TRUE)))
+})

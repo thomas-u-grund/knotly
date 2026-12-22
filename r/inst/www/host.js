@@ -141,6 +141,7 @@
       const ok = path === "/release" ? engine.release(b.name, b.keep === true) : engine.restore(b.name);
       save(); return answer({ok: ok}, ok);
     }
+    if (path === "/canvas-merge") { const ok = engine.canvasMerge(b.from, b.into); save(); return answer({ok: ok}, ok); }
     if (path === "/guest-merge") { const ok = engine.guestMerge(b.name, b.into === undefined ? null : b.into); save(); return answer({ok: ok}, ok); }
     if (path === "/full") return answer(engine.full({consenters: q.consenters === "1", pseudonyms: q.pseudonyms === "1"}));
     if (path === "/forget") { const n = engine.forget(); save(); return answer({ok: true, people: n}); }
@@ -162,7 +163,7 @@
     return answer({}, false);
   };
   function show() {
-    const T = Object.assign({}, cfg.screen, {url: url, base: "/t/host",
+    const T = Object.assign({}, cfg.screen, {url: url, base: "/t/host", canMerge: true,
       qr: knotlyQR.svg(url)});
     const page = fill(HOST.templates.teacher, "/*TEACHER_DATA*/", HOST.templates.i18n + "\nwindow.fetch = parent.knotlyFetch;\nconst T = " + scripted(T) + ";\nknotlyI18n(T.language);");
     document.getElementById("screen").srcdoc = page;

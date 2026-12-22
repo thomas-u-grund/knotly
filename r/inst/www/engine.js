@@ -39,8 +39,8 @@ function createClass(cfg, saved, opts) {
   // ---------------------------------------------------------------- the state
   const c = saved ? JSON.parse(JSON.stringify(saved)) : {
     open: true, students: {}, nodes: {}, ties: {}, claimed: {}, reports: {}, aside: {}, subset: {}, first: {},
-    alias: {}, passed: [], wrong: {}, consented: {}, joined: {}, avatars: {}, v: 0, codes: null};
-  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "consented", "joined", "avatars"].forEach(k => { c[k] = revive(c[k]); });
+    alias: {}, gone: {}, passed: [], wrong: {}, consented: {}, joined: {}, avatars: {}, v: 0, codes: null};
+  ["students", "nodes", "ties", "claimed", "reports", "aside", "subset", "first", "alias", "gone", "consented", "joined", "avatars"].forEach(k => { c[k] = revive(c[k]); });
 
   if (!saved && listMode) {
     const n = roster.length;
@@ -341,6 +341,36 @@ function createClass(cfg, saved, opts) {
     c.claimed[id] = sid; s.me = c.nodes[id].name; s.node = id; c.v++;
     return Object.assign({number: s.number, open: c.open, me: s.me}, avatarInfo(sid));
   }
+  // two people who are one: the teacher joins them on the common canvas (what a phone still says about the one that went goes to the other)
+  const toId = x => { let k = 0; while (typeof x === "string" && has(c.gone, x) && k++ < 50) x = c.gone[x]; return x; };
+  function canvasMerge(dropId, keepId) {
+    const f = c.nodes[dropId], t = c.nodes[keepId];
+    if (listMode || cfg.mode !== "shared" || !f || !t || dropId === keepId) return false;
+    if (c.claimed[dropId] && c.claimed[keepId]) return false;                      // two phones: they cannot be one person
+    if (c.claimed[dropId]) {                                                        // the phone goes on as the person that stays
+      const sid = c.claimed[dropId], s = c.students[sid];
+      delete c.claimed[dropId]; c.claimed[keepId] = sid;
+      if (s) { s.node = keepId; s.me = t.name; }
+      if (c.avatars[dropId] && !c.avatars[keepId]) c.avatars[keepId] = c.avatars[dropId];
+    }
+    delete c.avatars[dropId];
+    const seen = new Set(), ties = Object.values(c.ties);
+    ties.forEach(tie => delete c.ties[tie.id]);
+    ties.forEach(tie => {
+      const a = tie.a === dropId ? keepId : tie.a, b = tie.b === dropId ? keepId : tie.b;
+      if (a === b) return;
+      const k = JSON.stringify(directed || a < b ? [a, b, tie.kind] : [b, a, tie.kind]);
+      if (seen.has(k)) return;
+      seen.add(k);
+      c.ties[tie.id] = Object.assign({}, tie, {a: a, b: b});
+    });
+    t.attrs = Object.assign({}, f.attrs, t.attrs);
+    Object.keys(c.nodes).forEach(i => { if (c.gone[i] === dropId) c.gone[i] = keepId; });
+    c.gone[dropId] = keepId;
+    delete c.nodes[dropId];
+    c.v++;
+    return true;
+  }
   function applyOp(op, by) {
     if (!op || typeof op !== "object") return;
     if (op.del !== undefined && op.del !== null) {
@@ -354,7 +384,7 @@ function createClass(cfg, saved, opts) {
       }
     } else if (op.node) {
       const r = op.node;
-      if (!r || typeof r !== "object" || !id(r.id) || Object.keys(c.nodes).length >= 2000) return;
+      if (!r || typeof r !== "object" || !id(r.id) || has(c.gone, r.id) || Object.keys(c.nodes).length >= 2000) return;
       const old = c.nodes[r.id], kept = {};
       if (!(c.claimed[r.id] && old) && !(typeof r.name === "string" && r.name.trim())) return;      // a person needs a name
       attrs.forEach(a => { if (r.attrs && typeof r.attrs === "object" && has(r.attrs, a)) kept[a] = typeof r.attrs[a] === "number" ? r.attrs[a] : text(r.attrs[a], 80); });
@@ -362,7 +392,7 @@ function createClass(cfg, saved, opts) {
         group: whole(r.group, 1) || 1, shape: whole(r.shape, 1) || 1, x: num(r.x, 0), y: num(r.y, 0),
         attrs: kept, by: old ? old.by : by};
     } else if (op.tie) {
-      const r = op.tie;
+      const r = op.tie && typeof op.tie === "object" ? Object.assign({}, op.tie, {a: toId(op.tie.a), b: toId(op.tie.b)}) : op.tie;
       if (!r || typeof r !== "object" || !id(r.id) || typeof r.a !== "string" || typeof r.b !== "string" || r.a === r.b || !c.nodes[r.a] || !c.nodes[r.b] ||
           Object.keys(c.ties).length >= 10000) return;
       const old = c.ties[r.id], kind = r.kind === undefined || r.kind === null ? 0 : whole(r.kind, -1);
@@ -664,6 +694,7 @@ function createClass(cfg, saved, opts) {
     setReveal(x) { c.reveal = !!x; },
     release: release,
     guestMerge: guestMerge,
+    canvasMerge: canvasMerge,
     restore: restore,
     css: cssViews,
     codes: () => c.codes,
