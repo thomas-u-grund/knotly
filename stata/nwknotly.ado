@@ -1,4 +1,4 @@
-*! version 0.12.2  18dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.13.0  22dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly
@@ -7,7 +7,7 @@ program define nwknotly, rclass
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
 		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) LANGuage(string) TEAMs(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
-		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) PICK(string) NOSHOWall AVATars(string) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
+		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) GUests(integer 0) PICK(string) NOSHOWall AVATars(string) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
 	if `"`downloads'"' == "" {
 		local home : environment HOME
@@ -115,6 +115,14 @@ program define nwknotly, rclass
 	}
 	if `maxties' < 0 | `maxties' > 200 | `minties' < 0 | `minties' > 200 {
 		di as err "maxties() and minties() are whole numbers from 1 to 200"
+		exit 198
+	}
+	if `guests' < 0 | `guests' > 50 {
+		di as err "guests() is a whole number from 1 to 50 (people each participant may add)"
+		exit 198
+	}
+	if `guests' > 0 & (!`list' | `"`css'"' != "") {
+		di as err "guests() needs roster() or a names variable, and cannot be used with css()"
 		exit 198
 	}
 	if !`list' & (`maxties' > 0 | `minties' > 0 | "`pick'" == "type") {
@@ -624,7 +632,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	if (list) student = _nwk_obj(("language", _nwk_q(st_local("language")), "title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
 		"about", about, "labels", labels, "kinds", kinds,
-		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == ""), "avatars", _nwk_q(st_local("avatars")), "tieAbout", "[" + tabout + "]"))
+		"maxTies", st_local("maxties"), "minTies", st_local("minties"), "guests", st_local("guests"), "pick", _nwk_q(st_local("pick")), "showAll", _nwk_bool(st_local("noshowall") == ""), "avatars", _nwk_q(st_local("avatars")), "tieAbout", "[" + tabout + "]"))
 	else student = _nwk_obj(("language", _nwk_q(st_local("language")), "mode", _nwk_q(mode), "askName", (mode == "ego" & st_local("askname") != "" ? _nwk_q(st_local("askname")) : "false"), "question", _nwk_opt(question), "poll", "1500", "live", (st_local("live") != "" ? st_local("livemax") : "0"), "avatars", _nwk_q(st_local("avatars")), "names", _nwk_bool(mode == "shared" & show != "none"),
 		"identify", _nwk_bool(identify)))
 	screen = _nwk_obj(("language", _nwk_q(st_local("language")), "mode", _nwk_q(mode), "title", _nwk_q(title), "map", strofreal(mode == "ego"), "names", _nwk_bool(mode == "shared" & show != "none"),

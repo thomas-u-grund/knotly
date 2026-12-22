@@ -23,6 +23,8 @@ function createClass(cfg, saved, opts) {
   const directed = listMode || !!cfg.directed;
   const css = listMode && cfg.css || null, cssSize = Math.max(2, cfg.cssSize || 8);
   const oneWay = listMode && list(cfg.labels).length === 1;
+  // guests: people who are not on the roster, added by a participant (at most this many each; 0 = not allowed). Not with css, which needs a fixed roster
+  const guestMax = listMode && !css && cfg.student && Number(cfg.student.guests) > 0 ? Math.min(50, Math.floor(Number(cfg.student.guests))) : 0;
   const show = cfg.show || "names";
   // avatars: an emoji of this list stands for a person on the screen (the same list as in the R package); the same one
   // can be held by AVATAR_RINGS people, told apart by the colour of a ring
@@ -164,7 +166,7 @@ function createClass(cfg, saved, opts) {
   const unique = a => Array.from(new Map(a.map(x => [JSON.stringify(x), x])).values());
 
   function join(sid, name, code) {
-    const everyone = Object.values(c.nodes).map(v => v.name);      // only now, after the PIN
+    const everyone = Object.values(c.nodes).filter(v => !v.guest).map(v => v.name);      // only now, after the PIN; guests are not names to claim
     const mine = heldBy(sid);
     // with personal codes nobody sees the list without one
     const hide = x => c.codes ? Object.assign(x, {roster: undefined, taken: undefined, code: true}) : x;
@@ -175,7 +177,7 @@ function createClass(cfg, saved, opts) {
         ties: r.ties.map(t => Object.assign({other: nameOf(t.other), dir: t.dir, kind: t.kind}, t.tq && Object.keys(t.tq).length ? {tq: t.tq} : {})),
         css: list(r.css).map(t => ({from: nameOf(t.from), to: nameOf(t.to), kind: t.kind})),
         unsure: list(r.unsure).map(nameOf),
-        subset: css === "random" ? cssSubset(id).map(nameOf) : undefined, ...avatarInfo(sid)};
+        subset: css === "random" ? cssSubset(id).map(nameOf) : undefined, ...avatarInfo(sid), ...guestInfo(id)};
     };
     if (mine) return state(mine);                                  // one phone, one name, until you release it
     const given = str(code).trim().toUpperCase();
@@ -192,6 +194,7 @@ function createClass(cfg, saved, opts) {
       }
       id = rosterId(owner);
     }
+    if (id && c.nodes[id].guest) id = null;                         // an added person is not a name to claim
     if (!id) return {open: c.open, error: "Please choose your name from the list.", taken: taken()};
     if (c.claimed[id]) return hide({open: c.open, error: nameOf(id) + " is already taken. If that is you, tell the organiser.", taken: taken()});
     c.claimed[id] = sid;
@@ -247,10 +250,56 @@ function createClass(cfg, saved, opts) {
       });
     }
     c.reports[id] = r;
-    return {open: c.open};
+    return Object.assign({open: c.open}, guestInfo(id));
   }
 
-  const rosterStatus = () => Object.values(c.nodes).map(v =>
+  // ---------------------------------------------------------------- people who are not on the roster
+  const fold = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const guestIds = () => Object.keys(c.nodes).filter(i => c.nodes[i].guest);
+  function guestInfo(id) {
+    if (!guestMax) return {};
+    const mine = guestIds().filter(i => c.nodes[i].by === id).length;
+    return {guests: guestIds().map(i => c.nodes[i].name), guestsLeft: Math.max(0, guestMax - mine)};
+  }
+  function guestAdd(sid, name) {
+    const id = heldBy(sid);
+    if (!guestMax) return {error: "Adding people is not used in this session."};
+    if (!id) return {error: "Say who you are first."};
+    if (!c.open) return {error: "Entries are closed."};
+    const nm = cut(String(name === undefined || name === null ? "" : name).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim(), 60);
+    if (!nm) return {error: "Please type a name."};
+    const same = Object.keys(c.nodes).find(i => fold(c.nodes[i].name) === fold(nm));
+    if (same) return Object.assign({ok: true, existing: c.nodes[same].name}, guestInfo(id));
+    if (guestIds().length >= 500) return Object.assign({error: "No more people can be added."}, guestInfo(id));
+    if (guestInfo(id).guestsLeft < 1) return Object.assign({error: "You have added as many people as you can (" + guestMax + ")."}, guestInfo(id));
+    let n = 1; while (c.nodes["g" + n]) n++;
+    const all = Object.values(c.nodes), xs = all.map(v => v.x), ys = all.map(v => v.y), me = c.nodes[id];
+    let x, y;
+    if (show === "names") { const a = random() * 2 * Math.PI; x = me.x + 60 * Math.cos(a); y = me.y + 60 * Math.sin(a); }       // next to who added them
+    else { x = Math.min.apply(null, xs) + random() * (Math.max.apply(null, xs) - Math.min.apply(null, xs) + 1); y = Math.min.apply(null, ys) + random() * (Math.max.apply(null, ys) - Math.min.apply(null, ys) + 1); }   // a place must not say who added them
+    c.nodes["g" + n] = {id: "g" + n, name: nm, group: 1, shape: 1, x: x, y: y, guest: true, by: id};
+    c.v++;
+    return Object.assign({ok: true, name: nm}, guestInfo(id));
+  }
+  // the teacher joins a guest to another person (or drops the guest with the ties): what was said about the guest is said about the other
+  function guestMerge(fromName, toName) {
+    const f = rosterId(fromName), t = toName === null || toName === undefined ? null : rosterId(toName);
+    if (!f || !c.nodes[f].guest || (toName !== null && toName !== undefined && (!t || t === f))) return false;
+    const fix = (r, owner) => {
+      const seen = new Set();
+      r.ties = r.ties.map(x => x.other === f ? Object.assign({}, x, {other: t}) : x).filter(x => x.other && x.other !== owner)
+        .filter(x => { const k = x.other + " " + x.dir + " " + x.kind; if (seen.has(k)) return false; seen.add(k); return true; });
+    };
+    Object.keys(c.reports).forEach(id => fix(c.reports[id], id));
+    Object.keys(c.aside).forEach(name => { const id = rosterId(name); (c.aside[name] || []).forEach(r => fix(r, id)); });
+    Object.keys(c.nodes).forEach(i => { if (c.nodes[i].by === f) c.nodes[i].by = t || c.nodes[i].by; });
+    delete c.nodes[f];
+    c.v++;
+    return true;
+  }
+  const guestRows = () => guestIds().map(i => ({name: c.nodes[i].name, by: c.nodes[c.nodes[i].by] ? c.nodes[c.nodes[i].by].name : "",
+    ties: Object.keys(c.reports).reduce((s, id) => s + c.reports[id].ties.filter(x => x.other === i).length, 0)}));
+  const rosterStatus = () => Object.values(c.nodes).filter(v => !v.guest).map(v =>
     ({name: v.name, claimed: !!c.claimed[v.id], done: !!(c.reports[v.id] && c.reports[v.id].done), aside: !!(c.aside[v.name] || []).length}));
   function release(name, keep) {
     const id = rosterId(name);
@@ -400,6 +449,7 @@ function createClass(cfg, saved, opts) {
     if (show === "none" || show === "alias" && q.real !== "1") shared = masked(shared);
     const out = {open: c.open, reveal: !!c.reveal, students: students, shared: shared};
     if (listMode && (show === "names" || q.people === "1")) out.roster = rosterStatus();
+    if (guestMax && (show === "names" || q.people === "1")) out.guests = guestRows();
     return out;
   }
 
@@ -408,7 +458,7 @@ function createClass(cfg, saved, opts) {
     const ok = x => ({status: 200, body: x}), bad = {status: 400, body: {}}, none = {status: 404, body: {}};
     if (!b || typeof b !== "object") return bad;
     if (cfg.pin) { const asked = pinCheck(b.sid, b.pin); if (asked) return ok(asked); }
-    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report" || path === "/view") || avatarMode && path === "/avatar" ||
+    const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report" || path === "/view") || guestMax && path === "/guest" || avatarMode && path === "/avatar" ||
                   !listMode && path === "/join" && identify || !listMode && path === "/sync" && cfg.mode === "shared";
     if (!known) return none;
     const s = student(b.sid);
@@ -419,6 +469,7 @@ function createClass(cfg, saved, opts) {
     }
     if (path === "/avatar") return ok(avatarChoose(b.sid, b.avatar));
     if (path === "/view") return ok(rosterView(b.sid));
+    if (path === "/guest") return ok(Object.assign({open: c.open}, guestAdd(b.sid, b.name)));
     if (path === "/draft") {
       if (typeof b.text === "string" && c.open) { s.text = drawingText(b.text); s.view = cleanView(b.view); s.final = b.final === true; }
       return ok({number: s.number, open: c.open});
@@ -470,9 +521,11 @@ function createClass(cfg, saved, opts) {
     Object.values(c.students).forEach(s => { if (s.me) who[s.number] = s.me; });
     const answers = about.map(a => a.name);
     const more = avatarMode ? ["avatar", "avatar_colour"] : [];
-    const columns = (listMode ? answers.concat(["answered", "done", "consented_at", "joined_at", "answered_at"]) : attrs.concat(identify ? ["added_by"] : [])).concat(more);
+    const columns = (listMode ? answers.concat(["answered", "done", "consented_at", "joined_at", "answered_at"], guestMax ? ["guest", "added_by"] : []) : attrs.concat(identify ? ["added_by"] : [])).concat(more);
     const value = (v, k) => {
       if (k === "avatar" || k === "avatar_colour") return c.avatars[v.id] ? (k === "avatar" ? c.avatars[v.id].a : c.avatars[v.id].k) : "";
+      if (listMode && k === "guest") return v.guest ? 1 : 0;
+      if (listMode && k === "added_by") return v.guest && c.nodes[v.by] ? c.nodes[v.by].name : "";
       if (!listMode) return k === "added_by" ? who[v.by] : v.attrs && v.attrs[k];
       const r = c.reports[v.id];
       if (k === "answered") return r ? 1 : 0;
@@ -524,7 +577,7 @@ function createClass(cfg, saved, opts) {
     let respondents;
     if (listMode) respondents = ids.map(id => {
       const r = c.reports[id], out = Object.assign({name: label(id)}, c.codes && !pseudonyms ? {code: c.codes[nameOf(id)]} : {}, pseudonyms ? {} : respondent(id),
-        {answered: r ? 1 : 0, done: r && r.done ? 1 : 0}, avatarMode && !pseudonyms ? avatarColumns(id) : {});
+        {answered: r ? 1 : 0, done: r && r.done ? 1 : 0}, guestMax ? {guest: c.nodes[id].guest ? 1 : 0, added_by: !pseudonyms && c.nodes[id].guest && c.nodes[c.nodes[id].by] ? c.nodes[c.nodes[id].by].name : ""} : {}, avatarMode && !pseudonyms ? avatarColumns(id) : {});
       about.forEach(a => { if (!open.has(a.name)) out[a.name] = r && r.about && r.about[a.name] || ""; });
       return out;
     });
@@ -610,6 +663,7 @@ function createClass(cfg, saved, opts) {
     setOpen(x) { c.open = !!x; },
     setReveal(x) { c.reveal = !!x; },
     release: release,
+    guestMerge: guestMerge,
     restore: restore,
     css: cssViews,
     codes: () => c.codes,

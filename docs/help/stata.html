@@ -43,6 +43,10 @@ nwknotly using &quot;knotly-drawings.nwdraw&quot;, nwclear    // every drawing</
 <pre><code>* at most 3 people per question, at least 1; participants type a few letters of a name (the default with one question)
 nwknotly shared, roster(Anna Ben Carla David) maxties(3) minties(1)
 
+* the list is not complete: each participant may add up to 3 people who are not on it
+* (you can join them with someone on the list, or remove them, behind "Who joined"; node variables guest and added_by)
+nwknotly shared, roster(Anna Ben Carla David) guests(3)
+
 * questions about each person chosen: the answers are variables in the frame knotly_ties (strength = 1, 2, 3 ...)
 nwknotly shared, roster(Anna Ben Carla David) tieabout("strength: distant close very_close")
 

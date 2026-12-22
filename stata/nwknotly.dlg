@@ -74,6 +74,8 @@ BEGIN
   EDIT ed_tie 275 388 355 ., nomem
   TEXT tx_tem 15 418 250 ., label("Teams (names, e.g. Red Blue)")
   EDIT ed_tem 275 418 355 ., nomem
+  TEXT tx_gue 15 448 250 ., label("List of names: people each may add (0: none)")
+  EDIT ed_gue 275 448 60 ., numonly nomem
   CHECKBOX ck_typ 15 328 600 ., label("List of names: participants type a few letters instead of seeing everyone")
   CHECKBOX ck_live 15 268 600 ., label("Common canvas: phones show what the others draw, live (many more requests to the relay)")
 END
@@ -188,6 +190,9 @@ BEGIN
 		}
 		if screen.ed_min {
 			put " minties(" screen.ed_min ")"
+		}
+		if screen.ed_gue {
+			put " guests(" screen.ed_gue ")"
 		}
 		if screen.ed_lng {
 			put " language(" screen.ed_lng ")"

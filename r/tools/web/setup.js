@@ -77,6 +77,9 @@ function knotlyConfig(f, random) {
   const pick = list && (f.pick === "type" || (f.pick !== "list" && labels.length === 1)) ? "type" : "list";
   let maxTies = list ? whole(f.maxTies) : 0, minTies = list ? whole(f.minTies) : 0;
   if (Number.isNaN(maxTies) || Number.isNaN(minTies)) fail("The number of people must be a whole number from 1 to 200.");
+  const guests = list ? whole(f.guests) : 0;
+  if (Number.isNaN(guests) || guests > 50) fail("The number of people each participant may add must be a whole number from 1 to 50.");
+  if (guests && f.css) fail("Adding people cannot be combined with the drawing of the others' ties (css).");
   if (pick === "type" && !maxTies) maxTies = 5;
   if (minTies && maxTies && minTies > maxTies) fail("At least cannot be more than at most.");
   const css = list && ["full", "random", "alters"].includes(f.css) ? f.css : null;
@@ -107,7 +110,7 @@ function knotlyConfig(f, random) {
   const student = list
     ? {title: title, css: css, poll: 1500, question: question || (plainLabels && !rounds.length ? "Whom do you pick?" : null), tieColors: TIE_COLORS, cssQuestion: cssQuestion,
        rounds: rounds.length ? rounds.map(r => r.text) : null, about: about, labels: labels, kinds: kinds,
-       maxTies: maxTies, minTies: minTies, pick: pick, showAll: f.showAll !== false, avatars: avatars, tieAbout: tieAbout, language: language}
+       maxTies: maxTies, minTies: minTies, guests: guests || 0, pick: pick, showAll: f.showAll !== false, avatars: avatars, tieAbout: tieAbout, language: language}
     : {language: language, mode: mode, askName: mode === "ego" && askName, question: question, poll: 1500, live: f.live ? Math.max(2, Math.min(200, Math.trunc(Number(f.livemax) || 30))) : 0, avatars: avatars, names: names, identify: identify};
   const screen = {language: language, tieWidth: tieAbout.length ? tieAbout[0].choices.length : 0, mode: mode, title: title, map: mode === "ego" ? 1 : 0, names: names, identify: identify, roster: list, show: show, css: !!css,
     kinds: kinds, about: about, colorBy: by(f.colorBy || (teams.length ? "team" : "")), shapeBy: "", sizeBy: by(f.sizeBy), tieColors: TIE_COLORS, directed: directed ? 1 : 0,
@@ -248,7 +251,7 @@ $("form").addEventListener("submit", ev => {
   let cfg;
   try {
     cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), askName: v("askname"), label1: v("label1"), label2: v("label2"),
-      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, avatars: $("avatars").value, tieAbout: v("tieabout"), teams: v("teams"), language: v("language"), pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, showAll: $("showall").checked, livemax: $("livemax").value,
+      rounds: v("rounds"), about: v("about"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, avatars: $("avatars").value, tieAbout: v("tieabout"), teams: v("teams"), language: v("language"), pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, guests: $("guests").value, showAll: $("showall").checked, livemax: $("livemax").value,
       consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
       identify: $("identify").checked, relay: $("relay").value.trim() || (window.KNOTLY_OWN_RELAY ? location.origin : "https://relay.knotly.workers.dev")}, random);
   } catch (e) { $("error").textContent = e.message; return; }

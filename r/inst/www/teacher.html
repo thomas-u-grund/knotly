@@ -576,7 +576,7 @@ function render() {
   if (T.roster || T.mode === "shared") document.getElementById("spot").style.display = "";
   if (T.roster) { document.getElementById("people").style.display = ""; document.getElementById("reveal").style.display = ""; }
   document.getElementById("reveal").classList.toggle("on", !!st.reveal);
-  if (st.roster) showPeople(st.roster);
+  if (st.roster) showPeople(st.roster, st.guests);
   document.getElementById("close").title = open ? "Close entries: nobody can change anything any more" : "Entries are closed. Click to reopen.";
   document.getElementById("close").classList.toggle("on", !open);
   return show(frozen ? snap : st);
@@ -926,9 +926,9 @@ document.getElementById("modal").addEventListener("click", ev => { if (ev.target
 
 // release a name (wrong person, or another phone); what was entered is kept or set aside, never deleted
 let shown = "";
-function showPeople(list) {
+function showPeople(list, guests) {
   document.getElementById("people").style.display = "";
-  const key = JSON.stringify(list);
+  const key = JSON.stringify([list, guests || []]);
   if (key === shown) return;
   shown = key;
   const panel = document.getElementById("panel");
@@ -947,6 +947,29 @@ function showPeople(list) {
     panel.appendChild(row);
   });
   if (!panel.childNodes.length) panel.textContent = "Nobody has joined yet.";
+  // people the participants added because they were not on the roster: join them with someone on the roster, or remove them
+  if (guests && guests.length) {
+    const h = document.createElement("div");
+    h.style.cssText = "margin-top:10px; font-weight:600";
+    h.textContent = "Added by participants (not on the roster)";
+    panel.appendChild(h);
+    const others = list.map(p => p.name).concat(guests.map(g => g.name));
+    guests.forEach(g => {
+      const row = document.createElement("div");
+      row.style.margin = "4px 0";
+      row.textContent = g.name + " · added by " + g.by + " · " + g.ties + (g.ties === 1 ? " tie" : " ties");
+      const sel = document.createElement("select");
+      sel.style.marginLeft = "6px";
+      [""].concat(others.filter(n => n !== g.name)).forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n || "Join with…"; sel.appendChild(o); });
+      sel.onchange = () => {
+        if (sel.value && confirm("Join " + g.name + " with " + sel.value + "? Every tie to " + g.name + " goes to " + sel.value + ".")) send("/guest-merge", {name: g.name, into: sel.value});
+        else sel.value = "";
+      };
+      row.appendChild(sel);
+      button("Remove", row, () => { if (confirm("Remove " + g.name + " and the ties to them?")) send("/guest-merge", {name: g.name}); });
+      panel.appendChild(row);
+    });
+  }
 }
 document.getElementById("people").addEventListener("click", () => {
   const p = document.getElementById("panel");

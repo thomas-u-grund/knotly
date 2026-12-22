@@ -305,3 +305,78 @@ test("forget: names become stand-ins, ties and exports keep working", () => {
   assert.strictEqual(f.ties.length, 1);
   assert.ok(![...names].some(n => ["Ana", "Ben", "Cem"].includes(n)));
 });
+
+test("guests: a person who is not on the roster can be added, picked, joined with someone on the roster, or removed", () => {
+  const cl = roster({student: {guests: 2}});
+  call(cl, "/join", {sid: A, name: "Ana"});
+  call(cl, "/join", {sid: B, name: "Ben"});
+  // not before the phone has said who it is, and not when the session does not allow it
+  assert.match(call(cl, "/guest", {sid: "cccccccccc", name: "Dora"}).error, /Say who you are first/);
+  assert.strictEqual(roster({}).student("/guest", {sid: A, name: "Dora"}).status, 404);
+  assert.match(call(cl, "/guest", {sid: A, name: "  "}).error, /type a name/);
+  // adding: the name is tidied, the answer lists the guests and what is left
+  const r = call(cl, "/guest", {sid: A, name: "  Dóra   Kis "});
+  assert.strictEqual(r.name, "Dóra Kis");
+  assert.deepStrictEqual(r.guests, ["Dóra Kis"]);
+  assert.strictEqual(r.guestsLeft, 1);
+  // the same name (also written without accents or in other case) is the same person; a roster name is not added again
+  assert.strictEqual(call(cl, "/guest", {sid: B, name: "dora kis"}).existing, "Dóra Kis");
+  assert.strictEqual(call(cl, "/guest", {sid: B, name: "ben"}).existing, "Ben");
+  assert.strictEqual(call(cl, "/guest", {sid: B, name: "dora kis"}).guestsLeft, 2);
+  // the limit is for each person
+  assert.strictEqual(call(cl, "/guest", {sid: A, name: "Emil"}).guestsLeft, 0);
+  assert.match(call(cl, "/guest", {sid: A, name: "Fay"}).error, /as many people as you can/);
+  assert.strictEqual(call(cl, "/guest", {sid: B, name: "Fay"}).guestsLeft, 1);
+  // guests are not names to claim, and everybody sees them as people to pick
+  const st = call(cl, "/join", {sid: A});
+  assert.deepStrictEqual(st.roster, ["Ana", "Ben", "Cem"]);
+  assert.deepStrictEqual(st.guests, ["Dóra Kis", "Emil", "Fay"]);
+  assert.match(call(cl, "/join", {sid: "dddddddddd", name: "Emil"}).error, /choose your name/);
+  // ties to guests count like the others; the screen knows who added whom
+  call(cl, "/report", {sid: A, ties: [{other: "Dóra Kis", dir: "out", kind: 0}, {other: "Emil", dir: "out", kind: 0}, {other: "Ben", dir: "out", kind: 0}], final: true});
+  call(cl, "/report", {sid: B, ties: [{other: "Dóra Kis", dir: "out", kind: 0}, {other: "Fay", dir: "out", kind: 0}], final: true});
+  const scr = cl.screen({});
+  assert.strictEqual(scr.shared.nodes.length, 6);
+  assert.deepStrictEqual(scr.guests.map(g => [g.name, g.by, g.ties]), [["Dóra Kis", "Ana", 2], ["Emil", "Ana", 1], ["Fay", "Ben", 1]]);
+  assert.strictEqual(scr.roster.length, 3);                       // the list of who joined stays the list of the roster
+  // the file for Stata marks guests
+  const lines = cl.stata().split("\n");
+  const cols = lines.find(l => /^A\t/.test(l)).split("\t");
+  assert.ok(cols.includes("guest") && cols.includes("added_by"));
+  const rows = lines.filter(l => /^N\t/.test(l)).map(l => l.split("\t"));
+  const gi = cols.indexOf("guest") + 8, ai = cols.indexOf("added_by") + 8;      // node columns after the 9 fixed ones; "A" is the first cell of the header
+  assert.deepStrictEqual(rows.map(r => r[gi]), ["0", "0", "0", "1", "1", "1"]);
+  assert.strictEqual(rows[3][ai], "Ana");
+  assert.deepStrictEqual(cl.full({}).respondents.map(r => r.guest), [0, 0, 0, 1, 1, 1]);
+  // join a guest with a roster person: the ties follow, doubles and ties to oneself vanish
+  assert.strictEqual(cl.guestMerge("Dóra Kis", "Cem"), true);
+  assert.strictEqual(cl.screen({}).shared.nodes.length, 5);
+  const named = t => { const n = Object.fromEntries(cl.screen({}).shared.nodes.map(v => [v.id, v.name])); return [n[t.a], n[t.b]]; };
+  assert.deepStrictEqual(cl.screen({}).shared.ties.map(named).filter(t => t[1] === "Cem").map(t => t[0]).sort(), ["Ana", "Ben"]);
+  // a guest joined with the person who named them: no tie to oneself
+  call(cl, "/report", {sid: A, ties: [{other: "Emil", dir: "out", kind: 0}], final: true});
+  assert.strictEqual(cl.guestMerge("Emil", "Ana"), true);
+  assert.strictEqual(cl.screen({}).shared.ties.filter(t => t.a === t.b).length, 0);
+  assert.strictEqual(cl.screen({}).shared.ties.filter(t => named(t)[0] === "Ana" && named(t)[1] === "Ana").length, 0);
+  // not a roster person, not a missing person, not itself; removing drops the ties
+  assert.strictEqual(cl.guestMerge("Ben", "Cem"), false);
+  assert.strictEqual(cl.guestMerge("Fay", "Fay"), false);
+  assert.strictEqual(cl.guestMerge("Nobody", "Cem"), false);
+  assert.strictEqual(cl.guestMerge("Fay"), true);
+  assert.strictEqual(cl.screen({}).guests.length, 0);
+  assert.ok(!cl.screen({}).shared.ties.some(t => named(t).includes("Fay")));
+  // the person who left their list can be asked again, and entries are closed for guests too
+  cl.setOpen(false);
+  assert.match(call(cl, "/guest", {sid: B, name: "Gus"}).error, /closed/);
+});
+
+test("guests: not with css, hidden names place them at random, forget gives them stand-ins", () => {
+  assert.strictEqual(roster({css: "full", student: {guests: 3}}).student("/guest", {sid: A, name: "x"}).status, 404);
+  const cl = roster({show: "alias", student: {guests: 1}});
+  call(cl, "/join", {sid: A, name: "Ana"});
+  assert.strictEqual(call(cl, "/guest", {sid: A, name: "Dora"}).name, "Dora");
+  assert.strictEqual(cl.forget(), 4);
+  const f = cl.full({});
+  assert.ok(f.respondents.every(r => /^P\d\d$/.test(r.name)));
+  assert.strictEqual(f.respondents.filter(r => r.guest === 1).length, 1);
+});

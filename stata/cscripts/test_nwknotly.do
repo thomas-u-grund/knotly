@@ -116,6 +116,19 @@ assert _rc == 198
 capture noisily nwknotly shared, roster(Ana Ben Cem) maxties(2) minties(3) nobrowse
 assert _rc == 198
 
+* people who are not on the list
+nwknotly shared, roster(Ana Ben Cem) guests(3) nobrowse
+mata: assert(sum(strpos(cat(st_global("NWKNOTLY_PAGE")), char(34) + "guests" + char(34) + ":3") :> 0) > 0)
+nwknotly stop
+capture noisily nwknotly shared, guests(2) nobrowse
+assert _rc == 198
+capture noisily nwknotly shared, roster(Ana Ben Cem) guests(51) nobrowse
+assert _rc == 198
+nwclear
+nwknotly using cscripts/data/guests.nwdraw
+assert r(nodes) == 4 & r(ties) == 3
+assert guest[1] == 0 & guest[4] == 1 & added_by[4] == "Ana"
+
 * names from a variable
 clear
 input str10 student

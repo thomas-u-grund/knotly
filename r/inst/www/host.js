@@ -141,6 +141,7 @@
       const ok = path === "/release" ? engine.release(b.name, b.keep === true) : engine.restore(b.name);
       save(); return answer({ok: ok}, ok);
     }
+    if (path === "/guest-merge") { const ok = engine.guestMerge(b.name, b.into === undefined ? null : b.into); save(); return answer({ok: ok}, ok); }
     if (path === "/full") return answer(engine.full({consenters: q.consenters === "1", pseudonyms: q.pseudonyms === "1"}));
     if (path === "/forget") { const n = engine.forget(); save(); return answer({ok: true, people: n}); }
     if (path === "/remove") { const ok = engine.remove(b.name); save(); return answer({ok: ok}, ok); }

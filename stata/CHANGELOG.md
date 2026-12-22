@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.13.0] - 2026-12-22
+
+- `guests(#)`: with a list of names, each participant may add up to # people who are not on the list; join them with someone on the list or remove them behind "Who joined". Node variables `guest` and `added_by`.
+
 ## [0.12.2] - 2026-12-18
 
 - Browser screen: "Hide live view" is an eye button in the top bar.

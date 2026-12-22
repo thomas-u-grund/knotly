@@ -27,6 +27,10 @@
 #' @inheritParams knotly
 #' @param max_ties session with a roster: the most people a participant can choose for one question (and one direction);
 #'   \code{NULL} (default) means no limit. The limit is also enforced by the server
+#' @param guests session with a roster: how many people who are not on the roster each participant may add (a whole number from 1
+#'   to 50; \code{NULL}, the default, means none). Added people appear in the participants' lists; behind \strong{Who joined} you can
+#'   join an added person with someone on the roster, or remove them. The result marks them (\code{guest}, \code{added_by}). Needs
+#'   \code{run_in = "browser"} and no \code{css}
 #' @param min_ties session with a roster: the least people a participant must choose for a question before going on
 #'   (checked on the phone only)
 #' @param pick session with a roster: \code{"type"} shows empty places where the participant types a few letters and
@@ -132,7 +136,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                          tie_colors = NULL, color_by = NULL, shape_by = NULL, size_by = NULL,
                          run_in = getOption("knotly.run_in", "r"), consent = NULL,
                          ask_name = "first name and first letter of your surname, e.g. Anna B", browse = interactive(), poll = 1.5, live = FALSE,
-                         max_ties = NULL, min_ties = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL, teams = NULL, language = "en") {
+                         max_ties = NULL, min_ties = NULL, guests = NULL, pick = NULL, show_all = TRUE, avatars = FALSE, tie_about = NULL, teams = NULL, language = "en") {
   language <- match.arg(language, c("en", "de"))
   avatar_kind <- avatar_mode(avatars)
   live_max <- if (isTRUE(live)) 30L else if (is.numeric(live) && length(live) == 1L && is.finite(live) && live > 0) as.integer(live) else 0L
@@ -188,6 +192,10 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   pick <- if (is.null(pick)) (if (list_mode && length(labels) == 1L) "type" else "list") else match.arg(pick, c("list", "type"))
   if (!is.null(max_ties) && (!is.numeric(max_ties) || length(max_ties) != 1L || !is.finite(max_ties) || max_ties < 1 || max_ties > 200 || max_ties != round(max_ties))) stop("max_ties must be a whole number from 1 to 200", call. = FALSE)
   if (!is.null(min_ties) && (!is.numeric(min_ties) || length(min_ties) != 1L || !is.finite(min_ties) || min_ties < 1 || min_ties != round(min_ties) || (!is.null(max_ties) && min_ties > max_ties))) stop("min_ties must be a whole number of at least 1 and not above max_ties", call. = FALSE)
+  if (!is.null(guests) && (!is.numeric(guests) || length(guests) != 1L || !is.finite(guests) || guests < 1 || guests > 50 || guests != round(guests))) stop("guests must be a whole number from 1 to 50", call. = FALSE)
+  if (!is.null(guests) && !list_mode) stop("guests needs a roster", call. = FALSE)
+  if (!is.null(guests) && !is.null(css)) stop("guests cannot be combined with css", call. = FALSE)
+  if (!is.null(guests) && !identical(run_in, "browser")) stop("guests needs run_in = \"browser\"", call. = FALSE)
   if (!list_mode && (!is.null(max_ties) || !is.null(min_ties) || pick == "type")) stop("max_ties, min_ties and pick = \"type\" need a roster", call. = FALSE)
   if (pick == "type" && is.null(max_ties)) max_ties <- 5
   if (nzchar(avatar_kind) && !(list_mode || (mode == "shared" && isTRUE(identify)))) stop("avatars need a roster, or a shared drawing where participants give their name", call. = FALSE)
@@ -199,7 +207,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
                                                      rounds = if (!is.null(rounds)) I(unname(as.character(rounds))),
                                                      about = I(lapply(names(about), function(k) list(name = k, choices = I(about[[k]])))),
                                                      labels = I(as.character(labels)), kinds = I(as.character(data$kinds)),
-                                                     maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties),
+                                                     maxTies = if (is.null(max_ties)) 0L else as.integer(max_ties), minTies = if (is.null(min_ties)) 0L else as.integer(min_ties), guests = if (is.null(guests)) 0L else as.integer(guests),
                                                      pick = pick, showAll = isTRUE(show_all), avatars = avatar_kind, avatarList = I(AVATARS),
                                                      tieAbout = I(lapply(names(tie_about), function(k) list(name = k, choices = I(tie_about[[k]])))))
   for_screen <- list(mode = mode, title = title, language = language, tieWidth = if (length(tie_about)) length(tie_about[[1]]) else 0L, map = as.integer(isTRUE(map)),

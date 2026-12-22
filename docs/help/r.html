@@ -36,6 +36,10 @@ igraph::graph_attr(maps[[1]], &quot;name&quot;)  # who drew the first one</code>
 <pre><code># at most 3 people per question, at least 1; participants type a few letters of a name (the default with one question)
 cl &lt;- knotly_session("shared", roster = names, max_ties = 3, min_ties = 1)
 
+# the list is not complete: each participant may add up to 3 people who are not on it (needs run_in = "browser");
+# you can join them with someone on the list, or remove them, behind "Who joined"; the result has guest and added_by
+cl <- knotly_session("shared", roster = names, guests = 3, run_in = "browser")
+
 # questions about each person chosen: edge attributes strength (the choice) and strength_n (1, 2, 3 ...)
 cl &lt;- knotly_session("shared", roster = names, tie_about = list(strength = c("distant", "close", "very close")))
 

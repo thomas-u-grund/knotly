@@ -1,0 +1,15 @@
+nwdraw	1	1	0
+A	answered	done	consented_at	joined_at	answered_at	guest	added_by
+K
+R
+N	Ana	1	450	550			1		1	1		1970-01-01T00:16:40Z	1970-01-01T00:16:40Z	0	
+N	Ben	1	580	325			1		1	1		1970-01-01T00:16:40Z	1970-01-01T00:16:40Z	0	
+N	Cem	1	320	325			1		0	0				0	
+N	Dora	1	510	550			1		0	0				1	Ana
+T	1	2	1	0
+T	1	4	1	0
+T	2	3	1	0
+B	Ana	Ben	0	1	0
+B	Ana	Dora	0	1	0
+B	Ben	Cem	0	1	0
+V	1000000

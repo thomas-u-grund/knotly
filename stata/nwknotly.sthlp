@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.12.2  18dec2026  author: Thomas U. Grund}{...}
+{* *! version 0.13.0  22dec2026  author: Thomas U. Grund}{...}
 {vieweralsosee "nwdraw" "help nwdraw"}{...}
 {viewerjumpto "Syntax" "nwknotly##syntax"}{...}
 {viewerjumpto "Description" "nwknotly##description"}{...}
@@ -53,6 +53,7 @@
 {synopt:{opt avat:ars(unique|repeat)}}participants choose an avatar (an emoji) that stands for them on your screen and on their phone; with {cmd:unique} one person each, with {cmd:repeat} up to 8 can take the same one, told apart by a coloured ring. For a list of names, or a common canvas where participants give their name. The results have the variables {cmd:avatar} and {cmd:avatar_colour}{p_end}
 {synopt:{opt maxt:ies(#)}}list of names: the most people a participant can choose for a question (and direction); checked by the server too{p_end}
 {synopt:{opt mint:ies(#)}}list of names: the least people to choose before going on (checked on the phone){p_end}
+{synopt:{opt gu:ests(#)}}list of names: each participant may add up to # people who are not on the list (not with {opt css()}); you can join them with someone on the list, or remove them, behind {bf:Who joined}; the result has the node variables {cmd:guest} and {cmd:added_by}{p_end}
 {synopt:{opt pick(list|type)}}list of names: {cmd:list} shows every name; {cmd:type} (the default with one question; with two directions the default is {cmd:list}) shows empty places where the participant types a few letters and taps the matching name (up to {opt maxties()}, 5 if not given; only the first direction is asked){p_end}
 {synopt:{opt noshowall}}with {cmd:pick(type)}: no "Show everyone" link{p_end}
 {synopt:{opt live}}common canvas: the first phones (see {opt livemax()}, default 30) show what the others draw, as it happens. Without {opt live} a phone shows only its own drawing and your screen shows everybody's; {opt live} makes every phone ask the relay now and then, which costs many requests; later phones show their own drawing only{p_end}

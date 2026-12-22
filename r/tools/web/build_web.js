@@ -72,6 +72,7 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
     <select id="pick"><option value="">They type a few letters and tap the name (with two directions: the whole list)</option><option value="list">From the whole list</option><option value="type">Always type, also with two directions</option></select>
     <label for="maxties">At most this many people per question (empty: no limit; typing: 5 if empty)</label><input type="number" id="maxties" min="1" max="200">
     <label for="minties">At least this many people before going on (empty: none)</label><input type="number" id="minties" min="1" max="200">
+    <label for="guests">People who are not on the list: each participant may add up to this many (empty: none)</label><input type="number" id="guests" min="1" max="50">
     <label class="inline"><input type="checkbox" id="showall" checked> A link "Show everyone" when they type</label>
     <label for="rounds">Several questions in turn</label><textarea id="rounds" placeholder="advice: Whom do you ask for advice?&#10;friends: Who are your friends?"></textarea>
     <label for="tieabout">Questions about each person they choose (one per line: name: choices)</label><textarea id="tieabout" placeholder="strength: distant, close, very close&#10;known: family, work, friends"></textarea>

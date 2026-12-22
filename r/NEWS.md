@@ -1,3 +1,7 @@
+# knotly 0.13.0
+
+* A list of names that is not complete: with `guests = 3` in R (`run_in = "browser"`), `guests(3)` in Stata, or "People who are not on the list" in the web form, each participant may add up to that many people. They type the name in the search box and tap Add; the person appears on everybody's list. Behind "Who joined" you can join an added person with someone on the list (every tie follows) or remove them. A name that is already there (capitals and accents do not matter) is never added twice. The result marks added people (`guest`, `added_by`). Not with `css`. German texts included.
+
 # knotly 0.12.2
 
 * "Hide live view" is now an eye button in the top bar (with a line through it while the view is hidden), instead of an entry behind the gear.

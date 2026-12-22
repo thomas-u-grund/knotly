@@ -58,7 +58,7 @@ if (!sid || !/^[a-z0-9]{8,40}$/.test(sid)) {
   sid = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join("");
   try { localStorage.setItem("knotly_sid_" + D.code, sid); } catch (e) { /* private window */ }
 }
-let budget = false, needCode = false, misses = 0, me = null, roster = [], taken = [], open = true, done = false, gone = false;
+let budget = false, needCode = false, misses = 0, me = null, roster = [], baseRoster = [], guestNames = [], guestsLeft = null, taken = [], open = true, done = false, gone = false;
 let ties = new Set(), kind = D.kinds.length ? 1 : 0;       // a tie: JSON [other, dir, kind]
 // css: ties among others, drawn. A tie: JSON [from, to, kind]; with "full" everybody, me included, is in the drawing
 let among = new Set(), unsure = new Set(), subset = [], drawing = D.css === "full" && !D.about.length, picked = null, marking = false;
@@ -86,7 +86,7 @@ function withPin(send) {
 }
 const sendTo = path => body => withPin(p => wire.seal(Object.assign({pin: p}, body), path).then(sent => fetch(here + path, {method: "POST", cache: "no-store", headers: {"Content-Type": "application/json"}, body: JSON.stringify(sent)})
   .then(r => { misses = r.status === 404 ? misses + 1 : 0; budget = r.status === 429; if (misses > 1) gone = true; if (!r.ok) throw new Error(r.status); return r.json(); }).then(a => wire.open(a, sent, path))));
-const routes = {"/view": sendTo("/view"), "/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report")), "/avatar": consentGate(sendTo("/avatar"))};
+const routes = {"/guest": consentGate(sendTo("/guest")), "/view": sendTo("/view"), "/join": consentGate(sendTo("/join")), "/report": consentGate(sendTo("/report")), "/avatar": consentGate(sendTo("/avatar"))};
 const avatar = avatarUI(D, body => post("/avatar", Object.assign({sid: sid}, body)), () => { if (typeof render === "function" && me) render(); });
 const post = (path, body) => routes[path](body);
 
@@ -141,9 +141,32 @@ function typeView(list, q, off) {
       }}, list));
       if (!hits.length) make("p", {textContent: "Nobody on the list by that name.", style: "color:#5b606b"}, list);
       else if (hits.length > 8) make("p", {textContent: "More names match: type a few more letters.", style: "color:#5b606b"}, list);
+      guestOffer(list, off);
     }
   } else make("p", {textContent: "That is all you can choose. Remove a name to choose another.", style: "color:#5b606b"}, list);
+  if (picks.length < lim && !q) guestOffer(list, off);
   if (D.showAll) make("button", {textContent: "Show everyone", className: "pick", style: "margin-top:12px", onclick: () => { showAll = true; render(); }}, list);
+}
+// a person who is not on the list: added by name, then picked like the others (the teacher can join them with someone on the list)
+function addGuest(raw) {
+  post("/guest", {sid: sid, name: raw}).then(r => {
+    take(r);
+    if (r.error) { message = r.error; render(); return; }
+    const n = r.existing || r.name;
+    if (n === me) { message = "That is you."; render(); return; }
+    message = "";
+    if (D.pick === "type" && !showAll) { ties.add(JSON.stringify([n, "out", kind])); $("search").value = ""; done = false; changed(3 * D.poll); }
+    else { $("search").value = n; render(); }
+  }).catch(() => { message = "No connection. Try again."; render(); });
+}
+function guestOffer(list, off) {
+  if (guestsLeft === null || guestsLeft === undefined) return;
+  const raw = $("search").value.trim();
+  if (guestsLeft < 1) { if (raw) make("p", {textContent: "You have added as many people as you can.", style: "color:#5b606b"}, list); return; }
+  if (!raw) { make("p", {textContent: "Not on the list? Type the name here and add the person.", style: "color:#5b606b"}, list); return; }
+  const fold = x => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (roster.some(n => fold(n) === fold(raw))) return;
+  make("button", {className: "pick", textContent: "Add \u201c" + raw + "\u201d (not on the list)", disabled: off, onclick: () => addGuest(raw)}, list);
 }
 // the finished network, once, when the teacher shows it (one request per tap)
 let seeing = null;
@@ -229,6 +252,7 @@ function render() {
     });
     tieQuestions(row, n, off);
   });
+  guestOffer(list, off);
 }
 // ---- the drawing of ties among others
 function members() {
@@ -321,7 +345,10 @@ function take(r) {
   open = r.open;
   avatar.update(r);
   if (r.taken) taken = r.taken;
-  if (r.roster) roster = r.roster;
+  if (r.roster) baseRoster = r.roster;
+  if (r.guests) guestNames = r.guests;
+  if (r.guestsLeft !== undefined) guestsLeft = r.guestsLeft;
+  if (r.roster || r.guests) roster = baseRoster.concat(guestNames);
   message = r.error || "";
   if (r.me) { if (!me) window.scrollTo(0, 0); me = r.me; done = r.done; ties = new Set(r.ties.map(t => JSON.stringify([t.other, t.dir, t.kind]))); r.ties.forEach(t => { if (t.tq) tqs[JSON.stringify([t.other, t.kind])] = Object.assign({}, t.tq); }); $("search").value = "";
     among = new Set((r.css || []).map(t => JSON.stringify([t.from, t.to, t.kind]))); unsure = new Set(r.unsure || []); subset = r.subset || []; about = r.about || {}; }
@@ -346,6 +373,7 @@ function send() {
     css: Array.from(among, k => { const t = JSON.parse(k); return {from: t[0], to: t[1], kind: t[2]}; }), unsure: Array.from(unsure), about: about})
     .then(r => {
       failed = 0; sentAt = now; open = r.open;
+      if (r.guests) { guestNames = r.guests; if (r.guestsLeft !== undefined) guestsLeft = r.guestsLeft; roster = baseRoster.concat(guestNames); }       // people others added
       if (r.released) { me = null; ties = new Set(); among = new Set(); unsure = new Set(); drawing = D.css === "full" && !D.about.length; done = false; message = "Your name was released. Who are you?"; join(); }
       else if (changes !== sentAt) schedule(D.poll);
     })

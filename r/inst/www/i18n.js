@@ -196,10 +196,21 @@ function knotlyI18n(lang) {
     "a rehearsal: nothing is sent or stored": "eine Probe: nichts wird gesendet oder gespeichert", "Back to the real session": "Zurück zur echten Sitzung",
     "grey: also reported · gold: only believed": "grau: auch berichtet · gold: nur geglaubt",
     "Saved ": "Gespeichert ", " to your Downloads folder": " im Ordner Downloads",
+    "Not on the list? Type the name here and add the person.": "Nicht auf der Liste? Tippe hier den Namen und füge die Person hinzu.",
+    "You have added as many people as you can.": "Du hast so viele Personen hinzugefügt, wie du darfst.",
+    "That is you.": "Das bist du.", "Please type a name.": "Bitte gib einen Namen ein.", "Join with…": "Zusammenführen mit…",
+    "Added by participants (not on the roster)": "Von Teilnehmenden hinzugefügt (nicht auf der Liste)",
+    "Adding people is not used in this session.": "In dieser Sitzung können keine Personen hinzugefügt werden.",
+    "No more people can be added.": "Es können keine weiteren Personen hinzugefügt werden.",
     "Close entries": "Eingabe beenden", "Which question is shown": "Welche Frage gezeigt wird", "QR code": "QR-Code", "Send to R": "An R senden",
   };
   // text with numbers or names in it
   const PATTERN = [
+    [/^Add \u201c(.+)\u201d \(not on the list\)$/, "\u201e$1\u201c hinzufügen (nicht auf der Liste)"],
+    [/^(.+) \u00b7 added by (.+) \u00b7 (\d+) ties?$/, "$1 \u00b7 hinzugefügt von $2 \u00b7 $3 Beziehungen"],
+    [/You have added as many people as you can \((\d+)\)\./, "Du hast so viele Personen hinzugefügt, wie du darfst ($1)."],
+    [/^Join (.+) with (.+)\? Every tie to (.+) goes to (.+)\.$/, "$1 mit $2 zusammenführen? Jede Beziehung zu $3 geht an $4."],
+    [/^Remove (.+) and the ties to them\?$/, "$1 und die Beziehungen zu dieser Person entfernen?"],
     [/(\d+) of (\d+) chosen/g, "$1 von $2 gewählt"], [/\(at least (\d+)\)/g, "(mindestens $1)"], [/, at least (\d+)/g, ", mindestens $1"],
     [/ chosen, at most (\d+) of each/g, " gewählt, höchstens $1 je Richtung"],
     [/(\d+) nodes/g, "$1 Knoten"], [/(\d+) ties/g, "$1 Beziehungen"], [/density/g, "Dichte"], [/components/g, "Komponenten"], [/isolates/g, "Isolierte"], [/^nodes ·/, "Knoten ·"], [/^ties · /, "Beziehungen · "],
