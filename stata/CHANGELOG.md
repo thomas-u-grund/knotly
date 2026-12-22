@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.1] - 2026-12-22
+
+- Combine two people: the screen says when two people on phones cannot be joined.
+
 ## [0.14.0] - 2026-12-22
 
 - Instructor screen: "Combine two people..." now also on the common canvas (everybody types their own name): click two people who are the same person, choose the name that stays. Phones carry on as the one that stays. Cannot be undone.

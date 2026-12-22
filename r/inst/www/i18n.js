@@ -144,6 +144,7 @@ function knotlyI18n(lang) {
     "Scan the code, or open ": "Scanne den Code oder öffne ", "(copy the link)": "(Link kopieren)", "(link copied)": "(Link kopiert)",
     "Check similar names…": "Ähnliche Namen prüfen…", "Combine two people…": "Zwei Personen zusammenführen…", "Stop combining": "Zusammenführen beenden",
     "One person. Which name stays?": "Eine Person. Welcher Name bleibt?",
+    "Not joined: two people who are both on a phone cannot be one person. Release one of them first, or pick two others.": "Nicht zusammengeführt: Zwei Personen, die beide an einem Handy sind, können nicht eine Person sein. Gib zuerst eine frei oder wähle zwei andere.",
     "Click the two people who are the same person.": "Klicke die zwei Personen an, die dieselbe Person sind.",
     "Colour: all the same": "Farbe: alle gleich", "Colour: groups in the network": "Farbe: Gruppen im Netzwerk",
     "Shape: all the same": "Form: alle gleich", "Size: all the same": "Größe: alle gleich", "Size: times chosen": "Größe: wie oft gewählt",

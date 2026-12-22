@@ -1,3 +1,7 @@
+# knotly 0.14.1
+
+* Combine two people: if two people who are both on a phone are chosen, your screen now says why they were not joined (before, it said "Joined").
+
 # knotly 0.14.0
 
 * Combining people on your screen. On the common canvas, where everybody types their own name, "Combine two people…" is now on your screen: click two people who are the same person (for example "Anna" and "Ana"), choose the name that stays, and they become one. The ties of both are kept (a tie both had counts once), a phone that held the one that went carries on as the other, and phones that still send ties for the old one are redirected. It cannot be undone, and it needs a session in which names are shown. In personal-network sessions the same tool is on the live screen after "Merge the networks".

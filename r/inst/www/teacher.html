@@ -461,7 +461,7 @@ function pickToCombine(v) {
     x.onclick = () => {
       if (T.mode === "shared") {              // the common canvas: the engine joins them (for good) and every phone goes on with the one that stays
         if (!confirm("Join " + drop.name + " with " + keep.name + "? This cannot be undone.")) return;
-        fetch(T.base + "/canvas-merge", {method: "POST", body: JSON.stringify({from: drop.id, into: keep.id})}).then(() => { firstPick = null; poll(); joinPanel("Joined " + drop.name + " with " + keep.name + ". Click two more people, or press Done."); });
+        fetch(T.base + "/canvas-merge", {method: "POST", body: JSON.stringify({from: drop.id, into: keep.id})}).then(r => { firstPick = null; poll(); joinPanel(r.ok ? "Joined " + drop.name + " with " + keep.name + ". Click two more people, or press Done." : "Not joined: two people who are both on a phone cannot be one person. Release one of them first, or pick two others."); });
         return;
       }
       joined[drop.id] = keep.id; joinedNames[drop.id] = [drop.name, keep.name]; keepJoins(); firstPick = null; render(); joinPanel(); };
