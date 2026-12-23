@@ -16,6 +16,12 @@ button.main, #secrets button:last-child { background: #ff8f00; border-color: #ff
 td { padding: 2px 16px 2px 0; } summary { cursor: pointer; margin-top: 22px; font-weight: 600; }
 .saved { display: flex; gap: 8px; margin: 6px 0; } .saved select, .saved input { flex: 1; min-width: 0; margin: 0; } .saved button { font: inherit; padding: 6px 14px; white-space: nowrap; cursor: pointer; }
 .link { background: none; border: 0; padding: 0; font: inherit; color: #1f6feb; text-decoration: underline; cursor: pointer; display: inline; margin: 0; }
+.tip { position: relative; display: inline-block; margin-left: 6px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #1f6feb; color: #fff; font: 700 12px/18px sans-serif; cursor: help; vertical-align: middle; }
+.tip .tipbox { display: none; position: absolute; left: 26px; top: -6px; z-index: 30; width: 300px; padding: 10px 12px; background: #1d2733; color: #fff; border-radius: 8px; font: 400 13px/1.45 sans-serif; text-align: left; box-shadow: 0 6px 22px rgba(0,0,0,.3); }
+.tip:hover .tipbox, .tip:focus .tipbox { display: block; }
+.tip code { color: #9fd0ff; }
+.tip.flip .tipbox { left: auto; right: -6px; top: 26px; }
+@media (max-width: 560px) { .tip .tipbox { left: -120px; top: 24px; } }
 </style></head>
 <body>
 <div id="setup">
@@ -43,9 +49,9 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <input type="text" id="askname" value="first name and first letter of your surname, e.g. Anna B">
 </div>
 <div data-for="ego canvas">
-  <label for="kinds">Several networks in one drawing: the kinds of ties, separated by commas (empty: one network). Participants choose the kind before they draw a tie; each kind has its own colour.</label>
+  <label for="kinds">Several networks in one drawing: the kinds of ties, separated by commas (empty: one network). Participants choose the kind before they draw a tie; each kind has its own colour.<span class="tip" tabindex="0" aria-label="Example">?<span class="tipbox">Draw more than one network in the same drawing, for example <code>advice, friends</code> (up to six, separated by commas). Before drawing a tie, a participant picks its kind; each kind has its own colour, and the result keeps the kinds apart as separate networks. Empty: one network.</span></span></label>
   <input type="text" id="kinds" placeholder="advice, friends">
-  <label for="attributes">Attributes of the people they draw (one per line; empty: none). Write the categories after a colon, for example gender: female, male; without a colon participants type text. The first attribute with categories colours the people.</label>
+  <label for="attributes">Attributes of the people they draw (one per line; empty: none). Write the categories after a colon, for example gender: female, male; without a colon participants type text. The first attribute with categories colours the people.<span class="tip" tabindex="0" aria-label="How to write categories">?<span class="tipbox">What participants fill in for each person they draw, one attribute per line.<br><code>gender: female, male, other</code><br>After a colon come the categories, separated by commas: participants tap one instead of typing, so everybody uses the same words, and the first attribute with categories colours the people automatically (grey until chosen).<br><code>age</code><br>Without a colon participants type text.<br>Give two or more categories; the first six get their own colour. The answers become node variables.</span></span></label>
   <textarea id="attributes" placeholder="gender: female, male, other&#10;age&#10;close to you: a little, quite, very"></textarea>
   <details style="margin:4px 0 10px"><summary style="margin-top:6px;font-weight:400;color:#1f6feb">How do I write categories?</summary>
     <small>One attribute per line. After a colon, list the categories with commas; participants then tap one instead of typing, and the first attribute with categories colours the people (grey until chosen).
@@ -1553,6 +1559,60 @@ $("form").addEventListener("submit", ev => {
   $("form").style.display = "none"; $("again").style.display = "none";
   window.scrollTo(0, 0);
 });
+
+// a small ? beside every setting, with what it does as a tooltip (also by keyboard focus)
+const TIPS = {
+  title: "The heading that participants see at the top of their phone, and that you see on your screen. Example: <code>Who helps whom in our class?</code> If you leave it empty, knotly uses a plain default title.",
+  consent: "For research. This text is shown to every participant first, and they have to agree before anything they enter is recorded. Say who runs the study, what is collected, what it is used for, how long it is kept, that taking part is voluntary, and whom to contact. The time of each consent is saved with the data.",
+  question: "The question participants answer, shown above the drawing or the list on their phone. Example: <code>Whom do you ask for advice?</code> It may stay empty if you explain the task aloud.",
+  askname: "Personal networks only. Each participant first types their own name, so that you can tell the drawings apart on your screen; it also becomes the name of that network in the result. Change the text to tell them how to write it, or empty it if nobody should be asked (then the drawings are anonymous).",
+  file: "Instead of typing the names, upload a CSV or text file. knotly reads the column called <code>name</code> (or <code>student</code>), or the first column if there is no such column, one person per row.",
+  label1: "The button next to each name on the phone. Empty: a single button <code>Select</code>, and participants just mark the people they mean. With two texts, for example <code>I support</code> and <code>supports me</code> (this one and the next field), every name gets two buttons and the network is directed in both ways.",
+  label2: "The second button next to each name, for the tie in the other direction (from that person to the participant). Example: first button <code>I support</code>, second <code>supports me</code>. Fill in the first button too.",
+  avatars: "Lets participants choose an emoji that stands for them, on your screen and on their phone. <i>Each one different</i>: an avatar can be taken by only one person. <i>The same one can be taken</i>: up to 8 people can pick the same emoji and are told apart by a ring in their own colour. Useful when names should not be shown on the big screen.",
+  pick: "How participants find the people they want to mark. <i>Type</i>: empty places where they type a few letters and tap the matching name (good for long lists). <i>List</i>: every name is shown at once. By default knotly types when there is one button and shows the list when there are two directions.",
+  maxties: "The most people one participant may choose for one question (and direction). Example: <code>5</code> for your five closest friends. The limit is also enforced by the server. Empty: no limit (with typing, 5 is used).",
+  minties: "A participant has to choose at least this many people before they can go on. Example: <code>1</code> so nobody skips the question. Empty: no minimum.",
+  guests: "For lists that are not complete. Each participant may add up to this many people who are not on your list, for example friends from outside the class. Added people appear in the lists of the others. Behind <i>Who joined</i> on your screen you can join an added person with someone on the list, or remove them. Not possible together with the question about ties among others.",
+  showall: "When participants type a few letters to find a name, this keeps a link <i>Show everyone</i> that lists all names, for people who cannot recall how a name starts.",
+  rounds: "Ask several questions one after another, each about a different kind of tie. One per line, written as <code>name: question</code>, for example <code>advice: Whom do you ask for advice?</code> and <code>friends: Who are your friends?</code> Each name becomes a kind of tie in the result, so you get one network per question. At most 6.",
+  tieabout: "After a participant chooses a person, they also answer a question about that tie, for example how close they are. One per line: <code>strength: distant, close, very close</code>. Give two or more choices. The answers become tie variables, and the first question also sets the width of the lines on your screen.",
+  about: "Questions about the participants themselves, one per line. With choices after a colon, participants tap one: <code>gender: female, male</code>. Without choices they type text: <code>hometown</code>. The answers become node variables, and you can colour people by them.",
+  language: "The language of the phones and of your screen (English or German). Texts you write yourself, such as the question and the names, stay exactly as you wrote them.",
+  teams: "Splits the group into teams, for example <code>Red, Blue, Green</code>. After participants say who they are, they choose their team. It works like a question called <code>team</code>, and the colours on your screen show the teams unless you colour by something else.",
+  colorby: "Colours the people on your screen by the answers to one of your questions. Write the name of the question, for example <code>gender</code>, or <code>team</code> when you use teams. Empty: colours show the groups found in the network.",
+  chosen: "Makes the circles bigger for people whom more participants choose, so popular people stand out on your screen.",
+  css: "Adds a second task: after marking their own ties, participants also say who is tied to whom among other people, so you can compare their view of the network with what people reported themselves. <i>Among those they marked</i>: only the people they chose. <i>At random</i>: a few people picked at random. <i>The whole group</i>: everybody (long for big groups).",
+  codes: "Every participant gets a personal code that they type to take part. This stops people from entering as somebody else. You see the codes, and can download them as a file, before you project the screen.",
+  directed: "Ties have a direction: a tie from Ann to Ben is not a tie from Ben to Ann, and it is drawn with an arrow. Leave it off when ties are mutual, such as friendship that both sides confirm.",
+  identify: "Everybody first types their own name and becomes a person of the network, and the ties they draw are recorded as theirs (you can see who added which tie). Switch it off for anonymous drawing, where nobody says who they are.",
+  live: "Phones see what the others draw, as it happens, for the first phones that joined; later phones see only their own drawing. Without it each phone shows only its own drawing, while your screen always shows everybody. Live view needs many requests to the relay, so use it for small groups.",
+  show: "What your screen shows for people. <i>Names</i>: the real names. <i>Stand-ins such as P07</i>: random labels, and the real names are not sent to your screen at all (you can switch to them there). <i>No names</i>: nothing. Phones always show names to the participants themselves.",
+  pin: "A four-digit PIN that you see before the session starts and say aloud. Participants must type it to take part, so people who only get the link or QR code cannot join from outside the room.",
+  relay: "The relay passes messages between the phones and this browser; what it carries is encrypted with a key that is in the QR code, so the relay cannot read it. Empty: the public relay of knotly. For sensitive data run your own relay (see the self-host folder)."
+};
+{
+  const h = Array.from(document.querySelectorAll("#form h2")).find(x => x.textContent.trim() === "What kind of session?");
+  if (h) {
+    const tip = document.createElement("span"); tip.className = "tip"; tip.tabIndex = 0; tip.textContent = "?";
+    const box = document.createElement("span"); box.className = "tipbox";
+    box.innerHTML = "<b>Pick their name</b>: you give a list of names; each participant finds their name on their phone and marks the people they are tied to. Best for classes and groups you know.<br><b>Draw together</b>: everybody adds people and ties to one shared drawing that grows on your screen. Quick and informal.<br><b>Personal network</b>: every participant draws their own network around themselves (an ego network), which you can compare or save one by one.";
+    tip.appendChild(box); h.appendChild(tip);
+  }
+}
+Object.keys(TIPS).forEach(id => {
+  const el = $(id); if (!el) return;
+  const label = document.querySelector('label[for="' + id + '"]') || el.closest("label");
+  if (!label || label.querySelector(".tip")) return;
+  const tip = document.createElement("span");
+  tip.className = "tip"; tip.tabIndex = 0; tip.setAttribute("aria-label", "What is this?"); tip.textContent = "?";
+  const box = document.createElement("span"); box.className = "tipbox"; box.innerHTML = TIPS[id]; tip.appendChild(box);
+  const place = () => { tip.classList.toggle("flip", tip.getBoundingClientRect().left + 330 > window.innerWidth); };
+  tip.addEventListener("mouseenter", place); tip.addEventListener("focus", place);
+  tip.addEventListener("click", ev => ev.preventDefault());
+  label.appendChild(tip);
+});
+document.querySelectorAll(".tip").forEach(tip => { const place = () => { tip.classList.toggle("flip", tip.getBoundingClientRect().left + 330 > window.innerWidth); }; tip.addEventListener("mouseenter", place); tip.addEventListener("focus", place); });
 
 // the same setup as commands for R and Stata
 $("showsyntax").addEventListener("click", () => {

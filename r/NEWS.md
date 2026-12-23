@@ -5,6 +5,7 @@
 * Attributes of the people they draw: in the web version a new field "Attributes of the people they draw" (personal networks and the common canvas), in Stata `attributes(age gender)` for `nwknotly ego` and `nwknotly shared`; in R `attributes =` already existed. Participants fill the attributes in for each person they draw; they become node variables.
 * Attributes with categories: write `gender: female, male` (web), `attributes("gender: female male" age)` (Stata) or `attributes = list(gender = c("female", "male"), age = "")` (R). Participants then tap one of the categories instead of typing, and the first attribute with categories colours the people automatically (grey until chosen).
 * Several networks in one drawing for personal networks and the common canvas: a new web field "Several networks in one drawing" (the kinds of ties, for example advice, friends); in Stata `kinds()` and in R `kinds =` existed.
+* The web setup explains itself: a small ? beside every setting (and beside "What kind of session?") shows a tooltip with what it does and an example, on hover or keyboard focus.
 * Presenter screen: the overlay that enlarges one drawing was cut through by the white top bar; it now covers it.
 * The web setup can show itself as commands: "Show this setup as R and Stata commands" under the Start button writes the `nwknotly` command and the `knotly_session()` call that start exactly this session, with a Copy button.
 

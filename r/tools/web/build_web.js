@@ -28,6 +28,12 @@ button.main, #secrets button:last-child { background: #ff8f00; border-color: #ff
 td { padding: 2px 16px 2px 0; } summary { cursor: pointer; margin-top: 22px; font-weight: 600; }
 .saved { display: flex; gap: 8px; margin: 6px 0; } .saved select, .saved input { flex: 1; min-width: 0; margin: 0; } .saved button { font: inherit; padding: 6px 14px; white-space: nowrap; cursor: pointer; }
 .link { background: none; border: 0; padding: 0; font: inherit; color: #1f6feb; text-decoration: underline; cursor: pointer; display: inline; margin: 0; }
+.tip { position: relative; display: inline-block; margin-left: 6px; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #1f6feb; color: #fff; font: 700 12px/18px sans-serif; cursor: help; vertical-align: middle; }
+.tip .tipbox { display: none; position: absolute; left: 26px; top: -6px; z-index: 30; width: 300px; padding: 10px 12px; background: #1d2733; color: #fff; border-radius: 8px; font: 400 13px/1.45 sans-serif; text-align: left; box-shadow: 0 6px 22px rgba(0,0,0,.3); }
+.tip:hover .tipbox, .tip:focus .tipbox { display: block; }
+.tip code { color: #9fd0ff; }
+.tip.flip .tipbox { left: auto; right: -6px; top: 26px; }
+@media (max-width: 560px) { .tip .tipbox { left: -120px; top: 24px; } }
 </style></head>
 <body>
 <div id="setup">
@@ -55,9 +61,9 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <input type="text" id="askname" value="first name and first letter of your surname, e.g. Anna B">
 </div>
 <div data-for="ego canvas">
-  <label for="kinds">Several networks in one drawing: the kinds of ties, separated by commas (empty: one network). Participants choose the kind before they draw a tie; each kind has its own colour.</label>
+  <label for="kinds">Several networks in one drawing: the kinds of ties, separated by commas (empty: one network). Participants choose the kind before they draw a tie; each kind has its own colour.<span class="tip" tabindex="0" aria-label="Example">?<span class="tipbox">Draw more than one network in the same drawing, for example <code>advice, friends</code> (up to six, separated by commas). Before drawing a tie, a participant picks its kind; each kind has its own colour, and the result keeps the kinds apart as separate networks. Empty: one network.</span></span></label>
   <input type="text" id="kinds" placeholder="advice, friends">
-  <label for="attributes">Attributes of the people they draw (one per line; empty: none). Write the categories after a colon, for example gender: female, male; without a colon participants type text. The first attribute with categories colours the people.</label>
+  <label for="attributes">Attributes of the people they draw (one per line; empty: none). Write the categories after a colon, for example gender: female, male; without a colon participants type text. The first attribute with categories colours the people.<span class="tip" tabindex="0" aria-label="How to write categories">?<span class="tipbox">What participants fill in for each person they draw, one attribute per line.<br><code>gender: female, male, other</code><br>After a colon come the categories, separated by commas: participants tap one instead of typing, so everybody uses the same words, and the first attribute with categories colours the people automatically (grey until chosen).<br><code>age</code><br>Without a colon participants type text.<br>Give two or more categories; the first six get their own colour. The answers become node variables.</span></span></label>
   <textarea id="attributes" placeholder="gender: female, male, other&#10;age&#10;close to you: a little, quite, very"></textarea>
   <details style="margin:4px 0 10px"><summary style="margin-top:6px;font-weight:400;color:#1f6feb">How do I write categories?</summary>
     <small>One attribute per line. After a colon, list the categories with commas; participants then tap one instead of typing, and the first attribute with categories colours the people (grey until chosen).
