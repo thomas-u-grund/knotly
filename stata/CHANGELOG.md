@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.3] - 2026-12-23
+
+- Removing a tie on a phone: tap the same two people again.
+
 ## [0.14.2] - 2026-12-23
 
 - Drawing ties on a phone: tap one person and then another to tie them; a Tie button on the canvas switches this on or off.

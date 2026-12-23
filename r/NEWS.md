@@ -1,3 +1,7 @@
+# knotly 0.14.3
+
+* Removing a tie on a phone: with the Tie button on, tap the same two people again and their tie is removed.
+
 # knotly 0.14.2
 
 * Drawing ties on a phone: tap one person and then another to tie them (before, the tie needed a drag from a small circle that was hard to hit, so taps only added new people). A "Tie" button on the canvas switches this on or off; it is on by default on touch screens. The small circle is also bigger on touch screens.

@@ -72,7 +72,7 @@
     <div id="scroll">
       <h1 id="title">Draw a network</h1>
       <div id="classbar"></div>
-      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node; on a phone, tap one person and then another (the Tie button switches this on or off).
+      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node; on a phone, tap one person and then another; tap the same two again to remove the tie (the Tie button switches this on or off).
         <b>Move:</b> drag a node. <b>Delete:</b> select it, press Delete.
         <b>Zoom:</b> pinch. <b>Look around:</b> drag empty space or scroll with two fingers.</p>
       <label class="tick teacheronly"><input type="checkbox" id="directed"> Ties have a direction</label>
@@ -265,7 +265,7 @@ function draw() {
     const g = el("g", {class: "node"}, gn);
     shapeEl(v, g);
     el("text", {x: v.x, y: v.y + R + 14, "text-anchor": "middle"}, g).textContent = v.name;
-    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); if (linkMode && sel && sel !== v && nodes.includes(sel)) { addTie(sel, v); sel = v; draw(); panel(); return; } sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
+    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); if (linkMode && sel && sel !== v && nodes.includes(sel)) { toggleTie(sel, v); sel = v; draw(); panel(); return; } sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
     const h = el("circle", {class: "handle", cx: v.x + R, cy: v.y - R, r: 5}, gn);
     h.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: v}; });
   });
@@ -420,6 +420,11 @@ window.addEventListener("pointermove", ev => {
 ["pointerup", "pointercancel"].forEach(t => window.addEventListener(t, ev => { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; }));
 function nodeAt(p) { return nodes.find(v => Math.hypot(v.x - p.x, v.y - p.y) <= R + 4); }
 function pairSame(t, a, b) { return (t.a === a && t.b === b) || (!directed && t.a === b && t.b === a); }
+function toggleTie(a, b) {   // tap the same two people again to remove their tie
+  const old = ties.find(t => t.kind === current && pairSame(t, a, b));
+  if (old) { touch({deleted: old}); ties = ties.filter(t => t !== old); }
+  else addTie(a, b);
+}
 function addTie(a, b) {
   if (a === b) return;
   const old = ties.find(t => t.kind === current && pairSame(t, a, b));
