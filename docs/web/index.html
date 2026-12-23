@@ -47,6 +47,14 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <input type="text" id="kinds" placeholder="advice, friends">
   <label for="attributes">Attributes of the people they draw (one per line; empty: none). Write the categories after a colon, for example gender: female, male; without a colon participants type text. The first attribute with categories colours the people.</label>
   <textarea id="attributes" placeholder="gender: female, male, other&#10;age&#10;close to you: a little, quite, very"></textarea>
+  <details style="margin:4px 0 10px"><summary style="margin-top:6px;font-weight:400;color:#1f6feb">How do I write categories?</summary>
+    <small>One attribute per line. After a colon, list the categories with commas; participants then tap one instead of typing, and the first attribute with categories colours the people (grey until chosen).
+    A line without a colon is free text.<br>
+    <code>gender: female, male, other</code> &rarr; three buttons, three colours<br>
+    <code>age</code> &rarr; a text box<br>
+    <code>close to you: a little, quite, very</code> &rarr; three buttons<br>
+    Two or more categories each; the first six get their own colour. In Stata an attribute name must be one word and a space inside a category becomes an underscore; the commands below the form do this for you.</small>
+  </details>
 </div>
 <div data-for="roster">
   <h2>List of names</h2>
