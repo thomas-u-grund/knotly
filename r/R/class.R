@@ -291,6 +291,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   cl$max_ties <- if (is.null(max_ties)) 0L else as.integer(max_ties)
   cl$guests <- if (is.null(guests)) 0L else as.integer(guests)       # people each participant may add who are not on the roster
   cl$gone <- list()                  # common canvas: people the teacher joined with another: old id -> id that stays
+  cl$touched <- list()               # common canvas: when each person was last changed (people with the same name are joined after a few seconds)
   cl$avatar_mode <- avatar_kind; cl$avatars <- list(); cl$reveal <- FALSE
   cl$css <- css
   cl$css_size <- max(2L, as.integer(css_size))
@@ -397,6 +398,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
       kept <- list()
       if (is.list(r$attrs) && !is.null(names(r$attrs)))
         for (a in intersect(names(r$attrs), cl$attrs)) kept[[a]] <- if (is.numeric(r$attrs[[a]]) && length(r$attrs[[a]]) == 1L) r$attrs[[a]] else one_str(r$attrs[[a]], 80L)
+      cl$touched[[r$id]] <- as.numeric(Sys.time())
       cl$nodes[[r$id]] <- list(id = r$id, name = name,
                                group = one_int(r$group, 1L), shape = one_int(r$shape, 1L),
                                x = one_num(r$x, 0), y = one_num(r$y, 0),
@@ -422,6 +424,7 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
     p <- req$PATH_INFO; m <- req$REQUEST_METHOD
     sp <- paste0("/c/", code); tp <- paste0("/t/", tt)
     b <- if (m == "POST") read_body(req)
+    merge_same(cl)
     if (m == "POST" && startsWith(p, paste0(sp, "/")) && !is.null(cl$pin)) {
       asked <- pin_check(cl, b$sid, b$pin)
       if (!is.null(asked)) return(json(asked))
@@ -577,6 +580,27 @@ canvas_merge <- function(cl, drop, keep) {
   cl$nodes[[drop]] <- NULL
   cl$v <- cl$v + 1
   TRUE
+}
+
+# people with the same name are one person: when two people on the common canvas have had the same name for a few seconds (not while
+# it is still being typed), they are joined; the phone of one stays with the person. Not for the names n1, n2, ... that are given first.
+name_key <- function(x) {
+  x <- iconv(as.character(x), to = "ASCII//TRANSLIT")
+  tolower(trimws(gsub("\\s+", " ", x)))
+}
+merge_same <- function(cl, now = as.numeric(Sys.time())) {
+  if (isTRUE(cl$list_mode) || !identical(cl$mode, "shared") || isFALSE(cl$same_name) || length(cl$nodes) < 2L) return(invisible())
+  keys <- vapply(cl$nodes, function(v) name_key(v$name), "")
+  ids <- names(cl$nodes)
+  for (k in unique(keys[duplicated(keys)])) {
+    if (is.na(k) || !nzchar(k) || grepl("^n[0-9]+$", k)) next
+    g <- ids[keys == k]
+    if (any(now - vapply(g, function(i) cl$touched[[i]] %||% 0, 0) < 4)) next
+    claimed <- g[vapply(g, function(i) !is.null(cl$claimed[[i]]), TRUE)]
+    keep <- if (length(claimed)) claimed[1] else g[1]
+    for (i in setdiff(g, keep)) if (is.null(cl$claimed[[i]]) || is.null(cl$claimed[[keep]])) canvas_merge(cl, i, keep)
+  }
+  invisible()
 }
 
 merged_graph <- function(m, mode = "ego") {

@@ -1,6 +1,7 @@
 # knotly 0.14.3
 
-* Removing a tie on a phone: with the Tie button on, tap the same two people again and their tie is removed.
+* Ties are easier to draw in the browser, on a computer as well as on a phone: click (or tap) one person and then another to tie them; click the same two again to remove the tie. The "Tie" button next to Fit switches this off. Dragging from the small circle still works, and the circle is easier to hit.
+* On the common canvas, people with the same name are one person: when two people have had the same name for a few seconds (not while it is still being typed; capitals, accents and extra spaces do not count), they are joined and their ties go to the one that stays. This is the default; before, the teacher had to combine them by hand. The names n1, n2, ... that are given first are not joined, and two phones that use the same name are still not forced together.
 
 # knotly 0.14.2
 

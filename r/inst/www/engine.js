@@ -371,6 +371,21 @@ function createClass(cfg, saved, opts) {
     c.v++;
     return true;
   }
+  // people with the same name are one person: when two people on the common canvas have had the same name for a few seconds
+  // (not while it is still being typed), they are joined; the phone of one stays with the person. Not for the names n1, n2, ... that are given first.
+  const touched = {};
+  const nameKey = n => String(n).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  function mergeSame() {
+    if (listMode || cfg.mode !== "shared" || cfg.sameName === false) return;
+    const t = now(), groups = {};
+    Object.values(c.nodes).forEach(v => { const k = nameKey(v.name); if (k && !/^n\d+$/.test(k)) (groups[k] = groups[k] || []).push(v); });
+    Object.keys(groups).forEach(k => {
+      const g = groups[k];
+      if (g.length < 2 || g.some(v => t - (touched[v.id] || 0) < 4)) return;
+      const keep = g.find(v => c.claimed[v.id]) || g[0];
+      g.forEach(v => { if (v !== keep && !(c.claimed[v.id] && c.claimed[keep.id])) canvasMerge(v.id, keep.id); });
+    });
+  }
   function applyOp(op, by) {
     if (!op || typeof op !== "object") return;
     if (op.del !== undefined && op.del !== null) {
@@ -388,6 +403,7 @@ function createClass(cfg, saved, opts) {
       const old = c.nodes[r.id], kept = {};
       if (!(c.claimed[r.id] && old) && !(typeof r.name === "string" && r.name.trim())) return;      // a person needs a name
       attrs.forEach(a => { if (r.attrs && typeof r.attrs === "object" && has(r.attrs, a)) kept[a] = typeof r.attrs[a] === "number" ? r.attrs[a] : text(r.attrs[a], 80); });
+      touched[r.id] = now();
       c.nodes[r.id] = {id: r.id, name: c.claimed[r.id] && old ? old.name : text(r.name, 80),
         group: whole(r.group, 1) || 1, shape: whole(r.shape, 1) || 1, x: num(r.x, 0), y: num(r.y, 0),
         attrs: kept, by: old ? old.by : by};
@@ -472,6 +488,7 @@ function createClass(cfg, saved, opts) {
     return {nodes: nodes, ties: shared.ties.map(t => ({a: of.get(t.a), b: of.get(t.b), kind: t.kind, t: t.t, value: t.value}))};
   }
   function screenState(q) {
+    mergeSame();
     const students = Object.values(c.students).map(s => ({number: s.number, final: s.final, view: s.view}));
     let shared = listMode ? {nodes: sharedState().nodes, ties: rosterTies()} : sharedState();
     if (css && q.view === "consensus") shared.ties = consensusTies();
@@ -491,6 +508,7 @@ function createClass(cfg, saved, opts) {
     const known = path === "/draft" && cfg.mode === "ego" || listMode && (path === "/join" || path === "/report" || path === "/view") || guestMax && path === "/guest" || avatarMode && path === "/avatar" ||
                   !listMode && path === "/join" && identify || !listMode && path === "/sync" && cfg.mode === "shared";
     if (!known) return none;
+    mergeSame();
     const s = student(b.sid);
     if (!s) return bad;
     if (cfg.consent && !c.consented[b.sid]) {                       // nothing is recorded before they agree

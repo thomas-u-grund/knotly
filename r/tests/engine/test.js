@@ -433,3 +433,28 @@ test("common canvas: the teacher joins two people who are one; phones that still
   // not in a session with a roster
   assert.strictEqual(roster({}).canvasMerge("p1", "p2"), false);
 });
+
+test("people with the same name become one after a few seconds, not while it is typed", () => {
+  let clock = 1000;
+  const cl = createClass({mode: "shared", kinds: ["a"], identify: false}, undefined, {now: () => clock, random: () => 0.5});
+  const send = (sid, ops) => cl.student("/sync", {sid: sid, since: -1, ops: ops}).body;
+  send("aaaaaaaa1", [{node: {id: "n1aaaaaaaa", name: "Anna", x: 1, y: 1}}]);
+  send("bbbbbbbb2", [{node: {id: "n2bbbbbbbb", name: "anna ", x: 2, y: 2}}, {node: {id: "n3bbbbbbbb", name: "Ben", x: 3, y: 3}}]);
+  send("bbbbbbbb2", [{tie: {id: "t1bbbbbbbb", a: "n2bbbbbbbb", b: "n3bbbbbbbb", kind: 0}}]);
+  assert.equal(cl.screen({}).shared.nodes.length, 3, "still being typed: not joined yet");
+  clock += 5;
+  const sh = cl.screen({}).shared;
+  assert.equal(sh.nodes.length, 2);
+  assert.equal(sh.nodes.filter(v => v.name.trim().toLowerCase() === "anna").length, 1);
+  assert.equal(sh.ties.length, 1);
+  const anna = sh.nodes.find(v => v.name.trim().toLowerCase() === "anna");
+  assert.ok(sh.ties.some(x => x.a === anna.id || x.b === anna.id), "the tie goes to the person that stays");
+});
+test("the names n1, n2 given first are not joined, and two phones of one name are not forced together", () => {
+  let clock = 1000;
+  const cl = createClass({mode: "shared", kinds: ["a"], identify: false}, undefined, {now: () => clock, random: () => 0.5});
+  cl.student("/sync", {sid: "aaaaaaaa1", since: -1, ops: [{node: {id: "n1aaaaaaaa", name: "n1"}}]});
+  cl.student("/sync", {sid: "bbbbbbbb2", since: -1, ops: [{node: {id: "n1bbbbbbbb", name: "n1"}}]});
+  clock += 10;
+  assert.equal(cl.screen({}).shared.nodes.length, 2);
+});

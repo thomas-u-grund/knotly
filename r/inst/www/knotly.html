@@ -34,6 +34,7 @@
   .node text { font-size: 12px; fill: #1d2733; pointer-events: none; }
   #zoom button.on { background: #1f6feb; color: #fff; border-color: #1f6feb; }
   @media (pointer: coarse) { .handle { r: 12; } }
+  .handle-hit { fill: transparent; stroke: none; cursor: crosshair; }
   .handle { fill: #fff; stroke: #1f6feb; stroke-width: 2; cursor: crosshair; }
   .hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
   @media (pointer: coarse) { .hit { stroke-width: 22; } }
@@ -72,7 +73,7 @@
     <div id="scroll">
       <h1 id="title">Draw a network</h1>
       <div id="classbar"></div>
-      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node; on a phone, tap one person and then another; tap the same two again to remove the tie (the Tie button switches this on or off).
+      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> click one person and then another; click the same two again to remove the tie (the Tie button switches this on or off). You can also drag from the small circle on a node to another node.
         <b>Move:</b> drag a node. <b>Delete:</b> select it, press Delete.
         <b>Zoom:</b> pinch. <b>Look around:</b> drag empty space or scroll with two fingers.</p>
       <label class="tick teacheronly"><input type="checkbox" id="directed"> Ties have a direction</label>
@@ -123,7 +124,8 @@ let attrs = DATA.attrs.slice();
 let directed = !!DATA.directed, isMap = !!DATA.map;
 let rings = DATA.rings.slice(), sectors = DATA.sectors.slice();
 let sel = null, drag = null, was = null;
-let linkMode = window.matchMedia("(pointer: coarse)").matches;   // phones: tap one person, then another, to tie them
+let linkFrom = null;   // the person a tie would start from
+let linkMode = true;   // click or tap one person, then another, to tie them (the Tie button switches it off)
 document.getElementById("directed").checked = directed;
 document.getElementById("map").checked = isMap;
 document.getElementById("rings").value = rings.join(", ");
@@ -265,9 +267,10 @@ function draw() {
     const g = el("g", {class: "node"}, gn);
     shapeEl(v, g);
     el("text", {x: v.x, y: v.y + R + 14, "text-anchor": "middle"}, g).textContent = v.name;
-    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); if (linkMode && sel && sel !== v && nodes.includes(sel)) { toggleTie(sel, v); sel = v; draw(); panel(); return; } sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
-    const h = el("circle", {class: "handle", cx: v.x + R, cy: v.y - R, r: 5}, gn);
-    h.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: v}; });
+    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); if (linkMode && linkFrom && linkFrom !== v && nodes.includes(linkFrom)) { toggleTie(linkFrom, v); sel = linkFrom = v; draw(); panel(); return; } linkFrom = v; sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
+    const hit = el("circle", {class: "handle-hit", cx: v.x + R, cy: v.y - R, r: 15}, gn);
+    const h = el("circle", {class: "handle", cx: v.x + R, cy: v.y - R, r: 6}, gn);
+    [hit, h].forEach(e => e.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: v}; }));
   });
   if (isMap) {                                            // "you" stays in the middle; drag from it to somebody
     const c = centre(), g = el("g", {class: "node"}, gn);
@@ -436,6 +439,7 @@ function addTie(a, b) {
 svg.addEventListener("pointerdown", ev => {
   ev.preventDefault();                      // keep the cursor in the name field that opens
   if (fingers.size > 1) return;
+  linkFrom = null;
   drag = {pan: true, start: screen(ev), tx: view.tx, ty: view.ty, moved: false, at: point(ev)};
 });
 function addNode(p) {
