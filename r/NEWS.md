@@ -2,6 +2,8 @@
 
 * Ties are easier to draw in the browser, on a computer as well as on a phone: click (or tap) one person and then another to tie them; click the same two again to remove the tie. The "Tie" button next to Fit switches this off. Dragging from the small circle still works, and the circle is easier to hit.
 * On the common canvas, people with the same name are one person: when two people have had the same name for a few seconds (not while it is still being typed; capitals, accents and extra spaces do not count), they are joined and their ties go to the one that stays. This is the default; before, the teacher had to combine them by hand. The names n1, n2, ... that are given first are not joined, and two phones that use the same name are still not forced together.
+* Attributes of the people they draw: in the web version a new field "Attributes of the people they draw" (personal networks and the common canvas), in Stata `attributes(age gender)` for `nwknotly ego` and `nwknotly shared`; in R `attributes =` already existed. Participants fill the attributes in for each person they draw; they become node variables.
+* The web setup can show itself as commands: "Show this setup as R and Stata commands" under the Start button writes the `nwknotly` command and the `knotly_session()` call that start exactly this session, with a Copy button.
 
 # knotly 0.14.2
 

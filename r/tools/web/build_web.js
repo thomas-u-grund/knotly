@@ -54,6 +54,10 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <label for="askname">What participants write as their own name (empty: they are not asked)</label>
   <input type="text" id="askname" value="first name and first letter of your surname, e.g. Anna B">
 </div>
+<div data-for="ego canvas">
+  <label for="attributes">Attributes of the people they draw (one per line, for example age or gender; empty: none). Participants fill them in for each person.</label>
+  <textarea id="attributes" placeholder="age&#10;gender&#10;close to you (1 to 5)"></textarea>
+</div>
 <div data-for="roster">
   <h2>List of names</h2>
   <textarea id="roster" placeholder="One name per line"></textarea>
@@ -100,6 +104,8 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
 </details>
 <div id="error" role="alert"></div>
 <button class="main" type="submit">Start the session</button>
+<p><button type="button" class="link" id="showsyntax">Show this setup as R and Stata commands</button></p>
+<div id="syntax" style="display:none"></div>
 <label for="backup">or continue from a backup file</label><input type="file" id="backup" accept=".json">
 <h2>Where the data are</h2>
 <small>This browser runs the session and keeps it for up to 7 days, until you delete it. Save your results before then. Phones and this browser talk through a relay; what they say is encrypted

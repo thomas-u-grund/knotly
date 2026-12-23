@@ -32,3 +32,22 @@ test("what is wrong is said", () => {
   assert.throws(() => config(form({rounds: "advice"}), random), /advice:/);
   assert.equal(config(form({type: "ego"}), random).mode, "ego");
 });
+
+test("the setup as Stata and R commands", () => {
+  const {syntax} = require("../../tools/web/setup.js");
+  const e = syntax({type: "roster", roster: "Anna B\nBen\nCem", title: "Who helps whom", about: "gender: female, male\nhometown", tieabout: "strength: distant, very close", pin: true, maxties: "3", pick: "type", relay: ""});
+  assert.match(e.stata, /^nwknotly shared,/);
+  assert.match(e.stata, /roster\("Anna B" "Ben" "Cem"\)/);
+  assert.match(e.stata, /about\("gender: female male" "hometown"\)/);
+  assert.match(e.stata, /tieabout\("strength: distant very_close"\)/);
+  assert.match(e.stata, /maxties\(3\)/);
+  assert.match(e.r, /knotly_session\("shared"/);
+  assert.match(e.r, /about = list\(gender = c\("female", "male"\), hometown = ""\)/);
+  assert.match(e.r, /pin = TRUE/);
+  assert.ok(e.notes.length === 1);
+  const g = syntax({type: "ego", attributes: "age\ngender", askname: "", title: "My network"});
+  assert.match(g.stata, /^nwknotly ego,/);
+  assert.match(g.stata, /attributes\(age gender\)/);
+  assert.match(g.r, /attributes = c\("age", "gender"\)/);
+  assert.match(g.r, /ask_name = FALSE/);
+});

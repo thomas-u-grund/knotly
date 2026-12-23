@@ -5,7 +5,7 @@ capture program drop nwknotly
 program define nwknotly, rclass
 	version 17.0
 	syntax [anything(name=sub)] [using/] [, ROSTer(string asis) TITle(string) QUEStion(string) LABels(string asis) ///
-		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) LANGuage(string) TEAMs(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
+		KINds(string asis) ROUNDs(string asis) ABOUT(string asis) ATTRibutes(string asis) LANGuage(string) TEAMs(string asis) TIEABout(string asis) CSS(string) CSSSize(integer 8) CSSQUEStion(string) ///
 		PIN SETpin(string) CODes SHOW(string) COLORby(string) SHAPEby(string) SIZEby(string) TIEColors(string asis) ///
 		DIRected NOIDentify LIVE LIVEMax(integer 30) MAXties(integer 0) MINties(integer 0) GUests(integer 0) PICK(string) NOSHOWall AVATars(string) CONsent(string asis) RELay(string) NOBrowse NOWait ASKname(string) SAME(string asis) DOWNloads(string) NAME(string) REPLACE NWCLEAR SAVing(string) ]
 
@@ -210,6 +210,20 @@ program define nwknotly, rclass
 			di as err "about(): give two or more choices for `k', or none for free text"
 			exit 198
 		}
+	}
+	// attributes(age gender ...): what each participant fills in for every person they draw (ego networks, common canvas)
+	local attrlist
+	foreach a of local attributes {
+		confirm name `a'
+		if inlist("`a'", "name", "x", "y", "person", "drawing") | substr("`a'", 1, 4) == "nwd_" | substr("`a'", 1, 3) == "_nw" {
+			di as err "attributes(): `a' cannot be used as the name of an attribute"
+			exit 198
+		}
+		if !`: list a in attrlist' local attrlist `attrlist' `a'
+	}
+	if "`attrlist'" != "" & `"`roster'"' != "" {
+		di as err "attributes() is for personal networks and the common canvas; with roster() ask about(), which gives node variables"
+		exit 198
 	}
 	foreach o in colorby shapeby sizeby {
 		if "``o''" == "" continue
@@ -618,6 +632,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	about = ""
 	for (i = 1; i <= rows(_nwk_about); i++) about = about + (i > 1 ? "," : "") + _nwk_obj(("name", _nwk_q(_nwk_about[i]), "choices", _nwk_arr(_nwk_split(_nwk_choices[i]))))
 	about = "[" + about + "]"
+	attrs = _nwk_arr(tokens(st_local("attrlist"))')
 	kinds = _nwk_arr(_nwk_kinds)
 	labels = _nwk_arr(_nwk_labels)
 	tc = _nwk_arr(_nwk_colors)
@@ -627,7 +642,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	if (cssq == "" & !rows(_nwk_texts)) cssq = (rows(_nwk_labels) == 2 & _nwk_labels[1] == "I support") ? "Who supports whom, as you see it?" : ///
 		"As you see it: who would say " + char(34) + _nwk_labels[1] + char(34) + " about whom?"
 	data = _nwk_obj(("directed", strofreal(isdir), "map", strofreal(mode == "ego"), "rings", _nwk_arr(("1" \ "2" \ "3")),
-		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", "[]",
+		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", attrs,
 		"nodes", "[]", "ties", "[]", "tieColors", tc))
 	if (list) student = _nwk_obj(("language", _nwk_q(st_local("language")), "title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),
@@ -655,7 +670,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 		_nwk_codes_frame(_nwk_roster, code)
 	}
 	cfg = _nwk_obj(("consent", (_nwk_consent == "" ? "null" : _nwk_qlines(_nwk_consent)), "id", _nwk_q(st_local("id")), "client", _nwk_q("stata"), "relay", _nwk_q(st_local("relay")), "mode", _nwk_q(mode),
-		"roster", _nwk_arr(_nwk_roster), "labels", labels, "kinds", kinds, "directed", _nwk_bool(isdir), "attrs", "[]", "about", about,
+		"roster", _nwk_arr(_nwk_roster), "labels", labels, "kinds", kinds, "directed", _nwk_bool(isdir), "attrs", attrs, "about", about,
 		"css", _nwk_opt(css), "cssSize", strofreal(max((2, strtoreal(st_local("csssize"))))), "pin", _nwk_opt(st_local("pincode")),
 		"codes", codes, "show", _nwk_q(show), "identify", _nwk_bool(identify), "page", data, "student", student, "screen", screen))
 
