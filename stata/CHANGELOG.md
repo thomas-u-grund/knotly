@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.2] - 2026-12-23
+
+- Drawing ties on a phone: tap one person and then another to tie them; a Tie button on the canvas switches this on or off.
+
 ## [0.14.1] - 2026-12-22
 
 - Combine two people: the screen says when two people on phones cannot be joined.

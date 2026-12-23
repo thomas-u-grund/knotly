@@ -1,4 +1,4 @@
-*! version 0.14.1  22dec2026  nwknotly: a session builds a network together on their phones
+*! version 0.14.2  23dec2026  nwknotly: a session builds a network together on their phones
 * Copyright (C) 2026 Thomas U. Grund; part of the nwcommands family, free software under the GNU General Public License, version 3 (file LICENSE).
 
 capture program drop nwknotly

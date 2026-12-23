@@ -32,6 +32,8 @@
   #status { font-size: 12.5px; color: #5b6876; }
   .node { cursor: move; }
   .node text { font-size: 12px; fill: #1d2733; pointer-events: none; }
+  #zoom button.on { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+  @media (pointer: coarse) { .handle { r: 12; } }
   .handle { fill: #fff; stroke: #1f6feb; stroke-width: 2; cursor: crosshair; }
   .hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
   @media (pointer: coarse) { .hit { stroke-width: 22; } }
@@ -64,13 +66,13 @@
         <line id="rubber" stroke="#7b8794" stroke-dasharray="5 4" style="display:none; pointer-events:none"/>
       </g>
     </svg>
-    <div id="zoom"><button id="zin" title="zoom in">+</button><button id="zout" title="zoom out">&minus;</button><button id="zfit" title="show everything">Fit</button></div>
+    <div id="zoom"><button id="zin" title="zoom in">+</button><button id="zout" title="zoom out">&minus;</button><button id="zfit" title="show everything">Fit</button><button id="zlink" title="Tie: tap one person, then another, to tie them">Tie</button></div>
   </div>
   <div id="side">
     <div id="scroll">
       <h1 id="title">Draw a network</h1>
       <div id="classbar"></div>
-      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node.
+      <p class="help long"><b>Add:</b> click on empty space. <b>Tie:</b> drag from the small circle on a node to another node; on a phone, tap one person and then another (the Tie button switches this on or off).
         <b>Move:</b> drag a node. <b>Delete:</b> select it, press Delete.
         <b>Zoom:</b> pinch. <b>Look around:</b> drag empty space or scroll with two fingers.</p>
       <label class="tick teacheronly"><input type="checkbox" id="directed"> Ties have a direction</label>
@@ -121,6 +123,7 @@ let attrs = DATA.attrs.slice();
 let directed = !!DATA.directed, isMap = !!DATA.map;
 let rings = DATA.rings.slice(), sectors = DATA.sectors.slice();
 let sel = null, drag = null, was = null;
+let linkMode = window.matchMedia("(pointer: coarse)").matches;   // phones: tap one person, then another, to tie them
 document.getElementById("directed").checked = directed;
 document.getElementById("map").checked = isMap;
 document.getElementById("rings").value = rings.join(", ");
@@ -262,7 +265,7 @@ function draw() {
     const g = el("g", {class: "node"}, gn);
     shapeEl(v, g);
     el("text", {x: v.x, y: v.y + R + 14, "text-anchor": "middle"}, g).textContent = v.name;
-    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
+    g.addEventListener("pointerdown", ev => { ev.stopPropagation(); if (linkMode && sel && sel !== v && nodes.includes(sel)) { addTie(sel, v); sel = v; draw(); panel(); return; } sel = v; const p = point(ev); drag = {node: v, dx: v.x - p.x, dy: v.y - p.y}; draw(); panel(); });
     const h = el("circle", {class: "handle", cx: v.x + R, cy: v.y - R, r: 5}, gn);
     h.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag = {from: v}; });
   });
@@ -381,6 +384,7 @@ const middle = () => ({x: size().w / 2, y: size().h / 2});
 document.getElementById("zin").addEventListener("click", () => zoomTo(view.k * 1.25, middle()));
 document.getElementById("zout").addEventListener("click", () => zoomTo(view.k / 1.25, middle()));
 document.getElementById("zfit").addEventListener("click", fit);
+{ const zl = document.getElementById("zlink"); const show = () => { zl.classList.toggle("on", linkMode); zl.textContent = linkMode ? "Tie: on" : "Tie"; }; zl.addEventListener("click", () => { linkMode = !linkMode; show(); }); show(); }
 // trackpad: pinch arrives as a gesture (macOS) or as a wheel event with Ctrl (Windows, Linux, Chrome)
 let gesture = null;
 svg.addEventListener("wheel", ev => {

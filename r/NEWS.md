@@ -1,3 +1,7 @@
+# knotly 0.14.2
+
+* Drawing ties on a phone: tap one person and then another to tie them (before, the tie needed a drag from a small circle that was hard to hit, so taps only added new people). A "Tie" button on the canvas switches this on or off; it is on by default on touch screens. The small circle is also bigger on touch screens.
+
 # knotly 0.14.1
 
 * Combine two people: if two people who are both on a phone are chosen, your screen now says why they were not joined (before, it said "Joined").
