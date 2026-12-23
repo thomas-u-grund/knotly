@@ -50,7 +50,7 @@
   #said { color: #2f855a; font-weight: 600; }
   #frozen { display: none; color: #b7791f; font-weight: 600; }
   body.freeze #frozen { display: inline; }
-  #modal { position: fixed; inset: 0; background: rgba(20, 28, 38, .55); display: none; align-items: center; justify-content: center; }
+  #modal { position: fixed; inset: 0; z-index: 25; background: rgba(20, 28, 38, .55); display: none; align-items: center; justify-content: center; }
   #modal.open { display: flex; }
   #modal .box { background: #fff; border-radius: 12px; padding: 14px; width: min(88vh, 92vw); }
   #modal svg { width: 100%; aspect-ratio: 1; display: block; }
@@ -95,7 +95,7 @@ body.net #big svg { overflow: hidden; touch-action: none; }
 #exportlist > * { flex: none; }
 #exportlist button { text-align: left; font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #c3ccd5; border-radius: 8px; background: #fff; cursor: pointer; }
 #send.labelled { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
-#exitask { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(20, 28, 38, .55); align-items: center; justify-content: center; }
+#exitask { display: none; position: fixed; inset: 0; z-index: 26; background: rgba(20, 28, 38, .55); align-items: center; justify-content: center; }
 #exitask.open { display: flex; }
 #exitask > div { background: #fff; border-radius: 14px; padding: 24px; width: min(420px, 92vw); display: flex; flex-direction: column; gap: 10px; }
 #exitask h2 { margin: 0; font-size: 22px; } #exitask p { margin: 0 0 8px; color: #5b6876; }

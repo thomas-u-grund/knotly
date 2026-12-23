@@ -121,6 +121,14 @@ let nodes = DATA.nodes.map(n => ({id: n.id || rid(), name: n.name, group: n.grou
 let ties = DATA.ties.map(t => ({id: rid(), a: nodes[t[0] - 1], b: nodes[t[1] - 1], value: t[2], kind: t[3] || 0}));
 let kinds = DATA.kinds.slice(), current = kinds.length ? 1 : 0;
 let attrs = DATA.attrs.slice();
+// attributes with categories (gender: female, male): participants choose, and the first one colours the people
+const ATTRCH = DATA.attrChoices || {};
+const colourAttr = () => attrs.find(a => (ATTRCH[a] || []).length) || null;
+function autoColour(v) {
+  const a = colourAttr(), i = a ? ATTRCH[a].indexOf(v.attrs[a]) : -1;
+  if (i >= 0) v.group = i % COLORS.length + 1;
+}
+nodes.forEach(autoColour);
 let directed = !!DATA.directed, isMap = !!DATA.map;
 let rings = DATA.rings.slice(), sectors = DATA.sectors.slice();
 let sel = null, drag = null, was = null;
@@ -217,7 +225,9 @@ function guides() {
 }
 
 function shapeEl(v, parent) {
-  const a = {fill: COLORS[v.group - 1], stroke: sel === v ? "#1f6feb" : COLORS[v.group - 1], "stroke-width": sel === v ? 4 : 1};
+  const ca = colourAttr(), grey = ca && !(ATTRCH[ca] || []).includes(v.attrs[ca]);      // the attribute that colours is not chosen yet
+  const col = grey ? "#9aa5b1" : COLORS[v.group - 1];
+  const a = {fill: col, stroke: sel === v ? "#1f6feb" : col, "stroke-width": sel === v ? 4 : 1};
   const x = v.x, y = v.y;
   if (v.shape === 2) return el("rect", Object.assign(a, {x: x - 12, y: y - 12, width: 24, height: 24, rx: 2}), parent);
   if (v.shape === 3) return el("polygon", Object.assign(a, {points: `${x},${y - 16} ${x + 15},${y + 11} ${x - 15},${y + 11}`}), parent);
@@ -330,7 +340,7 @@ function panel() {
       b.addEventListener("click", () => { sel.shape = i + 1; touch(sel); draw(); panel(); });
     });
     const row = html("div", {className: "row"}, p);
-    COLORS.forEach((c, i) => {
+    if (!colourAttr()) COLORS.forEach((c, i) => {
       const s = html("div", {className: "sw" + (sel.group === i + 1 ? " on" : ""), title: "group " + (i + 1)}, row);
       s.style.background = c;
       s.addEventListener("click", () => { sel.group = i + 1; touch(sel); draw(); panel(); });
@@ -343,7 +353,19 @@ function panel() {
       c.addEventListener("change", () => { v.ego = c.checked; touch(v); draw(); });
     }
     const v = sel;
-    attrs.forEach(a => field(p, a, v.attrs[a], x => { v.attrs[a] = x; touch(v); }));
+    attrs.forEach(a => {
+      const ch = ATTRCH[a] || [];
+      if (!ch.length) return field(p, a, v.attrs[a], x => { v.attrs[a] = x; touch(v); });
+      const d = html("div", {}, p);
+      html("label", {textContent: a + (a === colourAttr() ? " (colours the people)" : "")}, d);
+      const r = html("div", {className: "row"}, d);
+      ch.forEach((c, i) => {
+        const b = html("button", {className: "kind" + (v.attrs[a] === c ? " on" : "")}, r);
+        if (a === colourAttr()) html("span", {className: "dot"}, b).style.background = COLORS[i % COLORS.length];
+        b.append(c);
+        b.addEventListener("click", () => { v.attrs[a] = v.attrs[a] === c ? "" : c; autoColour(v); touch(v); draw(); panel(); });
+      });
+    });
   }
   html("button", {textContent: "Delete"}, p).addEventListener("click", remove);
 }

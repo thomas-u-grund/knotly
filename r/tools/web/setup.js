@@ -37,7 +37,15 @@ function knotlyConfig(f, random) {
   const roster = list ? unique(lines(f.roster).map(x => x.slice(0, 60))) : [];
   if (list && roster.length < 2) fail("The list of names needs at least two different names.");
   if (list && new Set(roster.map(n => n.toLowerCase())).size < roster.length) fail("Two names differ only in capital letters. Please make them different, for example Anna B and Anna K.");
-  const attrNames = list ? [] : unique(lines(f.attributes).map(x => x.slice(0, 40).replace(/[\t\r\n]+/g, " ").trim()).filter(x => x)).slice(0, 12);
+  // attributes of the people they draw: "gender: female, male" has categories, "age" is free text
+  const attrSpec = list ? [] : lines(f.attributes).map(line => {
+    const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim().slice(0, 40).replace(/[\t\r\n]+/g, " ");
+    return {name: name, choices: i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim().slice(0, 40)).filter(x => x))};
+  }).filter(a => a.name);
+  if (attrSpec.some(a => a.choices.length === 1)) fail("Attributes: give two or more categories, or none for free text.");
+  const attrNames = unique(attrSpec.map(a => a.name)).slice(0, 12);
+  const attrChoices = {};
+  attrSpec.forEach(a => { if (a.choices.length && attrNames.includes(a.name) && !attrChoices[a.name]) attrChoices[a.name] = a.choices; });
   const about = !list ? [] : lines(f.about).map(line => {
     const i = line.indexOf(":"), name = (i < 0 ? line : line.slice(0, i)).trim();
     const choices = i < 0 ? [] : unique(line.slice(i + 1).split(/[,|]/).map(x => x.trim()).filter(x => x));
@@ -69,7 +77,9 @@ function knotlyConfig(f, random) {
     return {name: line.slice(0, i).trim(), text: line.slice(i + 1).trim()};
   });
   if (rounds.length > 6 || unique(rounds.map(r => r.name)).length !== rounds.length) fail("At most 6 questions, each with its own name.");
-  const kinds = rounds.map(r => r.name);
+  // several networks in one drawing (personal networks, common canvas): a kind of tie for each, such as advice and friends
+  const kinds = list ? rounds.map(r => r.name) : unique(String(f.kinds || "").split(/[,\n|]/).map(x => x.trim().slice(0, 30)).filter(x => x));
+  if (kinds.length > 6) fail("At most 6 kinds of ties.");
   // one button "Select" unless the organiser gives two texts (for example "I support", "supports me")
   const typed = [String(f.label1 || "").trim(), String(f.label2 || "").trim()].filter(x => x);
   const plainLabels = !typed.length;
@@ -106,7 +116,7 @@ function knotlyConfig(f, random) {
     : labels.length === 2 && labels[0] === "I support" ? "Who supports whom, as you see it?"
     : 'As you see it: who would say "' + labels[0] + '" about whom?';
   const page = {directed: directed ? 1 : 0, map: mode === "ego" ? 1 : 0, rings: ["1", "2", "3"], sectors: ["family", "friends", "work", "others"],
-    colors: COLORS, kinds: kinds, attrs: attrNames, nodes: [], ties: [], tieColors: TIE_COLORS};
+    colors: COLORS, kinds: kinds, attrs: attrNames, attrChoices: attrChoices, nodes: [], ties: [], tieColors: TIE_COLORS};
   const askName = String(f.askName === undefined ? "first name and first letter of your surname, e.g. Anna B" : f.askName).trim() || false;
   const student = list
     ? {title: title, css: css, poll: 1500, question: question || (plainLabels && !rounds.length ? "Whom do you pick?" : null), tieColors: TIE_COLORS, cssQuestion: cssQuestion,
@@ -153,10 +163,13 @@ function knotlySyntax(f) {
     if (T(f.askname)) { st.push("askname(" + sq(T(f.askname)) + ")"); r.push("ask_name = " + rq(T(f.askname))); }
     else r.push("ask_name = FALSE");
   }
-  const attrs = unique(ls(f.attributes).map(x => x.trim()).filter(x => x));
-  if (!list && attrs.length) {
-    st.push("attributes(" + attrs.join(" ") + ")"); r.push("attributes = c(" + attrs.map(rq).join(", ") + ")");
-    if (attrs.some(a => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(a))) notes.push("Stata needs attribute names that are one word (letters, digits, underscore); the R command takes any text.");
+  const kindList = !list ? unique(T(f.kinds).split(/[,\n|]/).map(x => x.trim()).filter(x => x)) : [];
+  if (kindList.length) { st.push("kinds(" + kindList.map(sq).join(" ") + ")"); r.push("kinds = c(" + kindList.map(rq).join(", ") + ")"); }
+  const attrs = !list ? pairs(f.attributes).filter(a => a.name) : [];
+  if (attrs.length) {
+    st.push("attributes(" + attrs.map(a => a.choices.length || !/^\w+$/.test(a.name) ? sq(sChoices(a)) : a.name).join(" ") + ")");
+    r.push("attributes = " + (attrs.some(a => a.choices.length) ? rList(attrs) : "c(" + attrs.map(a => rq(a.name)).join(", ") + ")"));
+    if (attrs.some(a => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(a.name))) notes.push("Stata needs attribute names that are one word (letters, digits, underscore); the R command takes any text.");
   }
   if (list) {
     const labels = [T(f.label1), T(f.label2)].filter(x => x);
@@ -333,7 +346,7 @@ $("form").addEventListener("submit", ev => {
   let cfg;
   try {
     cfg = knotlyConfig({type: type(), title: v("title"), roster: v("roster"), question: v("question"), askName: v("askname"), label1: v("label1"), label2: v("label2"),
-      rounds: v("rounds"), about: v("about"), attributes: v("attributes"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, avatars: $("avatars").value, tieAbout: v("tieabout"), teams: v("teams"), language: v("language"), pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, guests: $("guests").value, showAll: $("showall").checked, livemax: $("livemax").value,
+      rounds: v("rounds"), about: v("about"), attributes: v("attributes"), kinds: v("kinds"), css: v("css"), pin: $("pin").checked, codes: $("codes").checked, show: v("show"), live: $("live").checked, avatars: $("avatars").value, tieAbout: v("tieabout"), teams: v("teams"), language: v("language"), pick: $("pick").value, maxTies: $("maxties").value, minTies: $("minties").value, guests: $("guests").value, showAll: $("showall").checked, livemax: $("livemax").value,
       consent: v("consent"), colorBy: v("colorby").trim(), sizeBy: $("chosen").checked ? "chosen" : "", directed: $("directed").checked,
       identify: $("identify").checked, relay: $("relay").value.trim() || (window.KNOTLY_OWN_RELAY ? location.origin : "https://relay.knotly.workers.dev")}, random);
   } catch (e) { $("error").textContent = e.message; return; }

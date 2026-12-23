@@ -5,6 +5,8 @@
 - Ties are easier to draw in the browser: click one person and then another; click the same two again to remove the tie.
 - On the common canvas, people with the same name are joined automatically after a few seconds.
 - New option attributes(names) for nwknotly ego and nwknotly shared: what participants fill in for each person they draw.
+- attributes() takes categories ("gender: female male"); the first attribute with categories colours the people.
+- Presenter screen: the enlarged drawing is no longer cut by the white top bar.
 - The web setup shows the same setup as an nwknotly command and an R call.
 
 ## [0.14.2] - 2026-12-23

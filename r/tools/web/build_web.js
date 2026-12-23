@@ -55,8 +55,10 @@ Collecting network data with a survey instead? <a href="survey.html">knotly as a
   <input type="text" id="askname" value="first name and first letter of your surname, e.g. Anna B">
 </div>
 <div data-for="ego canvas">
-  <label for="attributes">Attributes of the people they draw (one per line, for example age or gender; empty: none). Participants fill them in for each person.</label>
-  <textarea id="attributes" placeholder="age&#10;gender&#10;close to you (1 to 5)"></textarea>
+  <label for="kinds">Several networks in one drawing: the kinds of ties, separated by commas (empty: one network). Participants choose the kind before they draw a tie; each kind has its own colour.</label>
+  <input type="text" id="kinds" placeholder="advice, friends">
+  <label for="attributes">Attributes of the people they draw (one per line; empty: none). Write the categories after a colon, for example gender: female, male; without a colon participants type text. The first attribute with categories colours the people.</label>
+  <textarea id="attributes" placeholder="gender: female, male, other&#10;age&#10;close to you: a little, quite, very"></textarea>
 </div>
 <div data-for="roster">
   <h2>List of names</h2>

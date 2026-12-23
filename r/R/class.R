@@ -107,6 +107,10 @@
 #'   on that page saves a file in your downloads, which \code{knotly_collect()} reads)
 #' @param consent for research: a text (or several lines) that participants see first; nothing is recorded before they agree.
 #'   The times of consent, joining and answering are kept (node attributes, in UTC)
+#' @param attributes ego session and shared drawing: what participants fill in for every person they draw, a character vector of
+#'   names such as \code{c("age", "gender")} (free text), or a named list with categories, such as
+#'   \code{list(gender = c("female", "male", "other"), age = "")}; \code{""} means free text. The first attribute with categories
+#'   colours the people on the phone. They become node attributes
 #' @param ask_name ego session: participants give their own name before they draw; this text says how to write it.
 #'   It links the drawings on your screen, and \code{knotly_collect()} keeps it as the graph attribute \code{name}.
 #'   \code{FALSE}: do not ask
@@ -198,7 +202,15 @@ knotly_session <- function(mode = c("ego", "shared"), title = NULL, map = (mode 
   if (!list_mode && (!is.null(max_ties) || !is.null(min_ties) || pick == "type")) stop("max_ties, min_ties and pick = \"type\" need a roster", call. = FALSE)
   if (pick == "type" && is.null(max_ties)) max_ties <- 5
   if (nzchar(avatar_kind) && !(list_mode || (mode == "shared" && isTRUE(identify)))) stop("avatars need a roster, or a shared drawing where participants give their name", call. = FALSE)
+  attr_choices <- NULL
+  if (is.list(attributes)) {                       # list(gender = c("female", "male"), age = ""): categories, or "" for free text
+    if (is.null(names(attributes)) || any(!nzchar(names(attributes)))) stop("attributes: a list needs a name for each attribute", call. = FALSE)
+    if (any(vapply(attributes, function(x) length(x) == 1L && nzchar(as.character(x)), TRUE))) stop("attributes: give two or more categories, or \"\" for free text", call. = FALSE)
+    attr_choices <- lapply(Filter(function(x) length(x) > 1L, attributes), function(x) I(as.character(x)))
+    attributes <- names(attributes)
+  }
   data <- page_data(NULL, directed, map, rings, sectors, kinds, attributes, colors, tie_colors)
+  if (length(attr_choices)) data$attrChoices <- attr_choices
   for_phones <- list(title = title, language = language, css = css, poll = round(poll * 1000), question = question %||% if (plain_labels && is.null(rounds) && is.null(kinds)) "Whom do you pick?",
                                                      tieColors = data$tieColors, cssQuestion = css_question %||% if (!is.null(rounds)) "" else if (plain_labels && identical(labels, "Select"))
                                                        (if (is.null(question)) "Who is tied to whom, as you see it?" else paste("As you see it:", question)) else if (identical(as.character(labels), c("I support", "supports me")))

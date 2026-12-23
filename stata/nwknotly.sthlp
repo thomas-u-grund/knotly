@@ -70,7 +70,7 @@
 {synopt:{opt team:s(names)}}teams, such as {cmd:teams(Red Blue)}: participants choose theirs, and the colours on your screen show it{p_end}
 {synopt:{opt tieab:out("name: choices" ...)}}questions about each person a participant chooses, for example {cmd:tieabout("strength: distant close very_close")}; the answers are variables of the frame {cmd:knotly_ties}: {cmd:strength} (the position of the choice, 1 for the first) and so on, which makes valued ties{p_end}
 {synopt:{opt about("name: choices" ...)}}questions about the participant; {cmd:"name"} alone asks for free text{p_end}
-{synopt:{opt attr:ibutes(names)}}personal networks and the common canvas: what each participant fills in for every person they draw, for example {cmd:attributes(age gender)}; they become node variables{p_end}
+{synopt:{opt attr:ibutes("name: choices" ...)}}personal networks and the common canvas: what each participant fills in for every person they draw, for example {cmd:attributes("gender: female male" age)}; with choices the participant taps one (and the first of these colours the people), without they type text; they become node variables{p_end}
 {synopt:{opt css(type)}}participants also say who is tied among others: {opt full}, {opt random} or {opt alters}{p_end}
 {synopt:{opt csss:ize(#)}}others asked about with {cmd:css(random)}; default 8{p_end}
 {synopt:{opt cssque:stion(text)}}the question of that step{p_end}

@@ -51,3 +51,17 @@ test("the setup as Stata and R commands", () => {
   assert.match(g.r, /attributes = c\("age", "gender"\)/);
   assert.match(g.r, /ask_name = FALSE/);
 });
+
+test("attribute categories and kinds of ties in the setup and in the commands", () => {
+  const {syntax} = require("../../tools/web/setup.js");
+  const c = config({type: "ego", attributes: "gender: female, male\nage", kinds: "advice, friends"}, n => 0);
+  assert.deepEqual(c.page.attrs, ["gender", "age"]);
+  assert.deepEqual(c.page.attrChoices, {gender: ["female", "male"]});
+  assert.deepEqual(c.page.kinds, ["advice", "friends"]);
+  assert.throws(() => config({type: "ego", attributes: "gender: female"}, n => 0), /two or more/);
+  const g = syntax({type: "ego", attributes: "gender: female, male\nage", kinds: "advice, friends"});
+  assert.match(g.stata, /kinds\("advice" "friends"\)/);
+  assert.match(g.stata, /attributes\("gender: female male" age\)/);
+  assert.match(g.r, /attributes = list\(gender = c\("female", "male"\), age = ""\)/);
+  assert.match(g.r, /kinds = c\("advice", "friends"\)/);
+});

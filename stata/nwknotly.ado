@@ -211,15 +211,29 @@ program define nwknotly, rclass
 			exit 198
 		}
 	}
-	// attributes(age gender ...): what each participant fills in for every person they draw (ego networks, common canvas)
+	// attributes("gender: female male" age ...): what each participant fills in for every person they draw (ego networks, common canvas);
+	// with choices a button for each, and the first of these colours the people
+	mata: _nwk_aname = _nwk_ach = J(0, 1, "")
 	local attrlist
 	foreach a of local attributes {
-		confirm name `a'
-		if inlist("`a'", "name", "x", "y", "person", "drawing") | substr("`a'", 1, 4) == "nwd_" | substr("`a'", 1, 3) == "_nw" {
-			di as err "attributes(): `a' cannot be used as the name of an attribute"
+		local p = strpos(`"`a'"', ":")
+		local k = strtrim(cond(`p', substr(`"`a'"', 1, `p' - 1), `"`a'"'))
+		local ch = strtrim(cond(`p', substr(`"`a'"', `p' + 1, .), ""))
+		confirm name `k'
+		if inlist("`k'", "name", "x", "y", "person", "drawing") | substr("`k'", 1, 4) == "nwd_" | substr("`k'", 1, 3) == "_nw" {
+			di as err "attributes(): `k' cannot be used as the name of an attribute"
 			exit 198
 		}
-		if !`: list a in attrlist' local attrlist `attrlist' `a'
+		mata: st_local("nch", strofreal(rows(_nwk_split(st_local("ch")))))
+		if `nch' == 1 {
+			di as err "attributes(): give two or more choices for `k', or none for free text"
+			exit 198
+		}
+		if !`: list k in attrlist' {
+			local attrlist `attrlist' `k'
+			mata: _nwk_aname = _nwk_aname \ st_local("k")
+			mata: _nwk_ach = _nwk_ach \ st_local("ch")
+		}
 	}
 	if "`attrlist'" != "" & `"`roster'"' != "" {
 		di as err "attributes() is for personal networks and the common canvas; with roster() ask about(), which gives node variables"
@@ -325,7 +339,7 @@ program define nwknotly, rclass
 	return local page `"`page'"'
 	return local id `id'
 	return local pin `pincode'
-	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_tabout _nwk_tchoices _nwk_labels _nwk_colors _nwk_consent
+	mata: mata drop _nwk_roster _nwk_kinds _nwk_texts _nwk_about _nwk_choices _nwk_aname _nwk_ach _nwk_tabout _nwk_tchoices _nwk_labels _nwk_colors _nwk_consent
 
 	// Stata waits for the arrow on the screen, so that nothing has to be typed. Not with codes, which are
 	// listed first, and not when no screen is opened.
@@ -613,10 +627,10 @@ string scalar _nwk_obj(string rowvector p)
 // the settings of the session, put into the page
 void _nwk_page(string scalar tmpl, string scalar page)
 {
-	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_tabout, _nwk_tchoices, _nwk_labels, _nwk_colors
+	external string colvector _nwk_roster, _nwk_kinds, _nwk_texts, _nwk_about, _nwk_choices, _nwk_aname, _nwk_ach, _nwk_tabout, _nwk_tchoices, _nwk_labels, _nwk_colors
 	external string scalar _nwk_consent
 	string scalar tabout
-	string scalar mode, title, question, css, cssq, show, about, kinds, labels, tc, colors, data, student, screen, codes, cfg, html, marker, chunk, x
+	string scalar mode, title, question, css, cssq, show, about, attrs, attrch, kinds, labels, tc, colors, data, student, screen, codes, cfg, html, marker, chunk, x
 	real scalar list, identify, isdir, i, fh
 
 	mode = st_local("mode")
@@ -632,7 +646,10 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	about = ""
 	for (i = 1; i <= rows(_nwk_about); i++) about = about + (i > 1 ? "," : "") + _nwk_obj(("name", _nwk_q(_nwk_about[i]), "choices", _nwk_arr(_nwk_split(_nwk_choices[i]))))
 	about = "[" + about + "]"
-	attrs = _nwk_arr(tokens(st_local("attrlist"))')
+	attrs = _nwk_arr(_nwk_aname)
+	attrch = ""
+	for (i = 1; i <= rows(_nwk_aname); i++) if (_nwk_ach[i] != "") attrch = attrch + (attrch == "" ? "" : ",") + _nwk_q(_nwk_aname[i]) + ":" + _nwk_arr(_nwk_split(_nwk_ach[i]))
+	attrch = "{" + attrch + "}"
 	kinds = _nwk_arr(_nwk_kinds)
 	labels = _nwk_arr(_nwk_labels)
 	tc = _nwk_arr(_nwk_colors)
@@ -642,7 +659,7 @@ void _nwk_page(string scalar tmpl, string scalar page)
 	if (cssq == "" & !rows(_nwk_texts)) cssq = (rows(_nwk_labels) == 2 & _nwk_labels[1] == "I support") ? "Who supports whom, as you see it?" : ///
 		"As you see it: who would say " + char(34) + _nwk_labels[1] + char(34) + " about whom?"
 	data = _nwk_obj(("directed", strofreal(isdir), "map", strofreal(mode == "ego"), "rings", _nwk_arr(("1" \ "2" \ "3")),
-		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", attrs,
+		"sectors", _nwk_arr(("family" \ "friends" \ "work" \ "others")), "colors", colors, "kinds", kinds, "attrs", attrs, "attrChoices", attrch,
 		"nodes", "[]", "ties", "[]", "tieColors", tc))
 	if (list) student = _nwk_obj(("language", _nwk_q(st_local("language")), "title", _nwk_q(title), "css", _nwk_opt(css), "poll", "1500", "question", _nwk_opt(st_local("shownq")),
 		"tieColors", tc, "cssQuestion", _nwk_q(cssq), "rounds", (rows(_nwk_texts) ? _nwk_arr(_nwk_texts) : "null"),

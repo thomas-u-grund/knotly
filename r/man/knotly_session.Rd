@@ -66,7 +66,7 @@ knotly_session(
 
 \item{kinds}{names of several kinds of ties, for example \code{c("support", "conflict")}}
 
-\item{attributes}{node attributes of \code{g} to show and change on the page}
+\item{attributes}{ego session and shared drawing: what participants fill in for every person they draw, a character vector of names such as \code{c("age", "gender")} (free text), or a named list with categories, such as \code{list(gender = c("female", "male", "other"), age = "")}; \code{""} means free text. The first attribute with categories colours the people on the phone. They become node attributes}
 
 \item{directed}{a new drawing starts with directed ties (there is also a box on the page)}
 
